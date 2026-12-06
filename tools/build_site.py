@@ -5,7 +5,7 @@
 
 Renders every example to docs/assets/sprites/<name>.png (1x), the dither
 comparison, a pixelize before/after pair, and rewrites the generated blocks
-of docs/index.html (between <!-- GEN:xxx --> ... <!-- /GEN:xxx --> markers).
+of docs/index.html and docs/en/index.html (between <!-- GEN:xxx --> ... <!-- /GEN:xxx --> markers).
 """
 import html
 import json
@@ -28,16 +28,29 @@ DOCS = os.path.join(ROOT, 'docs')
 ASSETS = os.path.join(DOCS, 'assets')
 SPRITES = os.path.join(ASSETS, 'sprites')
 
-# the request each example answers (shown as the card caption)
+# the request each example answers (shown as the card caption): name, ko, en, scale
 EXAMPLES = [
-    ('knight', '기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.', 6),
-    ('apple', 'RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로. 잎사귀 하나 달린 걸로.', 10),
-    ('slime', '귀여운 초록 슬라임 몬스터', 7),
-    ('chest', '금테 두른 나무 보물상자', 7),
-    ('potion', '빨간 물약이 든 유리병 아이템', 10),
-    ('mushroom', '빨간 독버섯 캐릭터', 10),
-    ('hills', '해 뜬 언덕 풍경 — 하늘은 디더 그라데이션, 풀밭은 점묘', 8),
+    ('knight', '기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.',
+     'Draw a pixel-art knight in blue armor with a red cape, standing with a sword.', 6),
+    ('apple', 'RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로. 잎사귀 하나 달린 걸로.',
+     'A 32×32 red apple icon for an RPG inventory, with one leaf.', 10),
+    ('slime', '귀여운 초록 슬라임 몬스터', 'A cute green slime monster', 7),
+    ('chest', '금테 두른 나무 보물상자', 'A wooden treasure chest with gold trim', 7),
+    ('potion', '빨간 물약이 든 유리병 아이템', 'A glass bottle item with red potion inside', 10),
+    ('mushroom', '빨간 독버섯 캐릭터', 'A red toadstool character', 10),
+    ('hills', '해 뜬 언덕 풍경 — 하늘은 디더 그라데이션, 풀밭은 점묘',
+     'Hills at sunrise — dithered sky gradient, stippled grass', 8),
 ]
+
+# docs pages that carry the generated blocks: (path, language, prefix to docs/)
+PAGES = [('index.html', 'ko', ''), (os.path.join('en', 'index.html'), 'en', '../')]
+
+TEXT = {
+    'ko': {'alt': '{} 도트 그림', 'dots': '도트', 'colors': '색', 'dither': '디더', 'stipple': '점묘',
+           'clean': '잡픽셀 0', 'dirty': '검사 실패', 'src': '장면 JSON 보기', 'base': '기본'},
+    'en': {'alt': 'pixel art: {}', 'dots': 'dots', 'colors': ' colors', 'dither': 'dither', 'stipple': 'stipple',
+           'clean': '0 stray pixels', 'dirty': 'lint failed', 'src': 'View scene JSON', 'base': 'base'},
+}
 
 
 def render_example(name):
@@ -56,29 +69,32 @@ def render_example(name):
             'dither': rep['dither_dots'], 'stipple': rep['stipple_dots']}
 
 
-def gallery_html(stats):
+def gallery_html(stats, lang='ko', prefix=''):
+    t = TEXT[lang]
     out = []
-    for name, prompt, scale in EXAMPLES:
+    for name, ko, en, scale in EXAMPLES:
+        prompt = ko if lang == 'ko' else en
         s = stats[name]
         clean = s['orphan'] == 0 and s['stuck'] == 0 and s['lcorner'] == 0
         extra = []
         if s['dither']:
-            extra.append(f"디더 {s['dither']}")
+            extra.append(f"{t['dither']} {s['dither']}")
         if s['stipple']:
-            extra.append(f"점묘 {s['stipple']}")
+            extra.append(f"{t['stipple']} {s['stipple']}")
         wide = ' wide' if s['w'] > s['h'] else ''
+        src = f'{prefix}assets/sprites/{name}.png'
         out.append(f'''      <figure class="card{wide}" style="--w:{s['w']};--h:{s['h']};--s:{scale}">
-        <div class="stage"><img class="sprite" src="assets/sprites/{name}.png" alt="{html.escape(name)} 도트 그림" width="{s['w'] * scale}" height="{s['h'] * scale}" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <div class="stage"><img class="sprite" src="{src}" alt="{html.escape(t['alt'].format(name))}" width="{s['w'] * scale}" height="{s['h'] * scale}" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
         <figcaption>
           <q>{html.escape(prompt)}</q>
-          <div class="meta"><img class="one" src="assets/sprites/{name}.png" alt="" width="{s['w']}" height="{s['h']}"><span>{s['w']}×{s['h']} 도트 · {s['colors']}색{(' · ' + ' · '.join(extra)) if extra else ''}</span><span class="badge {'ok' if clean else 'bad'}">{'잡픽셀 0' if clean else '검사 실패'}</span></div>
-          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/{name}.json">장면 JSON 보기</a>
+          <div class="meta"><img class="one" src="{src}" alt="" width="{s['w']}" height="{s['h']}"><span>{s['w']}×{s['h']} {t['dots']} · {s['colors']}{t['colors']}{(' · ' + ' · '.join(extra)) if extra else ''}</span><span class="badge {'ok' if clean else 'bad'}">{t['clean'] if clean else t['dirty']}</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/{name}.json">{t['src']}</a>
         </figcaption>
       </figure>''')
     return '\n'.join(out)
 
 
-def ramps_html(pal):
+def ramps_html(pal, lang='ko'):
     rows = []
     # pad on the left so every base color sits in the same column
     lead = max(pal.ramp(i)[1] for i in range(len(pal)))
@@ -87,7 +103,7 @@ def ramps_html(pal):
         cells = ['<span class="sw gap"></span>'] * (lead - b)
         for n, c in enumerate(r):
             off = n - b
-            label = '기본' if off == 0 else f'{off:+d}'
+            label = TEXT[lang]['base'] if off == 0 else f'{off:+d}'
             cells.append(f'<span class="sw{" base" if off == 0 else ""}" style="background:{pal.hex[c]}" '
                          f'title="{pal.names[c]} {pal.hex[c]} ({label})"></span>')
         rows.append(f'        <div class="ramp"><code>{pal.names[i]}</code><div class="sws">{"".join(cells)}</div></div>')
@@ -160,7 +176,7 @@ def main():
     os.makedirs(SPRITES, exist_ok=True)
     style = load_style('default')
     pal = load_palette('db16')
-    stats = {name: render_example(name) for name, _, _ in EXAMPLES}
+    stats = {name: render_example(name) for name, *_ in EXAMPLES}
     dither_demo(pal)
     prep = pixelize_demo(pal, style)
     # pre-upscaled gallery for the README (GitHub would blur a scaled 1x image)
@@ -171,14 +187,15 @@ def main():
         px = [c if c[3] >= 128 else bg for c in px]
         ims.append(IO.upscale(w, h, px, scale))
     IO.write_png(os.path.join(ASSETS, 'readme_gallery.png'), *IO.sheet(ims, gap=24, bg=bg))
-    idx = os.path.join(DOCS, 'index.html')
-    with open(idx, encoding='utf-8') as f:
-        page = f.read()
-    page = inject(page, 'gallery', gallery_html(stats))
-    page = inject(page, 'ramps', ramps_html(pal))
-    page = inject(page, 'palette', palette_strip(pal))
-    with open(idx, 'w', encoding='utf-8') as f:
-        f.write(page)
+    for rel, lang, prefix in PAGES:
+        idx = os.path.join(DOCS, rel)
+        with open(idx, encoding='utf-8') as f:
+            page = f.read()
+        page = inject(page, 'gallery', gallery_html(stats, lang, prefix))
+        page = inject(page, 'ramps', ramps_html(pal, lang))
+        page = inject(page, 'palette', palette_strip(pal))
+        with open(idx, 'w', encoding='utf-8') as f:
+            f.write(page)
     for k, v in stats.items():
         print(f'{k:9} {v}')
     print('pixelize', {k: prep[k] for k in ('orphan_dots', 'stuck_dots', 'l_corners')})

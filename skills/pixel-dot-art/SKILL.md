@@ -78,6 +78,7 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 ## 2단계: 장면 JSON 작성
 
 **반드시 `references/scene-format.md`를 읽고** 작성한다 (도형 종류, form, 좌표 규칙, 레시피 포함).
+같은 내용의 영어판 `references/scene-format.en.md`가 있다 — 둘 중 편한 하나만 읽는다.
 `examples/`의 slime / potion / mushroom / chest / hills / apple(32도트 아이콘) / knight(64도트 캐릭터)가 그대로 쓸 수 있는 견본이다.
 
 설계 요령:
@@ -182,7 +183,7 @@ python3 SKILL_DIR/scripts/dot.py pixelize input.png --size 64 --outline --out ou
 
 ## 결과 보고
 
-사용자에게 다음을 짧게 알린다:
+사용자가 쓴 언어로 보고한다 (영어 요청이면 영어로). 사용자에게 다음을 짧게 알린다:
 - 파일 경로 (1배 원본, 확대본, 미리보기) — 확대본 또는 미리보기를 보여 준다
 - 격자 크기 × unit = 출력 해상도, 팔레트, 사용한 색 수
 - 린트 결과 (0이면 "고립·끼인 픽셀 없음"이라고), 의도적으로 넣은 디더·점묘 점 수

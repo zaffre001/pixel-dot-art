@@ -1,5 +1,7 @@
 # pixel-dot-art
 
+**한국어** | [English](README.en.md)
+
 **프롬프트 한 줄로 도트 그림(픽셀아트)을 만드는 에이전트 스킬** — Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작합니다.
 
 ![예시: 기사, 슬라임, 보물상자, 사과](docs/assets/readme_gallery.png)
@@ -115,18 +117,6 @@ skills/pixel-dot-art/     스킬 본체 (SKILL.md, scripts/, references/, palett
 docs/                     GitHub Pages 사이트 (tools/build_site.py로 예시 이미지 재생성)
 install.sh                ~/.claude/skills, ~/.agents/skills 에 설치
 ```
-
-## English
-
-**pixel-dot-art** is an agent skill for Claude Code and OpenAI Codex that turns a one-line prompt into clean pixel art.
-The agent designs the picture as a JSON scene of shapes; a pure-Python script (stdlib only) enforces the house style:
-fixed pixel grid (base resolution ÷ dot size), the DawnBringer 16 palette with hue-shifted light/shadow ramps,
-ordered dithering only where it reads, blue-noise stippling on large flat areas, and automatic removal of orphan pixels,
-pixels stuck between corners, and L-shaped jaggies (verified by a built-in lint).
-
-- Claude Code: `./install.sh --claude`, or upload `pixel-dot-art.skill` from Releases to Claude.ai.
-- Codex: `./install.sh --codex`, or `$skill-installer install https://github.com/zaffre001/pixel-dot-art/tree/main/skills/pixel-dot-art`.
-- Docs and gallery: https://zaffre001.github.io/pixel-dot-art/
 
 ## 라이선스
 

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pixel-dot-art — an agent skill that turns prompts into pixel art</title>
+  <meta name="description" content="A pixel-art skill for Claude Code and OpenAI Codex: DawnBringer 16 palette, fixed pixel grid, shading ramps, dithering and stippling, zero stray pixels.">
+  <meta property="og:title" content="pixel-dot-art">
+  <meta property="og:description" content="Pixel art from a one-line prompt — an agent skill for Claude Code and OpenAI Codex">
+  <meta property="og:image" content="https://zaffre001.github.io/pixel-dot-art/assets/readme_gallery.png">
+  <link rel="alternate" hreflang="ko" href="https://zaffre001.github.io/pixel-dot-art/">
+  <link rel="alternate" hreflang="en" href="https://zaffre001.github.io/pixel-dot-art/en/">
+  <link rel="icon" href="../assets/sprites/slime.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="logo" href="#top"><img class="px" src="../assets/sprites/slime.png" alt="">pixel-dot-art</a>
+      <nav class="links" aria-label="Sections">
+        <a href="#gallery">Examples</a>
+        <a href="#how">How it works</a>
+        <a href="#style">Style</a>
+        <a href="#palette">Palette</a>
+        <a href="#dither">Dithering</a>
+        <a href="#pixelize">Image input</a>
+        <a href="#install">Install</a>
+        <a href="#usage">Usage</a>
+        <a href="https://github.com/zaffre001/pixel-dot-art">GitHub</a>
+      </nav>
+      <a class="lang" href="../" hreflang="ko" lang="ko" title="한국어">한국어</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>One-line prompt,<br><em>clean pixel art</em>.</h1>
+          <p>An agent skill for Claude Code and OpenAI Codex. The agent designs the picture as shapes; a script
+            mechanically enforces the fixed grid, the 16-color palette, shading, dithering, stippling and stray-pixel cleanup.</p>
+          <ul class="tags">
+            <li>DawnBringer 16</li><li>Fixed pixel grid</li><li>5-tone ramps</li><li>Ordered dithering</li><li>Blue-noise stippling</li><li>0 stray pixels</li>
+          </ul>
+          <div class="cta">
+            <a class="btn" href="#install">Install</a>
+            <a class="btn alt" href="https://github.com/zaffre001/pixel-dot-art">GitHub repository</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img class="px" src="../assets/sprites/knight.png" width="384" height="384" alt="Pixel-art knight in blue armor with a red cape, holding a sword">
+          <img class="px side s1" src="../assets/sprites/slime.png" width="96" height="96" alt="">
+          <img class="px side s2" src="../assets/sprites/apple.png" width="80" height="80" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="wrap">
+        <h2>Examples</h2>
+        <p class="lead">Every picture below is the skill's output as is. The quote is the request; the agent wrote a scene JSON
+          for it and <code>dot.py render</code> drew it. No dot was touched by hand.</p>
+        <div class="toolbar"><label><input type="checkbox" id="grid-toggle"> Show dot grid</label></div>
+        <div class="gallery">
+      <!-- GEN:gallery -->
+      <figure class="card" style="--w:64;--h:64;--s:6">
+        <div class="stage"><img class="sprite" src="../assets/sprites/knight.png" alt="pixel art: knight" width="384" height="384" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>Draw a pixel-art knight in blue armor with a red cape, standing with a sword.</q>
+          <div class="meta"><img class="one" src="../assets/sprites/knight.png" alt="" width="64" height="64"><span>64×64 dots · 13 colors · stipple 4</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/knight.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="../assets/sprites/apple.png" alt="pixel art: apple" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>A 32×32 red apple icon for an RPG inventory, with one leaf.</q>
+          <div class="meta"><img class="one" src="../assets/sprites/apple.png" alt="" width="32" height="32"><span>32×32 dots · 7 colors</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/apple.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:48;--h:48;--s:7">
+        <div class="stage"><img class="sprite" src="../assets/sprites/slime.png" alt="pixel art: slime" width="336" height="336" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>A cute green slime monster</q>
+          <div class="meta"><img class="one" src="../assets/sprites/slime.png" alt="" width="48" height="48"><span>48×48 dots · 5 colors · dither 14</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/slime.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:48;--h:48;--s:7">
+        <div class="stage"><img class="sprite" src="../assets/sprites/chest.png" alt="pixel art: chest" width="336" height="336" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>A wooden treasure chest with gold trim</q>
+          <div class="meta"><img class="one" src="../assets/sprites/chest.png" alt="" width="48" height="48"><span>48×48 dots · 5 colors</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/chest.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="../assets/sprites/potion.png" alt="pixel art: potion" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>A glass bottle item with red potion inside</q>
+          <div class="meta"><img class="one" src="../assets/sprites/potion.png" alt="" width="32" height="32"><span>32×32 dots · 9 colors</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/potion.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="../assets/sprites/mushroom.png" alt="pixel art: mushroom" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>A red toadstool character</q>
+          <div class="meta"><img class="one" src="../assets/sprites/mushroom.png" alt="" width="32" height="32"><span>32×32 dots · 7 colors</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/mushroom.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <figure class="card wide" style="--w:96;--h:64;--s:8">
+        <div class="stage"><img class="sprite" src="../assets/sprites/hills.png" alt="pixel art: hills" width="768" height="512" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>Hills at sunrise — dithered sky gradient, stippled grass</q>
+          <div class="meta"><img class="one" src="../assets/sprites/hills.png" alt="" width="96" height="64"><span>96×64 dots · 6 colors · dither 533 · stipple 63</span><span class="badge ok">0 stray pixels</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/hills.json">View scene JSON</a>
+        </figcaption>
+      </figure>
+      <!-- /GEN:gallery -->
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <p class="lead">No image model is involved. The agent does the <em>thinking</em> about the picture; the script does the
+          <em>rule-keeping</em>. Python 3.8+ standard library only, no network needed.</p>
+        <div class="steps">
+          <div class="step"><h3>Read the request</h3><p>Decide the subject, use and size. Without a size it uses 64×64 (512px, 1 dot = 8px).</p></div>
+          <div class="step"><h3>Design a scene</h3><p>Circles, ellipses, polygons and capsules get a material (palette color) and a form (sphere, dome, cylinder, flat), written as JSON.</p></div>
+          <div class="step"><h3>Render</h3><p>Grid rasterization → lighting and shading ramps → outlines → dithering and stippling → cleanup → lint.</p></div>
+          <div class="step"><h3>Look and fix</h3><p>The agent opens the preview PNG, checks it still reads at 1x, and usually refines it 2–3 times.</p></div>
+        </div>
+        <div class="split">
+          <pre><code><span class="c">// examples/slime.json — a 48×48 slime</span>
+{
+ <span class="k">"size"</span>: [48, 48],
+ <span class="k">"shapes"</span>: [
+  {<span class="k">"type"</span>: <span class="s">"ellipse"</span>, <span class="k">"role"</span>: <span class="s">"shadow"</span>,
+   <span class="k">"cx"</span>: 24, <span class="k">"cy"</span>: 41, <span class="k">"rx"</span>: 15, <span class="k">"ry"</span>: 3},
+  {<span class="k">"type"</span>: <span class="s">"polygon"</span>, <span class="k">"material"</span>: <span class="s">"green"</span>,
+   <span class="k">"form"</span>: <span class="s">"dome"</span>, <span class="k">"shiny"</span>: 0.9,
+   <span class="k">"points"</span>: [[8,40],[9,30],[13,22],[19,17],[24,15],
+              [29,17],[35,22],[39,30],[40,40]]},
+  {<span class="k">"type"</span>: <span class="s">"pixels"</span>, <span class="k">"x"</span>: 17, <span class="k">"y"</span>: 27,
+   <span class="k">"rows"</span>: [<span class="s">"#.....#"</span>, <span class="s">"#.....#"</span>],
+   <span class="k">"legend"</span>: {<span class="k">"#"</span>: <span class="s">"black"</span>}},
+  {<span class="k">"type"</span>: <span class="s">"line"</span>, <span class="k">"color"</span>: <span class="s">"forest"</span>,
+   <span class="k">"points"</span>: [[21,32],[23,33],[25,33],[27,32]]}
+ ]
+}</code></pre>
+          <div>
+            <pre><code>$ python3 scripts/dot.py render slime.json --out out/
+<span class="c">{</span>
+ <span class="k">"orphan_dots"</span>: 0,   <span class="c">// orphan (dead) pixels</span>
+ <span class="k">"stuck_dots"</span>: 0,    <span class="c">// pixels stuck between corners</span>
+ <span class="k">"l_corners"</span>: 0,     <span class="c">// L-shaped jaggies</span>
+ <span class="k">"grid"</span>: [48, 48], <span class="k">"unit"</span>: 10,
+ <span class="k">"output_resolution"</span>: [480, 480],
+ <span class="k">"colors_used"</span>: [<span class="s">"black"</span>, <span class="s">"forest"</span>, <span class="s">"green"</span>, ...]
+<span class="c">}</span></code></pre>
+            <p class="lead" style="margin-top:16px">You get four files: the 1x original (<code>slime.png</code>), an upscale to the base resolution
+              (<code>slime@10x.png</code>), a review preview with grid, palette and a 1x thumbnail, and the lint report.
+              The full scene format is in <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/references/scene-format.en.md">scene-format.en.md</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="style">
+      <div class="wrap">
+        <h2>A fixed house style</h2>
+        <p class="lead">The script enforces the style so that any number of sprites look like they come from one game.
+          Only shapes and materials change from picture to picture.</p>
+        <div class="rules">
+          <div class="rule"><h3><span style="background:var(--blue)"></span>Grid from base resolution</h3><p><code>grid = base ÷ unit</code>. 512px with 8px dots is 64×64. Scene coordinates are in dots, so dot sizes can never mix in one picture. 32→16px, 48→10px, 64→8px, 128→4px.</p></div>
+          <div class="rule"><h3><span style="background:var(--red)"></span>Locked 16-color palette</h3><p>DawnBringer 16. Not a single off-palette color in the output. Other palettes (PICO-8, Sweetie 16, Endesga 16) only on explicit request.</p></div>
+          <div class="rule"><h3><span style="background:var(--yellow)"></span>5-tone shading ramps</h3><p>Each material picks deep shadow / shadow / base / light / highlight from a ramp of similar colors. Shadows lean cool, lights lean warm (hue shifting).</p></div>
+          <div class="rule"><h3><span style="background:var(--peach)"></span>Light and outlines</h3><p>Light always comes from the top-left. Outer outlines use the darkest color of that part's ramp (selective outlines), overlapping parts get inner lines, shadow edges get bounce light.</p></div>
+          <div class="rule"><h3><span style="background:var(--cyan)"></span>Dithering and stippling</h3><p>Checker dithering only on wide shadow edges of pictures 48 dots or larger. Large flat areas get blue-noise stippling whose dots never touch.</p></div>
+          <div class="rule"><h3><span style="background:var(--green)"></span>Zero stray pixels</h3><p>Orphan (dead) pixels, pixels touching only diagonally (stuck in corners), tiny islands and L-shaped jaggies are removed, inner corners are rounded, and the lint confirms zero.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="palette">
+      <div class="wrap">
+        <h2>Palette and shading ramps</h2>
+        <p class="lead">With 16 colors you cannot mix new ones, so a color's shadow and light tones are borrowed from other palette colors.
+          Ramps chain colors that are one step darker or lighter in OKLab and close in hue; the skin, sky, gold and green ramps are pinned by hand.
+          The white frame marks each material's base color.</p>
+        <div class="palette-wrap">
+          <div class="palette">
+      <!-- GEN:palette -->
+        <span class="chip" style="background:#140c1c" title="black #140c1c"><i>black</i></span>
+        <span class="chip" style="background:#442434" title="plum #442434"><i>plum</i></span>
+        <span class="chip" style="background:#30346d" title="navy #30346d"><i>navy</i></span>
+        <span class="chip" style="background:#4e4a4e" title="charcoal #4e4a4e"><i>charcoal</i></span>
+        <span class="chip" style="background:#854c30" title="brown #854c30"><i>brown</i></span>
+        <span class="chip" style="background:#346524" title="forest #346524"><i>forest</i></span>
+        <span class="chip" style="background:#d04648" title="red #d04648"><i>red</i></span>
+        <span class="chip" style="background:#757161" title="olive #757161"><i>olive</i></span>
+        <span class="chip" style="background:#597dce" title="blue #597dce"><i>blue</i></span>
+        <span class="chip" style="background:#d27d2c" title="orange #d27d2c"><i>orange</i></span>
+        <span class="chip" style="background:#8595a1" title="steel #8595a1"><i>steel</i></span>
+        <span class="chip" style="background:#6daa2c" title="green #6daa2c"><i>green</i></span>
+        <span class="chip" style="background:#d2aa99" title="peach #d2aa99"><i>peach</i></span>
+        <span class="chip" style="background:#6dc2ca" title="cyan #6dc2ca"><i>cyan</i></span>
+        <span class="chip" style="background:#dad45e" title="yellow #dad45e"><i>yellow</i></span>
+        <span class="chip" style="background:#deeed6" title="white #deeed6"><i>white</i></span>
+      <!-- /GEN:palette -->
+          </div>
+        </div>
+        <div class="ramps">
+      <!-- GEN:ramps -->
+        <div class="ramp"><code>black</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw base" style="background:#140c1c" title="black #140c1c (base)"></span><span class="sw" style="background:#442434" title="plum #442434 (+1)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+2)"></span><span class="sw" style="background:#757161" title="olive #757161 (+3)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+4)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+5)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+6)"></span></div></div>
+        <div class="ramp"><code>plum</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#442434" title="plum #442434 (base)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+1)"></span><span class="sw" style="background:#757161" title="olive #757161 (+2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+3)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+4)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+5)"></span></div></div>
+        <div class="ramp"><code>navy</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#30346d" title="navy #30346d (base)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+1)"></span><span class="sw" style="background:#757161" title="olive #757161 (+2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+3)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+4)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+5)"></span></div></div>
+        <div class="ramp"><code>charcoal</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#442434" title="plum #442434 (-1)"></span><span class="sw base" style="background:#4e4a4e" title="charcoal #4e4a4e (base)"></span><span class="sw" style="background:#757161" title="olive #757161 (+1)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+2)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+3)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+4)"></span></div></div>
+        <div class="ramp"><code>forest</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#346524" title="forest #346524 (base)"></span><span class="sw" style="background:#6daa2c" title="green #6daa2c (+1)"></span><span class="sw" style="background:#dad45e" title="yellow #dad45e (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>brown</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#442434" title="plum #442434 (-1)"></span><span class="sw base" style="background:#854c30" title="brown #854c30 (base)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>olive</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-1)"></span><span class="sw base" style="background:#757161" title="olive #757161 (base)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>red</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-1)"></span><span class="sw base" style="background:#d04648" title="red #d04648 (base)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>blue</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#30346d" title="navy #30346d (-1)"></span><span class="sw base" style="background:#597dce" title="blue #597dce (base)"></span><span class="sw" style="background:#6dc2ca" title="cyan #6dc2ca (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>steel</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-1)"></span><span class="sw base" style="background:#8595a1" title="steel #8595a1 (base)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>orange</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-1)"></span><span class="sw base" style="background:#d27d2c" title="orange #d27d2c (base)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>green</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#346524" title="forest #346524 (-1)"></span><span class="sw base" style="background:#6daa2c" title="green #6daa2c (base)"></span><span class="sw" style="background:#dad45e" title="yellow #dad45e (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>cyan</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#30346d" title="navy #30346d (-2)"></span><span class="sw" style="background:#597dce" title="blue #597dce (-1)"></span><span class="sw base" style="background:#6dc2ca" title="cyan #6dc2ca (base)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>peach</code><div class="sws"><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-4)"></span><span class="sw" style="background:#442434" title="plum #442434 (-3)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-2)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (-1)"></span><span class="sw base" style="background:#d2aa99" title="peach #d2aa99 (base)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>yellow</code><div class="sws"><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-4)"></span><span class="sw" style="background:#442434" title="plum #442434 (-3)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-2)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (-1)"></span><span class="sw base" style="background:#dad45e" title="yellow #dad45e (base)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>white</code><div class="sws"><span class="sw" style="background:#140c1c" title="black #140c1c (-5)"></span><span class="sw" style="background:#442434" title="plum #442434 (-4)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-3)"></span><span class="sw" style="background:#757161" title="olive #757161 (-2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (-1)"></span><span class="sw base" style="background:#deeed6" title="white #deeed6 (base)"></span></div></div>
+      <!-- /GEN:ramps -->
+        </div>
+      </div>
+    </section>
+
+    <section id="dither">
+      <div class="wrap">
+        <h2>Dithering</h2>
+        <p class="lead">The same blue-ramp gradient (dark on the left → light on the right) drawn with each method.
+          Pixel art wants <b>ordered dithering</b>, which always gives the same pattern for the same ratio; error diffusion scatters dots that read as dust.</p>
+        <div class="split">
+          <div class="dither">
+            <ol>
+              <li>none <small>no dither</small></li>
+              <li>checker <small>50% checker</small></li>
+              <li>bayer2 <small>2×2</small></li>
+              <li>bayer4 <small>4×4</small></li>
+              <li>bayer8 <small>8×8</small></li>
+              <li>floyd <small>error diffusion</small></li>
+              <li>atkinson <small>error diffusion</small></li>
+            </ol>
+            <img class="px" src="../assets/dither.png" width="720" height="420" alt="Seven dithering methods compared">
+          </div>
+          <div>
+            <ul class="notes">
+              <li><b>Use it sparingly.</b> Only where it is needed — shadow edges and wide gradients. No habitual "texture" dithering.</li>
+              <li><b>Mix only two neighbouring ramp colors.</b> Three or more colors, or colors far apart in lightness, look messy.</li>
+              <li><b>Never on small sprites or thin parts.</b> Without room for the pattern it is just isolated dots (noise). Nothing under 48 dots or under 5 dots thick is dithered.</li>
+              <li><b>Never on outlines or silhouettes.</b> A silhouette has to stay clean to read.</li>
+              <li>Dither and stipple dots are "isolated dots" too, so only dots that are part of a checker, or have at least two pattern dots nearby, are kept as intended patterns; the rest are cleaned up.</li>
+            </ul>
+            <p class="sources">Sources: <a href="https://pixelparmesan.com/dithering-for-pixel-artists">Pixel Parmesan</a> ·
+              <a href="https://pixnote.net/en/learn/dithering">Pixnote</a> ·
+              <a href="https://bisqwit.iki.fi/story/howto/dither/jy/">Yliluoma</a> ·
+              <a href="https://en.wikipedia.org/wiki/Ordered_dithering">Ordered dithering</a> ·
+              <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/references/dithering.en.md">full research notes</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pixelize">
+      <div class="wrap">
+        <h2>Image → pixel art</h2>
+        <p class="lead">Images you provide, or ones made by another tool, go through <code>pixelize</code> with the same rules.
+          Each cell samples the source several times: cells crossed by an edge take the majority color, smooth cells are ordered-dithered
+          only between two neighbouring ramp colors. Flat areas get stippling instead of dithering, and the background becomes transparent.</p>
+        <div class="pair">
+          <figure><img src="../assets/pixelize_source.png" width="384" height="384" alt="Smoothly painted source image"><figcaption>Source 384×384 (smooth gradients)</figcaption></figure>
+          <div class="arrow" aria-hidden="true">→</div>
+          <figure><img class="px" src="../assets/pixelize_result.png" width="384" height="384" alt="Result converted to 64×64 dots"><figcaption>64×64 dots · DB16 · bayer4 · outline</figcaption></figure>
+        </div>
+        <pre style="margin-top:24px;max-width:820px"><code>python3 scripts/dot.py pixelize input.png --size 64 --outline --out out/</code></pre>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>Install</h2>
+        <p class="lead">The same skill folder (<code>skills/pixel-dot-art</code>) works as is in Claude Code and Codex. All it needs is Python 3.8+.</p>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" aria-controls="tab-claude" id="t-claude">Claude Code</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex">OpenAI Codex</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-web" id="t-web">Claude.ai · desktop</button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-claude" aria-labelledby="t-claude">
+          <p>Clone the repository and run the installer; it symlinks <code>~/.claude/skills/pixel-dot-art</code> (update with <code>git pull</code>).</p>
+          <pre><code>git clone https://github.com/zaffre001/pixel-dot-art.git
+cd pixel-dot-art
+./install.sh --claude</code></pre>
+          <p>Use <code>--copy</code> to copy instead of linking, <code>--uninstall</code> to remove it. Opening Claude Code inside the repository works without installing, thanks to <code>.claude/skills/</code>.</p>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
+          <p>With the built-in installer skill inside Codex:</p>
+          <pre><code>$skill-installer install https://github.com/zaffre001/pixel-dot-art/tree/main/skills/pixel-dot-art</code></pre>
+          <p>Or clone the repository and link it into <code>~/.agents/skills/pixel-dot-art</code>:</p>
+          <pre><code>git clone https://github.com/zaffre001/pixel-dot-art.git
+cd pixel-dot-art
+./install.sh --codex</code></pre>
+          <p>Restart Codex afterwards. List skills with <code>/skills</code> or call it directly with <code>$pixel-dot-art</code>.
+            Opening Codex inside the repository works without installing, thanks to <code>.agents/skills/</code>.
+            <code>agents/openai.yaml</code> holds the display name and default prompt for the Codex app.</p>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-web" aria-labelledby="t-web" hidden>
+          <p>Download <code>pixel-dot-art.skill</code> from the <a href="https://github.com/zaffre001/pixel-dot-art/releases/latest">latest release</a>
+            and upload it under Claude Settings → Capabilities → Skills. Code execution must be on for the scripts to run.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage">
+      <div class="wrap">
+        <h2>Usage</h2>
+        <p class="lead">Just ask. Words like "pixel art", "sprite", "16 colors" or "dithering" trigger the skill without naming it,
+          and the agent replies in the language you write in.</p>
+        <ul class="prompts">
+          <li>Draw a pixel-art knight in blue armor with a red cape, standing with a sword.</li>
+          <li>A 32×32 red apple icon for an RPG inventory, with one leaf.</li>
+          <li>A sunrise over hills at 128×72 — dithered sky gradient, stippled grass.</li>
+          <li>Turn this image into 64-dot pixel art. (image attached)</li>
+          <li>기사 캐릭터 도트 그려줘 — Korean works too.</li>
+        </ul>
+        <div class="split">
+          <div>
+            <h3>Outputs</h3>
+            <table>
+              <tr><th>File</th><th>Contents</th></tr>
+              <tr><td><code>name.png</code></td><td>1x original — the file for your game engine</td></tr>
+              <tr><td><code>name@8x.png</code></td><td>Integer upscale to the base resolution (no blur)</td></tr>
+              <tr><td><code>name_preview.png</code></td><td>Dot grid + palette used + 1x/2x thumbnails</td></tr>
+              <tr><td><code>name_report.json</code></td><td>Lint results and cleanup stats</td></tr>
+            </table>
+          </div>
+          <div>
+            <h3>Using the scripts directly</h3>
+            <pre><code><span class="c"># inside skills/pixel-dot-art</span>
+python3 scripts/dot.py render scene.json --out out/
+python3 scripts/dot.py pixelize img.png --size 64 --out out/
+python3 scripts/dot.py ramps --palette db16
+python3 scripts/dot.py lint sprite.png
+python3 scripts/dot.py dump out/slime.png
+python3 scripts/dot.py dither-demo --out dither.png</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>pixel-dot-art · <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/zaffre001/pixel-dot-art">GitHub</a></div>
+      <div>Palette <a href="https://lospec.com/palette-list/dawnbringer-16">DawnBringer 16</a> by DawnBringer · Font <a href="https://galmuri.quiple.dev/">Galmuri</a> (OFL)</div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

@@ -7,7 +7,9 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 - `skills/pixel-dot-art/` — the skill itself (SKILL.md, scripts/, references/, palettes/, styles/, examples/).
   `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code) are symlinks to it, so the skill
   is available automatically when an agent runs inside this repo.
-- `docs/` — GitHub Pages site. `tools/build_site.py` regenerates `docs/assets/` from the examples.
+- `docs/` — GitHub Pages site, Korean (`docs/index.html`) and English (`docs/en/index.html`) sharing
+  `docs/assets/site.css` and `site.js`. `tools/build_site.py` regenerates `docs/assets/` and the generated
+  blocks of both pages from the examples.
 - `install.sh` — installs the skill into `~/.claude/skills` and/or `~/.agents/skills`.
 
 ## Rules
@@ -21,3 +23,5 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   ```
   Then look at the `*_preview.png` files -- lint at zero does not mean the art still looks right.
 - Rebuild the site assets with `python3 tools/build_site.py` when examples or rendering change.
+- Docs are bilingual. Keep each pair in sync when you change one: `README.md` / `README.en.md`,
+  `docs/index.html` / `docs/en/index.html`, `references/*.md` / `references/*.en.md`.
