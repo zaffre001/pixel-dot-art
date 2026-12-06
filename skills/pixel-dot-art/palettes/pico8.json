@@ -1,0 +1,72 @@
+{
+ "id": "pico8",
+ "name": "PICO-8",
+ "source": "https://lospec.com/palette-list/pico-8",
+ "colors": [
+  {
+   "name": "black",
+   "hex": "#000000"
+  },
+  {
+   "name": "darkblue",
+   "hex": "#1d2b53"
+  },
+  {
+   "name": "darkpurple",
+   "hex": "#7e2553"
+  },
+  {
+   "name": "darkgreen",
+   "hex": "#008751"
+  },
+  {
+   "name": "brown",
+   "hex": "#ab5236"
+  },
+  {
+   "name": "darkgray",
+   "hex": "#5f574f"
+  },
+  {
+   "name": "lightgray",
+   "hex": "#c2c3c7"
+  },
+  {
+   "name": "white",
+   "hex": "#fff1e8"
+  },
+  {
+   "name": "red",
+   "hex": "#ff004d"
+  },
+  {
+   "name": "orange",
+   "hex": "#ffa300"
+  },
+  {
+   "name": "yellow",
+   "hex": "#ffec27"
+  },
+  {
+   "name": "green",
+   "hex": "#00e436"
+  },
+  {
+   "name": "blue",
+   "hex": "#29adff"
+  },
+  {
+   "name": "lavender",
+   "hex": "#83769c"
+  },
+  {
+   "name": "pink",
+   "hex": "#ff77a8"
+  },
+  {
+   "name": "peach",
+   "hex": "#ffccaa"
+  }
+ ],
+ "ramps": {}
+}

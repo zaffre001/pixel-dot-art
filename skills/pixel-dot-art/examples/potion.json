@@ -1,0 +1,12 @@
+{
+ "name": "potion",
+ "size": [32, 32],
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 16, "cy": 29.5, "rx": 9, "ry": 1.6},
+  {"type": "circle", "group": "glass", "material": "cyan", "cx": 16, "cy": 20, "r": 9, "shiny": 1.0},
+  {"type": "rect", "group": "glass", "material": "cyan", "form": "cylinder", "x": 13, "y": 6, "w": 6, "h": 8},
+  {"type": "polygon", "group": "liquid", "material": "red", "form": "sphere", "shiny": 0.6, "line": false,
+   "points": [[8.5,19],[12,18],[16,19],[20,18],[23.5,19],[23,24],[20,27.5],[16,28.6],[12,27.5],[9,24]]},
+  {"type": "rect", "group": "cork", "material": "brown", "form": "cylinder", "x": 12, "y": 3, "w": 8, "h": 4, "r": 1}
+ ]
+}

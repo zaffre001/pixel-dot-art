@@ -1,0 +1,47 @@
+{
+ "name": "knight",
+ "size": [64, 64],
+ "palette": "db16",
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 31, "cy": 60.5, "rx": 19, "ry": 2},
+
+  {"type": "polygon", "group": "cape", "material": "red", "form": "flat",
+   "points": [[21,25],[39,25],[44,33],[52,44],[55,51],[57,57],[50,58.5],[31,58.5],[12,58.5],[5,57],[7,50],[8,42],[14,30]]},
+  {"type": "line", "points": [[10,46],[9,50],[8,55]], "color": "brown"},
+  {"type": "line", "points": [[48,51],[49,54],[50,57]], "color": "brown"},
+
+  {"type": "capsule", "group": "legL", "material": "blue", "light": 0.1, "x1": 26.5, "y1": 44, "x2": 26.5, "y2": 55, "w": 5},
+  {"type": "capsule", "group": "legR", "material": "blue", "light": 0.1, "x1": 33.5, "y1": 44, "x2": 33.5, "y2": 55, "w": 5},
+  {"type": "rect", "group": "bootL", "material": "brown", "form": "cylinder", "x": 22, "y": 53.5, "w": 8, "h": 5.5, "r": 1.5},
+  {"type": "rect", "group": "bootR", "material": "brown", "form": "cylinder", "x": 30, "y": 53.5, "w": 8, "h": 5.5, "r": 1.5},
+
+  {"type": "polygon", "group": "armor", "material": "blue", "form": "dome", "shiny": 0.6,
+   "points": [[21,26],[39,26],[40,34],[39,39],[41,45],[19,45],[21,39],[20,34]]},
+  {"type": "rect", "group": "belt", "material": "brown", "form": "cylinder", "x": 20.5, "y": 38, "w": 19, "h": 3},
+  {"type": "pixels", "x": 29, "y": 38, "rows": ["yy", "yy", "yy"], "legend": {"y": "yellow"}},
+
+  {"type": "capsule", "group": "armL", "material": "blue", "light": 0.1, "x1": 19, "y1": 30, "x2": 17, "y2": 40, "w": 6},
+  {"type": "circle", "group": "handL", "material": "brown", "cx": 17, "cy": 42.5, "r": 2.6},
+
+  {"type": "capsule", "group": "armR", "material": "blue", "light": 0.1, "x1": 41, "y1": 30, "x2": 47, "y2": 41, "w": 6},
+
+  {"type": "ellipse", "group": "pauldronL", "material": "blue", "cx": 20, "cy": 28.5, "rx": 5, "ry": 4, "shiny": 0.8},
+  {"type": "ellipse", "group": "pauldronR", "material": "blue", "cx": 40, "cy": 28.5, "rx": 5, "ry": 4, "shiny": 0.8},
+
+  {"type": "polygon", "group": "blade", "material": "steel", "form": "cylinder", "shiny": 1.0,
+   "points": [[48,37],[48,10],[50.5,5.5],[53,10],[53,37]]},
+  {"type": "line", "x1": 49, "y1": 10, "x2": 49, "y2": 30, "color": "white"},
+  {"type": "rect", "group": "grip", "material": "brown", "x": 49, "y": 37, "w": 3, "h": 10},
+  {"type": "rect", "group": "guard", "material": "yellow", "x": 44.5, "y": 36, "w": 12, "h": 2.5},
+  {"type": "circle", "group": "pommel", "material": "yellow", "cx": 50.5, "cy": 48.5, "r": 1.6},
+  {"type": "circle", "group": "handR", "material": "brown", "cx": 50.5, "cy": 42.5, "r": 2.6},
+
+  {"type": "polygon", "group": "plume", "material": "red", "form": "dome",
+   "points": [[26,8],[27,3.5],[31,1.5],[37,1.5],[42,3.5],[43,8],[38,6],[32,6]]},
+  {"type": "circle", "group": "helmet", "material": "blue", "cx": 30, "cy": 15, "r": 10, "shiny": 0.6},
+  {"type": "rect", "group": "face", "material": "peach", "texture": "none", "cast": false, "x": 24, "y": 14, "w": 12, "h": 8, "r": 1},
+  {"type": "rect", "group": "brim", "material": "blue", "cast": false, "x": 21.5, "y": 13, "w": 17, "h": 2},
+  {"type": "line", "x1": 24, "y1": 16, "x2": 35, "y2": 16, "color": "orange"},
+  {"type": "pixels", "x": 27, "y": 18, "rows": ["#....#", "#....#"], "legend": {"#": "black"}}
+ ]
+}

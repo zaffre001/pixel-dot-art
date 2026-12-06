@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pixel-dot-art — 프롬프트로 도트 그림을 만드는 에이전트 스킬</title>
+  <meta name="description" content="Claude Code와 OpenAI Codex에서 쓰는 도트 그림(픽셀아트) 생성 스킬. DB16 16색, 고정 격자, 명암 램프, 디더링·점묘, 잡픽셀 0개.">
+  <meta property="og:title" content="pixel-dot-art">
+  <meta property="og:description" content="프롬프트 한 줄로 도트 그림을 — Claude Code · OpenAI Codex 에이전트 스킬">
+  <meta property="og:image" content="https://zaffre001.github.io/pixel-dot-art/assets/readme_gallery.png">
+  <link rel="icon" href="assets/sprites/slime.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+  <style>
+    :root {
+      --black: #140c1c; --plum: #442434; --navy: #30346d; --charcoal: #4e4a4e; --brown: #854c30;
+      --forest: #346524; --red: #d04648; --olive: #757161; --blue: #597dce; --orange: #d27d2c;
+      --steel: #8595a1; --green: #6daa2c; --peach: #d2aa99; --cyan: #6dc2ca; --yellow: #dad45e; --white: #deeed6;
+      --bg: var(--black); --panel: #1d1428; --line: #3a2a44; --text: var(--white); --muted: #a9a3b0;
+      --pixel: Galmuri11, "Apple SD Gothic Neo", system-ui, sans-serif;
+      --body: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 var(--body); word-break: keep-all; }
+    img.px, .sprite, .one, .chip, .sw { image-rendering: pixelated; image-rendering: crisp-edges; }
+    a { color: var(--cyan); text-underline-offset: 3px; }
+    a:hover { color: var(--yellow); }
+    code, pre { font-family: var(--mono); font-size: 0.9em; }
+    :not(pre) > code { background: #2a1e34; padding: 1px 6px; border-radius: 3px; color: var(--peach); }
+    h1, h2, h3 { font-family: var(--pixel); font-weight: 700; line-height: 1.35; letter-spacing: 0.01em; }
+    h2 { font-size: 1.75rem; margin: 0 0 0.4em; }
+    h2::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; background: var(--red);
+      margin-right: 0.45em; vertical-align: 0.12em; box-shadow: 0.5em 0 0 var(--yellow); margin-right: 1em; }
+    h3 { font-size: 1.1rem; margin: 0 0 0.3em; }
+    .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+    section { padding: 72px 0; border-top: 4px solid var(--plum); }
+    .lead { color: var(--muted); max-width: 46em; margin: 0 0 28px; }
+
+    /* nav */
+    header.nav { position: sticky; top: 0; z-index: 10; background: rgba(20, 12, 28, 0.92); backdrop-filter: blur(6px);
+      border-bottom: 4px solid var(--plum); }
+    header.nav .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-family: var(--pixel); font-weight: 700; color: var(--text);
+      text-decoration: none; white-space: nowrap; }
+    .logo img { width: 32px; height: 32px; }
+    nav.links { display: flex; gap: 18px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+    nav.links a { color: var(--muted); text-decoration: none; font-size: 0.92rem; white-space: nowrap; }
+    nav.links a:hover { color: var(--yellow); }
+
+    /* hero */
+    .hero { padding: 64px 0 72px; border-top: 0; }
+    .hero .wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+    .hero h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); margin: 0 0 16px; }
+    .hero h1 em { font-style: normal; color: var(--yellow); }
+    .hero p { color: var(--muted); font-size: 1.08rem; margin: 0 0 24px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; }
+    .tags li { font-family: var(--pixel); font-size: 0.8rem; padding: 4px 10px; background: var(--navy); color: var(--white);
+      box-shadow: 0 -3px 0 0 var(--black) inset; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { font-family: var(--pixel); font-weight: 700; text-decoration: none; padding: 12px 20px; color: var(--black);
+      background: var(--yellow); box-shadow: 0 -4px 0 0 var(--orange) inset, 4px 4px 0 0 var(--plum); }
+    .btn:hover { color: var(--black); background: var(--white); transform: translate(-1px, -1px); }
+    .btn.alt { background: var(--steel); box-shadow: 0 -4px 0 0 var(--charcoal) inset, 4px 4px 0 0 var(--plum); }
+    .hero-art { position: relative; display: grid; place-items: center; min-height: 380px;
+      background:
+        linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 24px 24px, #1a1124;
+      border: 4px solid var(--plum); }
+    .hero-art img { width: 384px; max-width: 86%; height: auto; }
+    .hero-art .side { position: absolute; width: 96px; height: auto; }
+    .hero-art .s1 { left: 16px; bottom: 16px; }
+    .hero-art .s2 { right: 16px; top: 16px; width: 80px; }
+
+    /* gallery */
+    .toolbar { display: flex; align-items: center; gap: 16px; margin: -8px 0 24px; color: var(--muted); font-size: 0.92rem; }
+    .toolbar label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .toolbar input { accent-color: var(--yellow); width: 18px; height: 18px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 24px; }
+    .card { margin: 0; background: var(--panel); border: 4px solid var(--line); display: flex; flex-direction: column; }
+    .card:hover { border-color: var(--plum); }
+    .card.wide { grid-column: 1 / -1; }
+    .stage { position: relative; align-self: stretch; display: grid; place-items: center; padding: 18px; min-height: 360px;
+      background: repeating-conic-gradient(#251a2f 0 25%, #2b2035 0 50%) 0 0 / 16px 16px; }
+    .stage .sprite { display: block; width: calc(var(--w) * var(--s) * 1px); max-width: 100%; height: auto; }
+    .stage .grid { position: absolute; inset: 0; margin: auto; pointer-events: none; display: none;
+      width: calc(var(--w) * var(--s) * 1px); max-width: calc(100% - 36px); aspect-ratio: var(--w) / var(--h);
+      background:
+        linear-gradient(rgba(20, 12, 28, 0.35) 1px, transparent 1px) 0 0 / calc(100% / var(--w)) calc(100% / var(--h)),
+        linear-gradient(90deg, rgba(20, 12, 28, 0.35) 1px, transparent 1px) 0 0 / calc(100% / var(--w)) calc(100% / var(--h)); }
+    body.show-grid .stage .grid { display: block; }
+    figcaption { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    figcaption q { font-size: 0.98rem; quotes: "“" "”"; }
+    .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+    .meta .one { width: auto; height: auto; background: #2b2035; }
+    .badge { font-family: var(--pixel); font-size: 0.75rem; padding: 2px 8px; margin-left: auto; }
+    .badge.ok { background: var(--forest); color: var(--white); }
+    .badge.bad { background: var(--red); color: var(--white); }
+    a.src { font-size: 0.85rem; margin-top: auto; }
+
+    /* how */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; margin-bottom: 32px; }
+    .step { background: var(--panel); border: 4px solid var(--line); padding: 18px; counter-increment: step; }
+    .step::before { content: counter(step); display: inline-grid; place-items: center; width: 32px; height: 32px;
+      font-family: var(--pixel); font-weight: 700; background: var(--blue); color: var(--white); margin-bottom: 10px;
+      box-shadow: 0 -3px 0 0 var(--navy) inset; }
+    .step p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    .split > *, .tabpanel, .hero .wrap > * { min-width: 0; }
+    p, li, td { overflow-wrap: anywhere; }
+    pre { margin: 0; background: #0d0813; border: 4px solid var(--line); padding: 16px 18px; overflow-x: auto; line-height: 1.55;
+      position: relative; }
+    pre .k { color: var(--cyan); } pre .s { color: var(--yellow); } pre .c { color: var(--olive); }
+    .copy { position: absolute; top: 8px; right: 8px; font: 700 0.75rem var(--pixel); background: var(--charcoal); color: var(--white);
+      border: 0; padding: 4px 8px; cursor: pointer; opacity: 0.8; }
+    .copy:hover { opacity: 1; background: var(--blue); }
+
+    /* rules */
+    .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .rule { background: var(--panel); border: 4px solid var(--line); padding: 20px; }
+    .rule p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    .rule h3 span { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: 0; }
+
+    /* palette */
+    .palette { display: grid; grid-template-columns: repeat(16, 1fr); border: 4px solid var(--line); margin-bottom: 32px; }
+    .chip { aspect-ratio: 1; position: relative; }
+    .chip i { position: absolute; left: 0; right: 0; bottom: -1.7em; font: 0.68rem var(--mono); font-style: normal;
+      color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .palette-wrap { padding-bottom: 1.6em; }
+    .ramps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 32px; }
+    .ramp { display: flex; align-items: center; gap: 12px; }
+    .ramp code { width: 5.5em; flex: none; background: none !important; padding: 0 !important; color: var(--muted) !important; }
+    .sws { display: flex; }
+    .sw { width: 34px; height: 26px; display: block; }
+    .sw.gap { visibility: hidden; }
+    .sw.base { outline: 3px solid var(--white); outline-offset: -3px; position: relative; z-index: 1; }
+
+    /* dither */
+    .dither { display: grid; grid-template-columns: auto 1fr; border: 4px solid var(--line); background: var(--panel); }
+    .dither img { display: block; width: 100%; height: auto; }
+    .dither ol { margin: 0; padding: 0 12px 0 10px; list-style: none; display: flex; flex-direction: column; }
+    .dither li { flex: 1; display: flex; align-items: center; font: 700 0.8rem var(--pixel); color: var(--white); white-space: nowrap; }
+    .dither li small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+    .notes { margin: 0; padding-left: 1.2em; color: var(--muted); }
+    .notes li { margin-bottom: 8px; }
+    .notes b { color: var(--text); }
+    .sources { font-size: 0.85rem; color: var(--muted); margin-top: 20px; }
+
+    /* pixelize */
+    .pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center; max-width: 820px; }
+    .pair figure { margin: 0; text-align: center; color: var(--muted); font-size: 0.88rem; }
+    .pair img { width: 100%; height: auto; display: block; border: 4px solid var(--line); background: #2b2035; }
+    .pair .arrow { font: 700 2rem var(--pixel); color: var(--yellow); }
+
+    /* install */
+    .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tabs button { font: 700 0.95rem var(--pixel); padding: 10px 18px; background: var(--panel); color: var(--muted);
+      border: 4px solid var(--line); border-bottom: 0; cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: var(--navy); color: var(--white); border-color: var(--navy); }
+    .tabpanel { background: var(--panel); border: 4px solid var(--navy); padding: 24px; }
+    .tabpanel[hidden] { display: none; }
+    .tabpanel p { margin: 0 0 12px; color: var(--muted); }
+    .tabpanel pre + p { margin-top: 16px; }
+
+    /* usage */
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line); vertical-align: top; }
+    th { font-family: var(--pixel); color: var(--yellow); font-weight: 700; }
+    .prompts { display: grid; gap: 10px; margin: 0 0 32px; padding: 0; list-style: none; }
+    .prompts li { background: var(--panel); border-left: 6px solid var(--green); padding: 12px 16px; }
+
+    footer { border-top: 4px solid var(--plum); padding: 32px 0 48px; color: var(--muted); font-size: 0.88rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
+
+    @media (max-width: 900px) {
+      .hero .wrap, .split { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .rules { grid-template-columns: 1fr 1fr; }
+      .ramps { grid-template-columns: 1fr; }
+      nav.links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .steps, .rules { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: 1fr; }
+      .palette { grid-template-columns: repeat(8, 1fr); }
+      .palette-wrap { padding-bottom: 0; }
+      .chip i { display: none; }
+      .pair { grid-template-columns: 1fr; }
+      .pair .arrow { transform: rotate(90deg); justify-self: center; }
+      .sw { width: 22px; height: 22px; }
+      .ramp code { width: 4.6em; font-size: 0.8em; }
+      section { padding: 56px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="logo" href="#top"><img class="px" src="assets/sprites/slime.png" alt="">pixel-dot-art</a>
+      <nav class="links" aria-label="섹션">
+        <a href="#gallery">예시</a>
+        <a href="#how">동작 방식</a>
+        <a href="#style">화풍</a>
+        <a href="#palette">팔레트</a>
+        <a href="#dither">디더링</a>
+        <a href="#pixelize">이미지 변환</a>
+        <a href="#install">설치</a>
+        <a href="#usage">사용법</a>
+        <a href="https://github.com/zaffre001/pixel-dot-art">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>프롬프트 한 줄로<br><em>도트 그림</em>을.</h1>
+          <p>Claude Code와 OpenAI Codex에서 쓰는 에이전트 스킬입니다. 에이전트가 그림을 도형으로 설계하면,
+            스크립트가 고정 격자·16색 팔레트·명암·디더·점묘·잡픽셀 정리를 기계적으로 지킵니다.</p>
+          <ul class="tags">
+            <li>DawnBringer 16</li><li>고정 픽셀 격자</li><li>5톤 명암 램프</li><li>순서 디더</li><li>블루 노이즈 점묘</li><li>잡픽셀 0</li>
+          </ul>
+          <div class="cta">
+            <a class="btn" href="#install">설치하기</a>
+            <a class="btn alt" href="https://github.com/zaffre001/pixel-dot-art">GitHub 저장소</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img class="px" src="assets/sprites/knight.png" width="384" height="384" alt="파란 갑옷에 빨간 망토를 두르고 칼을 든 기사 도트 그림">
+          <img class="px side s1" src="assets/sprites/slime.png" width="96" height="96" alt="">
+          <img class="px side s2" src="assets/sprites/apple.png" width="80" height="80" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="wrap">
+        <h2>예시</h2>
+        <p class="lead">아래 그림은 전부 이 스킬이 만든 결과 그대로입니다. 위의 따옴표가 요청이고, 에이전트가 그 요청으로 쓴 장면 JSON을
+          <code>dot.py render</code>로 그렸습니다. 손으로 고친 도트는 없습니다.</p>
+        <div class="toolbar"><label><input type="checkbox" id="grid-toggle"> 도트 격자 보기</label></div>
+        <div class="gallery">
+      <!-- GEN:gallery -->
+      <figure class="card" style="--w:64;--h:64;--s:6">
+        <div class="stage"><img class="sprite" src="assets/sprites/knight.png" alt="knight 도트 그림" width="384" height="384" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.</q>
+          <div class="meta"><img class="one" src="assets/sprites/knight.png" alt="" width="64" height="64"><span>64×64 도트 · 13색 · 점묘 4</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/knight.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="assets/sprites/apple.png" alt="apple 도트 그림" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로. 잎사귀 하나 달린 걸로.</q>
+          <div class="meta"><img class="one" src="assets/sprites/apple.png" alt="" width="32" height="32"><span>32×32 도트 · 7색</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/apple.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:48;--h:48;--s:7">
+        <div class="stage"><img class="sprite" src="assets/sprites/slime.png" alt="slime 도트 그림" width="336" height="336" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>귀여운 초록 슬라임 몬스터</q>
+          <div class="meta"><img class="one" src="assets/sprites/slime.png" alt="" width="48" height="48"><span>48×48 도트 · 5색 · 디더 14</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/slime.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:48;--h:48;--s:7">
+        <div class="stage"><img class="sprite" src="assets/sprites/chest.png" alt="chest 도트 그림" width="336" height="336" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>금테 두른 나무 보물상자</q>
+          <div class="meta"><img class="one" src="assets/sprites/chest.png" alt="" width="48" height="48"><span>48×48 도트 · 5색</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/chest.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="assets/sprites/potion.png" alt="potion 도트 그림" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>빨간 물약이 든 유리병 아이템</q>
+          <div class="meta"><img class="one" src="assets/sprites/potion.png" alt="" width="32" height="32"><span>32×32 도트 · 9색</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/potion.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card" style="--w:32;--h:32;--s:10">
+        <div class="stage"><img class="sprite" src="assets/sprites/mushroom.png" alt="mushroom 도트 그림" width="320" height="320" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>빨간 독버섯 캐릭터</q>
+          <div class="meta"><img class="one" src="assets/sprites/mushroom.png" alt="" width="32" height="32"><span>32×32 도트 · 7색</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/mushroom.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <figure class="card wide" style="--w:96;--h:64;--s:8">
+        <div class="stage"><img class="sprite" src="assets/sprites/hills.png" alt="hills 도트 그림" width="768" height="512" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
+        <figcaption>
+          <q>해 뜬 언덕 풍경 — 하늘은 디더 그라데이션, 풀밭은 점묘</q>
+          <div class="meta"><img class="one" src="assets/sprites/hills.png" alt="" width="96" height="64"><span>96×64 도트 · 6색 · 디더 533 · 점묘 63</span><span class="badge ok">잡픽셀 0</span></div>
+          <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/hills.json">장면 JSON 보기</a>
+        </figcaption>
+      </figure>
+      <!-- /GEN:gallery -->
+        </div>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="wrap">
+        <h2>동작 방식</h2>
+        <p class="lead">이미지 생성 모델을 쓰지 않습니다. 그림을 "생각"하는 일은 에이전트가, 규칙을 "지키는" 일은 스크립트가 맡습니다.
+          Python 3.8+ 표준 라이브러리만 쓰고 네트워크도 필요 없습니다.</p>
+        <div class="steps">
+          <div class="step"><h3>요청 해석</h3><p>피사체·용도·크기를 정합니다. 크기를 말하지 않으면 64×64(512px, 도트 1개 = 8px).</p></div>
+          <div class="step"><h3>장면 설계</h3><p>원·타원·다각형·캡슐 같은 도형에 재질(팔레트 색)과 입체(구·돔·기둥·평면)를 붙여 JSON으로 씁니다.</p></div>
+          <div class="step"><h3>렌더</h3><p>격자 래스터화 → 조명과 명암 램프 → 외곽선 → 디더·점묘 → 잡픽셀 정리 → 린트.</p></div>
+          <div class="step"><h3>직접 보고 고치기</h3><p>에이전트가 미리보기 PNG를 열어 1배 크기에서 읽히는지 확인하고, 보통 2–3번 다듬습니다.</p></div>
+        </div>
+        <div class="split">
+          <pre><code><span class="c">// examples/slime.json — 48×48 슬라임</span>
+{
+ <span class="k">"size"</span>: [48, 48],
+ <span class="k">"shapes"</span>: [
+  {<span class="k">"type"</span>: <span class="s">"ellipse"</span>, <span class="k">"role"</span>: <span class="s">"shadow"</span>,
+   <span class="k">"cx"</span>: 24, <span class="k">"cy"</span>: 41, <span class="k">"rx"</span>: 15, <span class="k">"ry"</span>: 3},
+  {<span class="k">"type"</span>: <span class="s">"polygon"</span>, <span class="k">"material"</span>: <span class="s">"green"</span>,
+   <span class="k">"form"</span>: <span class="s">"dome"</span>, <span class="k">"shiny"</span>: 0.9,
+   <span class="k">"points"</span>: [[8,40],[9,30],[13,22],[19,17],[24,15],
+              [29,17],[35,22],[39,30],[40,40]]},
+  {<span class="k">"type"</span>: <span class="s">"pixels"</span>, <span class="k">"x"</span>: 17, <span class="k">"y"</span>: 27,
+   <span class="k">"rows"</span>: [<span class="s">"#.....#"</span>, <span class="s">"#.....#"</span>],
+   <span class="k">"legend"</span>: {<span class="k">"#"</span>: <span class="s">"black"</span>}},
+  {<span class="k">"type"</span>: <span class="s">"line"</span>, <span class="k">"color"</span>: <span class="s">"forest"</span>,
+   <span class="k">"points"</span>: [[21,32],[23,33],[25,33],[27,32]]}
+ ]
+}</code></pre>
+          <div>
+            <pre><code>$ python3 scripts/dot.py render slime.json --out out/
+<span class="c">{</span>
+ <span class="k">"orphan_dots"</span>: 0,   <span class="c">// 고립(데드) 픽셀</span>
+ <span class="k">"stuck_dots"</span>: 0,    <span class="c">// 코너에 끼인 픽셀</span>
+ <span class="k">"l_corners"</span>: 0,     <span class="c">// L자 꺾임</span>
+ <span class="k">"grid"</span>: [48, 48], <span class="k">"unit"</span>: 10,
+ <span class="k">"output_resolution"</span>: [480, 480],
+ <span class="k">"colors_used"</span>: [<span class="s">"black"</span>, <span class="s">"forest"</span>, <span class="s">"green"</span>, ...]
+<span class="c">}</span></code></pre>
+            <p class="lead" style="margin-top:16px">결과물은 1배 원본(<code>slime.png</code>), 기준해상도 확대본(<code>slime@10x.png</code>),
+              격자·팔레트·1배 썸네일이 붙은 검수용 미리보기, 린트 리포트 네 가지입니다.
+              장면 형식 전체는 <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/references/scene-format.md">scene-format.md</a>에 있습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="style">
+      <div class="wrap">
+        <h2>고정 화풍</h2>
+        <p class="lead">몇 장을 그려도 한 게임의 그림처럼 보이도록, 화풍은 스크립트가 강제합니다. 그림마다 달라지는 것은 형태와 재질뿐입니다.</p>
+        <div class="rules">
+          <div class="rule"><h3><span style="background:var(--blue)"></span>기준해상도 대비 격자</h3><p><code>격자 = base ÷ unit</code>. 512px에 도트 8px이면 64×64. 장면 좌표가 전부 도트 단위라 한 그림 안에서 도트 크기가 섞일 수 없습니다. 32→16px, 48→10px, 64→8px, 128→4px.</p></div>
+          <div class="rule"><h3><span style="background:var(--red)"></span>16색 고정 팔레트</h3><p>DawnBringer 16. 출력에 팔레트 밖 색은 하나도 없습니다. 다른 팔레트(PICO-8, Sweetie 16, Endesga 16)는 명시적으로 요청할 때만.</p></div>
+          <div class="rule"><h3><span style="background:var(--yellow)"></span>5톤 명암 램프</h3><p>재질마다 비슷한 색을 묶은 램프에서 깊은 그림자 / 그림자 / 기본 / 밝은톤 / 하이라이트를 고릅니다. 그림자는 차가운 쪽, 밝은톤은 따뜻한 쪽(hue shift).</p></div>
+          <div class="rule"><h3><span style="background:var(--peach)"></span>광원과 외곽선</h3><p>빛은 늘 좌상단. 바깥 윤곽은 그 부위 램프의 가장 어두운 색(셀아웃), 겹친 부품 사이에는 내부선, 그림자 쪽 가장자리엔 반사광.</p></div>
+          <div class="rule"><h3><span style="background:var(--cyan)"></span>디더와 점묘</h3><p>체커 디더는 48도트 이상 그림의 넓은 그림자 경계에만. 넓고 평평한 단색 면엔 서로 닿지 않는 블루 노이즈 점묘.</p></div>
+          <div class="rule"><h3><span style="background:var(--green)"></span>잡픽셀 0</h3><p>고립(데드) 픽셀, 대각선으로만 닿아 코너에 끼인 픽셀, 작은 섬, L자 꺾임을 지우고 안쪽 모서리를 둥글립니다. 린트로 0개를 확인합니다.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="palette">
+      <div class="wrap">
+        <h2>팔레트와 명암 램프</h2>
+        <p class="lead">16색 안에서는 새 색을 만들 수 없으니, 어떤 색의 그림자·밝은톤은 팔레트의 다른 색을 빌려옵니다.
+          OKLab 색 공간에서 명도가 한 단계 다르고 색상이 가까운 색을 사슬로 이어 램프를 만들고, 피부·하늘·금색·초록 램프는 손으로 고정해 두었습니다.
+          흰 테두리가 그 재질의 기본색입니다.</p>
+        <div class="palette-wrap">
+          <div class="palette">
+      <!-- GEN:palette -->
+        <span class="chip" style="background:#140c1c" title="black #140c1c"><i>black</i></span>
+        <span class="chip" style="background:#442434" title="plum #442434"><i>plum</i></span>
+        <span class="chip" style="background:#30346d" title="navy #30346d"><i>navy</i></span>
+        <span class="chip" style="background:#4e4a4e" title="charcoal #4e4a4e"><i>charcoal</i></span>
+        <span class="chip" style="background:#854c30" title="brown #854c30"><i>brown</i></span>
+        <span class="chip" style="background:#346524" title="forest #346524"><i>forest</i></span>
+        <span class="chip" style="background:#d04648" title="red #d04648"><i>red</i></span>
+        <span class="chip" style="background:#757161" title="olive #757161"><i>olive</i></span>
+        <span class="chip" style="background:#597dce" title="blue #597dce"><i>blue</i></span>
+        <span class="chip" style="background:#d27d2c" title="orange #d27d2c"><i>orange</i></span>
+        <span class="chip" style="background:#8595a1" title="steel #8595a1"><i>steel</i></span>
+        <span class="chip" style="background:#6daa2c" title="green #6daa2c"><i>green</i></span>
+        <span class="chip" style="background:#d2aa99" title="peach #d2aa99"><i>peach</i></span>
+        <span class="chip" style="background:#6dc2ca" title="cyan #6dc2ca"><i>cyan</i></span>
+        <span class="chip" style="background:#dad45e" title="yellow #dad45e"><i>yellow</i></span>
+        <span class="chip" style="background:#deeed6" title="white #deeed6"><i>white</i></span>
+      <!-- /GEN:palette -->
+          </div>
+        </div>
+        <div class="ramps">
+      <!-- GEN:ramps -->
+        <div class="ramp"><code>black</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw base" style="background:#140c1c" title="black #140c1c (기본)"></span><span class="sw" style="background:#442434" title="plum #442434 (+1)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+2)"></span><span class="sw" style="background:#757161" title="olive #757161 (+3)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+4)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+5)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+6)"></span></div></div>
+        <div class="ramp"><code>plum</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#442434" title="plum #442434 (기본)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+1)"></span><span class="sw" style="background:#757161" title="olive #757161 (+2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+3)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+4)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+5)"></span></div></div>
+        <div class="ramp"><code>navy</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#30346d" title="navy #30346d (기본)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (+1)"></span><span class="sw" style="background:#757161" title="olive #757161 (+2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+3)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+4)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+5)"></span></div></div>
+        <div class="ramp"><code>charcoal</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#442434" title="plum #442434 (-1)"></span><span class="sw base" style="background:#4e4a4e" title="charcoal #4e4a4e (기본)"></span><span class="sw" style="background:#757161" title="olive #757161 (+1)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+2)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+3)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+4)"></span></div></div>
+        <div class="ramp"><code>forest</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-1)"></span><span class="sw base" style="background:#346524" title="forest #346524 (기본)"></span><span class="sw" style="background:#6daa2c" title="green #6daa2c (+1)"></span><span class="sw" style="background:#dad45e" title="yellow #dad45e (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>brown</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#442434" title="plum #442434 (-1)"></span><span class="sw base" style="background:#854c30" title="brown #854c30 (기본)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>olive</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-1)"></span><span class="sw base" style="background:#757161" title="olive #757161 (기본)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>red</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-1)"></span><span class="sw base" style="background:#d04648" title="red #d04648 (기본)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (+1)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+2)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+3)"></span></div></div>
+        <div class="ramp"><code>blue</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#30346d" title="navy #30346d (-1)"></span><span class="sw base" style="background:#597dce" title="blue #597dce (기본)"></span><span class="sw" style="background:#6dc2ca" title="cyan #6dc2ca (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>steel</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-1)"></span><span class="sw base" style="background:#8595a1" title="steel #8595a1 (기본)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>orange</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#442434" title="plum #442434 (-2)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-1)"></span><span class="sw base" style="background:#d27d2c" title="orange #d27d2c (기본)"></span><span class="sw" style="background:#d2aa99" title="peach #d2aa99 (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>green</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-2)"></span><span class="sw" style="background:#346524" title="forest #346524 (-1)"></span><span class="sw base" style="background:#6daa2c" title="green #6daa2c (기본)"></span><span class="sw" style="background:#dad45e" title="yellow #dad45e (+1)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+2)"></span></div></div>
+        <div class="ramp"><code>cyan</code><div class="sws"><span class="sw gap"></span><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-3)"></span><span class="sw" style="background:#30346d" title="navy #30346d (-2)"></span><span class="sw" style="background:#597dce" title="blue #597dce (-1)"></span><span class="sw base" style="background:#6dc2ca" title="cyan #6dc2ca (기본)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>peach</code><div class="sws"><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-4)"></span><span class="sw" style="background:#442434" title="plum #442434 (-3)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-2)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (-1)"></span><span class="sw base" style="background:#d2aa99" title="peach #d2aa99 (기본)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>yellow</code><div class="sws"><span class="sw gap"></span><span class="sw" style="background:#140c1c" title="black #140c1c (-4)"></span><span class="sw" style="background:#442434" title="plum #442434 (-3)"></span><span class="sw" style="background:#854c30" title="brown #854c30 (-2)"></span><span class="sw" style="background:#d27d2c" title="orange #d27d2c (-1)"></span><span class="sw base" style="background:#dad45e" title="yellow #dad45e (기본)"></span><span class="sw" style="background:#deeed6" title="white #deeed6 (+1)"></span></div></div>
+        <div class="ramp"><code>white</code><div class="sws"><span class="sw" style="background:#140c1c" title="black #140c1c (-5)"></span><span class="sw" style="background:#442434" title="plum #442434 (-4)"></span><span class="sw" style="background:#4e4a4e" title="charcoal #4e4a4e (-3)"></span><span class="sw" style="background:#757161" title="olive #757161 (-2)"></span><span class="sw" style="background:#8595a1" title="steel #8595a1 (-1)"></span><span class="sw base" style="background:#deeed6" title="white #deeed6 (기본)"></span></div></div>
+      <!-- /GEN:ramps -->
+        </div>
+      </div>
+    </section>
+
+    <section id="dither">
+      <div class="wrap">
+        <h2>디더링</h2>
+        <p class="lead">같은 파랑 램프 그라데이션(왼쪽 어두움 → 오른쪽 밝음)을 방식별로 그린 것입니다.
+          도트 그림에는 같은 비율이면 늘 같은 패턴이 나오는 <b>순서 디더</b>가 맞고, 오차 확산은 점이 흩뿌려져 먼지처럼 보입니다.</p>
+        <div class="split">
+          <div class="dither">
+            <ol>
+              <li>none <small>디더 없음</small></li>
+              <li>checker <small>체커 50%</small></li>
+              <li>bayer2 <small>2×2</small></li>
+              <li>bayer4 <small>4×4</small></li>
+              <li>bayer8 <small>8×8</small></li>
+              <li>floyd <small>오차 확산</small></li>
+              <li>atkinson <small>오차 확산</small></li>
+            </ol>
+            <img class="px" src="assets/dither.png" width="720" height="420" alt="디더 방식 7가지 비교">
+          </div>
+          <div>
+            <ul class="notes">
+              <li><b>아껴 쓴다.</b> 명암 경계나 넓은 그라데이션처럼 꼭 필요한 곳에만. 습관적인 "질감용" 디더는 넣지 않습니다.</li>
+              <li><b>램프에서 붙어 있는 두 색만</b> 섞습니다. 3색 이상, 명도가 먼 색끼리 섞으면 지저분해집니다.</li>
+              <li><b>작은 그림·좁은 부위엔 금지.</b> 패턴이 읽힐 면적이 없으면 외딴 점(노이즈)일 뿐입니다. 48도트 미만, 두께 5도트 미만은 디더하지 않습니다.</li>
+              <li><b>외곽선·실루엣엔 쓰지 않습니다.</b> 실루엣은 깨끗해야 읽힙니다.</li>
+              <li>디더·점묘 점도 "혼자 떨어진 점"이라, 체커의 일부이거나 주변에 같은 패턴 점이 2개 이상인 점만 의도된 패턴으로 남기고 나머지는 정리합니다.</li>
+            </ul>
+            <p class="sources">참고: <a href="https://pixelparmesan.com/dithering-for-pixel-artists">Pixel Parmesan</a> ·
+              <a href="https://pixnote.net/en/learn/dithering">Pixnote</a> ·
+              <a href="https://bisqwit.iki.fi/story/howto/dither/jy/">Yliluoma</a> ·
+              <a href="https://en.wikipedia.org/wiki/Ordered_dithering">Ordered dithering</a> ·
+              <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/references/dithering.md">조사 정리 전체</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pixelize">
+      <div class="wrap">
+        <h2>이미지 → 도트</h2>
+        <p class="lead">사용자가 준 그림이나 다른 도구로 생성한 이미지는 <code>pixelize</code>로 같은 규칙을 적용합니다.
+          칸마다 원본을 여러 번 샘플링해, 경계가 지나는 칸은 다수결 색, 매끈한 칸은 램프 이웃 두 색 사이에서만 순서 디더합니다.
+          평평한 단색 면은 디더 대신 점묘로 처리하고, 배경은 투명하게 뺍니다.</p>
+        <div class="pair">
+          <figure><img src="assets/pixelize_source.png" width="384" height="384" alt="부드럽게 칠한 원본 이미지"><figcaption>원본 384×384 (매끈한 그라데이션)</figcaption></figure>
+          <div class="arrow" aria-hidden="true">→</div>
+          <figure><img class="px" src="assets/pixelize_result.png" width="384" height="384" alt="64×64 도트로 변환한 결과"><figcaption>64×64 도트 · DB16 · bayer4 · 외곽선</figcaption></figure>
+        </div>
+        <pre style="margin-top:24px;max-width:820px"><code>python3 scripts/dot.py pixelize input.png --size 64 --outline --out out/</code></pre>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>설치</h2>
+        <p class="lead">같은 스킬 폴더(<code>skills/pixel-dot-art</code>)가 Claude Code와 Codex에서 그대로 동작합니다. 필요한 것은 Python 3.8+ 뿐입니다.</p>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" aria-controls="tab-claude" id="t-claude">Claude Code</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex">OpenAI Codex</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-web" id="t-web">Claude.ai · 데스크톱</button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-claude" aria-labelledby="t-claude">
+          <p>저장소를 받아 설치 스크립트를 실행하면 <code>~/.claude/skills/pixel-dot-art</code>에 심볼릭 링크가 생깁니다 (<code>git pull</code>로 업데이트).</p>
+          <pre><code>git clone https://github.com/zaffre001/pixel-dot-art.git
+cd pixel-dot-art
+./install.sh --claude</code></pre>
+          <p>링크 대신 복사하려면 <code>--copy</code>, 지우려면 <code>--uninstall</code>. 저장소 안에서 Claude Code를 열면 <code>.claude/skills/</code> 덕분에 설치 없이 바로 쓸 수 있습니다.</p>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
+          <p>Codex 안에서 내장 설치 스킬로:</p>
+          <pre><code>$skill-installer install https://github.com/zaffre001/pixel-dot-art/tree/main/skills/pixel-dot-art</code></pre>
+          <p>또는 저장소를 받아 <code>~/.agents/skills/pixel-dot-art</code>에 연결합니다:</p>
+          <pre><code>git clone https://github.com/zaffre001/pixel-dot-art.git
+cd pixel-dot-art
+./install.sh --codex</code></pre>
+          <p>설치 후 Codex를 다시 시작하세요. <code>/skills</code>로 목록을 보거나 <code>$pixel-dot-art</code>로 직접 부를 수 있습니다.
+            저장소 안에서 Codex를 열면 <code>.agents/skills/</code>로 설치 없이 바로 쓸 수 있습니다.
+            <code>agents/openai.yaml</code>에 Codex 앱용 표시 이름과 기본 프롬프트가 들어 있습니다.</p>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="tab-web" aria-labelledby="t-web" hidden>
+          <p><a href="https://github.com/zaffre001/pixel-dot-art/releases/latest">최신 릴리스</a>에서 <code>pixel-dot-art.skill</code>을 내려받아
+            Claude 설정 → 기능(Capabilities) → 스킬에서 업로드합니다. 코드 실행이 켜져 있어야 스크립트가 돕니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage">
+      <div class="wrap">
+        <h2>사용법</h2>
+        <p class="lead">그냥 말로 요청하면 됩니다. "도트", "픽셀아트", "스프라이트", "16색", "디더링" 같은 말이 나오면 스킬 이름을 말하지 않아도 자동으로 씁니다.</p>
+        <ul class="prompts">
+          <li>기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.</li>
+          <li>RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로. 잎사귀 하나 달린 걸로.</li>
+          <li>해 뜬 언덕 풍경을 128×72로 — 하늘은 디더 그라데이션, 풀밭은 점묘로.</li>
+          <li>이 이미지를 64도트 도트 그림으로 바꿔줘. (이미지 첨부)</li>
+          <li>Draw a 48×48 pixel-art treasure chest with gold trim.</li>
+        </ul>
+        <div class="split">
+          <div>
+            <h3>결과물</h3>
+            <table>
+              <tr><th>파일</th><th>내용</th></tr>
+              <tr><td><code>이름.png</code></td><td>1배 원본 — 게임 엔진에 넣는 파일</td></tr>
+              <tr><td><code>이름@8x.png</code></td><td>기준해상도로 정수배 확대 (흐림 없음)</td></tr>
+              <tr><td><code>이름_preview.png</code></td><td>도트 격자 + 사용한 팔레트 + 1배·2배 썸네일</td></tr>
+              <tr><td><code>이름_report.json</code></td><td>린트 결과와 정리 통계</td></tr>
+            </table>
+          </div>
+          <div>
+            <h3>스크립트 직접 쓰기</h3>
+            <pre><code><span class="c"># skills/pixel-dot-art 안에서</span>
+python3 scripts/dot.py render scene.json --out out/
+python3 scripts/dot.py pixelize img.png --size 64 --out out/
+python3 scripts/dot.py ramps --palette db16
+python3 scripts/dot.py lint sprite.png
+python3 scripts/dot.py dump out/slime.png
+python3 scripts/dot.py dither-demo --out dither.png</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>pixel-dot-art · <a href="https://github.com/zaffre001/pixel-dot-art/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/zaffre001/pixel-dot-art">GitHub</a></div>
+      <div>팔레트 <a href="https://lospec.com/palette-list/dawnbringer-16">DawnBringer 16</a> by DawnBringer · 글꼴 <a href="https://galmuri.quiple.dev/">Galmuri</a> (OFL)</div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('grid-toggle').addEventListener('change', e => document.body.classList.toggle('show-grid', e.target.checked));
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    tabs.forEach(t => t.addEventListener('click', () => tabs.forEach(o => {
+      const on = o === t;
+      o.setAttribute('aria-selected', on);
+      document.getElementById(o.getAttribute('aria-controls')).hidden = !on;
+    })));
+    document.querySelectorAll('pre').forEach(pre => {
+      const b = document.createElement('button');
+      b.className = 'copy'; b.type = 'button'; b.textContent = '복사';
+      b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(pre.querySelector('code').innerText); b.textContent = '복사됨'; }
+        catch { b.textContent = '실패'; }
+        setTimeout(() => b.textContent = '복사', 1200);
+      });
+      pre.appendChild(b);
+    });
+  </script>
+</body>
+</html>

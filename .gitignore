@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+out/
+*.skill
+pixel-dot-art-workspace/
+showcase/
+.claude/launch.json

@@ -1,0 +1,124 @@
+{
+ "id": "db16",
+ "name": "DawnBringer 16",
+ "source": "https://lospec.com/palette-list/dawnbringer-16",
+ "colors": [
+  {
+   "name": "black",
+   "hex": "#140c1c"
+  },
+  {
+   "name": "plum",
+   "hex": "#442434"
+  },
+  {
+   "name": "navy",
+   "hex": "#30346d"
+  },
+  {
+   "name": "charcoal",
+   "hex": "#4e4a4e"
+  },
+  {
+   "name": "brown",
+   "hex": "#854c30"
+  },
+  {
+   "name": "forest",
+   "hex": "#346524"
+  },
+  {
+   "name": "red",
+   "hex": "#d04648"
+  },
+  {
+   "name": "olive",
+   "hex": "#757161"
+  },
+  {
+   "name": "blue",
+   "hex": "#597dce"
+  },
+  {
+   "name": "orange",
+   "hex": "#d27d2c"
+  },
+  {
+   "name": "steel",
+   "hex": "#8595a1"
+  },
+  {
+   "name": "green",
+   "hex": "#6daa2c"
+  },
+  {
+   "name": "peach",
+   "hex": "#d2aa99"
+  },
+  {
+   "name": "cyan",
+   "hex": "#6dc2ca"
+  },
+  {
+   "name": "yellow",
+   "hex": "#dad45e"
+  },
+  {
+   "name": "white",
+   "hex": "#deeed6"
+  }
+ ],
+ "ramps": {
+  "peach": [
+   "black",
+   "plum",
+   "brown",
+   "orange",
+   "peach",
+   "white"
+  ],
+  "cyan": [
+   "black",
+   "navy",
+   "blue",
+   "cyan",
+   "white"
+  ],
+  "blue": [
+   "black",
+   "navy",
+   "blue",
+   "cyan",
+   "white"
+  ],
+  "yellow": [
+   "black",
+   "plum",
+   "brown",
+   "orange",
+   "yellow",
+   "white"
+  ],
+  "green": [
+   "black",
+   "forest",
+   "green",
+   "yellow",
+   "white"
+  ],
+  "forest": [
+   "black",
+   "forest",
+   "green",
+   "yellow",
+   "white"
+  ],
+  "steel": [
+   "black",
+   "charcoal",
+   "steel",
+   "white"
+  ]
+ },
+ "ramps_note": "Hand-pinned ramps override the automatic ones (skin, sky/water, gold read better this way). Delete an entry to fall back to auto."
+}

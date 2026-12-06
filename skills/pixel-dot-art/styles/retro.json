@@ -1,0 +1,9 @@
+{
+ "name": "retro",
+ "description": "8-bit console look: pure black outline, harder light (fewer mid tones), Bayer 2x2 dither on both shadow boundaries, no stipple.",
+ "outline": "black",
+ "ambient": 0.22,
+ "thresholds": [0.3, 0.55, 0.85, 1.02],
+ "dither": {"mode": "bayer2", "width": 1.5, "pairs": [[-2, -1], [-1, 0]], "min_size": 32},
+ "stipple": {"mode": "none"}
+}

@@ -1,0 +1,65 @@
+{
+ "name": "default",
+ "palette": "db16",
+ "base": 512,
+ "unit": 8,
+ "light": [
+  -0.55,
+  -0.7,
+  0.55
+ ],
+ "ambient": 0.3,
+ "diffuse_max": 0.9,
+ "bounce": 0.1,
+ "bounce_dir": [
+  0.5,
+  0.8,
+  0.25
+ ],
+ "spec_power": 60,
+ "thresholds": [
+  0.25,
+  0.42,
+  0.88,
+  1.02
+ ],
+ "outline": "selout",
+ "outline_tone": -3,
+ "inner_lines": true,
+ "cast_shadow": {
+  "offset": 2,
+  "strength": 0.6
+ },
+ "dither": {
+  "mode": "checker",
+  "width": 1.5,
+  "pairs": [
+   [
+    -1,
+    0
+   ]
+  ],
+  "min_size": 48
+ },
+ "stipple": {
+  "mode": "auto",
+  "min_area": 40,
+  "flat_gradient": 0.006,
+  "max_density": 0.75,
+  "min_size": 48
+ },
+ "cleanup": {
+  "min_cluster": 3
+ },
+ "ground_shadow": {
+  "dither": false
+ },
+ "description": "House style: 16-bit era game sprite. One light from the top-left, selective outline (each part outlined in the darkest tone of its own ramp), 5 tones per material (-2 deep shadow, -1 shadow, 0 base, +1 light, +2 highlight; +2 only on shiny materials), checker dither only on the shadow terminator, sparse stipple on large flat areas, no orphan/stuck dots, pixel-perfect lines.",
+ "gradient_thresholds": [
+  0.2,
+  0.4,
+  0.6,
+  0.8
+ ],
+ "contrast_mid": 0.62
+}

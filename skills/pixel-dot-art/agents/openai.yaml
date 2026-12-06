@@ -1,0 +1,8 @@
+# Codex UI metadata (optional). Claude Code ignores this folder.
+interface:
+  display_name: "Pixel Dot Art"
+  short_description: "프롬프트로 도트 그림(픽셀아트) 생성 — DB16 16색, 고정 격자, 명암 램프, 디더·점묘, 고립 픽셀 정리"
+  brand_color: "#d04648"
+  default_prompt: "기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로."
+policy:
+  allow_implicit_invocation: true

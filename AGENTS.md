@@ -1,0 +1,23 @@
+# AGENTS.md
+
+Notes for coding agents (Codex, Claude Code, ...) working **on this repository**.
+To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
+
+## Layout
+- `skills/pixel-dot-art/` — the skill itself (SKILL.md, scripts/, references/, palettes/, styles/, examples/).
+  `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code) are symlinks to it, so the skill
+  is available automatically when an agent runs inside this repo.
+- `docs/` — GitHub Pages site. `tools/build_site.py` regenerates `docs/assets/` from the examples.
+- `install.sh` — installs the skill into `~/.claude/skills` and/or `~/.agents/skills`.
+
+## Rules
+- Python 3.8+ standard library only. No third-party imports in `scripts/` (Pillow is optional, import-guarded).
+- The house palette is DawnBringer 16 (`db16`); do not change the default without the maintainer's OK.
+- After changing rendering code, re-render every example and keep the lint numbers at zero:
+  ```bash
+  for f in skills/pixel-dot-art/examples/*.json; do
+    python3 skills/pixel-dot-art/scripts/dot.py render "$f" --out out/ | grep -E '"(orphan_dots|stuck_dots|l_corners)"'
+  done
+  ```
+  Then look at the `*_preview.png` files -- lint at zero does not mean the art still looks right.
+- Rebuild the site assets with `python3 tools/build_site.py` when examples or rendering change.

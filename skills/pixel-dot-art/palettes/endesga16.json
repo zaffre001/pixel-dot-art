@@ -1,0 +1,72 @@
+{
+ "id": "endesga16",
+ "name": "ENDESGA 16",
+ "source": "https://lospec.com/palette-list/endesga-16",
+ "colors": [
+  {
+   "name": "tan",
+   "hex": "#e4a672"
+  },
+  {
+   "name": "brown",
+   "hex": "#b86f50"
+  },
+  {
+   "name": "darkbrown",
+   "hex": "#743f39"
+  },
+  {
+   "name": "plum",
+   "hex": "#3f2832"
+  },
+  {
+   "name": "crimson",
+   "hex": "#9e2835"
+  },
+  {
+   "name": "red",
+   "hex": "#e53b44"
+  },
+  {
+   "name": "orange",
+   "hex": "#fb922b"
+  },
+  {
+   "name": "yellow",
+   "hex": "#ffe762"
+  },
+  {
+   "name": "green",
+   "hex": "#63c64d"
+  },
+  {
+   "name": "forest",
+   "hex": "#327345"
+  },
+  {
+   "name": "darkteal",
+   "hex": "#193d3f"
+  },
+  {
+   "name": "slate",
+   "hex": "#4f6781"
+  },
+  {
+   "name": "silver",
+   "hex": "#afbfd2"
+  },
+  {
+   "name": "white",
+   "hex": "#ffffff"
+  },
+  {
+   "name": "cyan",
+   "hex": "#2ce8f4"
+  },
+  {
+   "name": "blue",
+   "hex": "#0484d1"
+  }
+ ],
+ "ramps": {}
+}

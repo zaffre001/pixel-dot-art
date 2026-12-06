@@ -1,0 +1,14 @@
+{
+ "name": "mushroom",
+ "size": [32, 32],
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 16, "cy": 29.5, "rx": 8, "ry": 1.5},
+  {"type": "capsule", "group": "stem", "material": "peach", "x1": 16, "y1": 16, "x2": 16, "y2": 26.5, "w": 8},
+  {"type": "polygon", "group": "cap", "material": "red", "form": "dome", "shiny": 0.4,
+   "points": [[3,18],[4,13],[8,7.5],[13,5],[19,5],[24,7.5],[28,13],[29,18],[24,19.5],[16,20],[8,19.5]]},
+  {"type": "circle", "group": "spot1", "material": "white", "cx": 11, "cy": 11, "r": 2.2, "line": false},
+  {"type": "circle", "group": "spot2", "material": "white", "cx": 20.5, "cy": 9.5, "r": 1.6, "line": false},
+  {"type": "circle", "group": "spot3", "material": "white", "cx": 23.5, "cy": 15, "r": 1.4, "line": false},
+  {"type": "pixels", "x": 14, "y": 22, "rows": ["#..#"], "legend": {"#": "black"}}
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "name": "chest",
+ "size": [48, 48],
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41.5, "rx": 18, "ry": 2.5},
+  {"type": "rect", "group": "box", "material": "brown", "form": "flat", "tilt": [0, 0.15], "x": 7, "y": 22, "w": 34, "h": 18},
+  {"type": "polygon", "group": "lid", "material": "brown", "form": "cylinder", "axis": "h",
+   "points": [[7,22],[7,16],[9,12],[13,10],[35,10],[39,12],[41,16],[41,22]]},
+  {"type": "rect", "group": "bandL", "material": "yellow", "form": "cylinder", "x": 12, "y": 10, "w": 4, "h": 30, "shiny": 0.8},
+  {"type": "rect", "group": "bandR", "material": "yellow", "form": "cylinder", "x": 32, "y": 10, "w": 4, "h": 30, "shiny": 0.8},
+  {"type": "rect", "group": "lock", "material": "yellow", "form": "dome", "x": 21, "y": 19, "w": 6, "h": 7, "r": 1, "shiny": 1.0},
+  {"type": "pixels", "x": 23, "y": 22, "rows": ["##", ".#"], "legend": {"#": "black"}}
+ ]
+}

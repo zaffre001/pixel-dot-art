@@ -1,0 +1,72 @@
+{
+ "id": "sweetie16",
+ "name": "Sweetie 16",
+ "source": "https://lospec.com/palette-list/sweetie-16",
+ "colors": [
+  {
+   "name": "black",
+   "hex": "#1a1c2c"
+  },
+  {
+   "name": "purple",
+   "hex": "#5d275d"
+  },
+  {
+   "name": "red",
+   "hex": "#b13e53"
+  },
+  {
+   "name": "orange",
+   "hex": "#ef7d57"
+  },
+  {
+   "name": "yellow",
+   "hex": "#ffcd75"
+  },
+  {
+   "name": "lime",
+   "hex": "#a7f070"
+  },
+  {
+   "name": "green",
+   "hex": "#38b764"
+  },
+  {
+   "name": "teal",
+   "hex": "#257179"
+  },
+  {
+   "name": "navy",
+   "hex": "#29366f"
+  },
+  {
+   "name": "blue",
+   "hex": "#3b5dc9"
+  },
+  {
+   "name": "sky",
+   "hex": "#41a6f6"
+  },
+  {
+   "name": "cyan",
+   "hex": "#73eff7"
+  },
+  {
+   "name": "white",
+   "hex": "#f4f4f4"
+  },
+  {
+   "name": "silver",
+   "hex": "#94b0c2"
+  },
+  {
+   "name": "slate",
+   "hex": "#566c86"
+  },
+  {
+   "name": "charcoal",
+   "hex": "#333c57"
+  }
+ ],
+ "ramps": {}
+}

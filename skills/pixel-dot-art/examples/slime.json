@@ -1,0 +1,12 @@
+{
+ "name": "slime",
+ "size": [48, 48],
+ "background": null,
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41, "rx": 15, "ry": 3},
+  {"type": "polygon", "material": "green", "form": "dome", "shiny": 0.9,
+   "points": [[8,40],[9,30],[13,22],[19,17],[24,15],[29,17],[35,22],[39,30],[40,40]]},
+  {"type": "pixels", "x": 17, "y": 27, "rows": ["#.....#", "#.....#", "......."], "legend": {"#": "black"}},
+  {"type": "line", "points": [[21,32],[23,33],[25,33],[27,32]], "color": "forest"}
+ ]
+}
