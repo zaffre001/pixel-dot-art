@@ -2,75 +2,141 @@
 
 Order of work: what is behind first (scarf tail, back hair, far arm), then legs, clothes, near arm, head, front hair.
 Clothes are flat shapes whose folds run diagonally; density comes from trims, straps and hems one or two dots wide.
+A pose is a set of joints. Every pose puts the weight somewhere: one foot forward, elbows bent, shoulders and hips
+tilted against each other. Straight, parallel limbs look like a doll.
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
-from dotlib.figure import brows, eyes, strand  # noqa: E402
+from dotlib.figure import boot, brows, cuff, eyes, fist, sleeve, strand, trouser  # noqa: E402
 from dotlib.paint import Canvas, Mat, Skin, blob, ellipse, limb, poly, rect  # noqa: E402
 
+# far / near arm: shoulder, elbow, wrist. far / near leg: hip, knee, ankle (the sole is 12.5 dots under it).
+# chest, hip, hem: how far each moves sideways. tilt: near shoulder lower (+). drop: the body sinks as knees bend.
+# head: (x, y) on top of the chest.
+POSES = {
+    'stand': dict(chest=1, hip=-.5, hem=-.5, tilt=1.2, drop=0, head=(-1, 0),
+                  farm=[(40, 59), (31.5, 67.5), (34, 77)], narm=[(57.5, 60), (65.5, 69.5), (61.5, 79)],
+                  fleg=[(42.5, 84), (38, 95), (35.5, 107.4)], nleg=[(52, 84), (53, 96), (54.5, 110)]),
+    'hip': dict(chest=1.5, hip=-1.5, hem=-1, tilt=-1, drop=0, head=(-1.5, 0),
+                farm=[(40, 59), (31, 67.5), (27.5, 76)], narm=[(58, 58.5), (69, 67), (61, 74)],
+                fleg=[(42, 84), (37, 95), (33.5, 107.4)], nleg=[(51.5, 84), (52.5, 96), (54, 110)]),
+    'ready': dict(chest=-2.5, hip=1, hem=2, tilt=1.6, drop=3, head=(-1, 0),
+                  farm=[(38, 62), (30, 70.5), (24, 76)], narm=[(55, 63), (64, 73), (55.5, 79.5)],
+                  fleg=[(42, 86), (34.5, 95), (33, 107)], nleg=[(53, 86), (55.5, 97.5), (60.5, 110)]),
+}
 
-def draw(mood='firm', bg=None):
+
+def draw(pose='hip', mood='firm', bg=None):
     c = Canvas(96, 128, bg=bg)
-    H=Mat("#ffa336",gloss=.5);Sk=Skin();Gr=Mat("#43c66e",contrast=.9);Cr=Mat("#fff3dc",contrast=.8);Go=Mat("#ffcb45",contrast=1.4,gloss=.9)
-    Re=Mat("#f4474e",contrast=.9,gloss=.4,shift=.6);Bl=Mat("#5f86ec",contrast=.9);Br=Mat("#b8703e",gloss=.6);Dk=Mat("#7a4030")
-    B=lambda *p:blob(list(p));F=(0,0)
+    P = POSES[pose]
+    hair, skin = Mat('#ffae2b', gloss=.5), Skin()
+    green, blue = Mat('#45d873', contrast=.9), Mat('#4f9dff', contrast=.9)
+    cream, gold = Mat('#fffbee', contrast=.8), Mat('#ffd93b', contrast=1.4, gloss=.9)
+    red = Mat('#ff4a5c', contrast=.9, gloss=.4, shift=.8)
+    leather, dark, tan = Mat('#e08c42', contrast=.85, gloss=.6, shift=.75), Mat('#b5653a'), Mat('#ffc266', contrast=.9)
+
+    def body(*pts):
+        """neutral torso -> posed torso"""
+        out = []
+        for x, y, *r in pts:
+            if y <= 71:
+                k = (71 - y) / 17
+                out.append((x + P['chest'] * k + P['hip'] * (1 - k), y + P['drop'] + P['tilt'] * k * (x - 47) / 9, *r))
+            else:
+                out.append((x + P['hip'] + P['hem'] * (y - 71) / 17, y + P['drop'], *r))
+        return out
+
+    hx, hy = round(P['chest'] + P['head'][0]), round(P['drop'] + P['head'][1])
+
+    def head(*pts):
+        return [(x + hx, y + hy, *r) for x, y, *r in pts]
+
+    def lock(*pts, **tone):
+        c.add(strand(head(*pts), **tone), hair, group=('h', pts[-1]), part='hair', cast=2)
+
     # scarf tail, blown back
-    c.add(B((52,54),(61,51),(70,55),(79,51),(87,53,0),(83,57),(87,62,0),(77,62),(67,64),(56,60)).flat().fold([(56,57),(66,60.5),(78,58),(84,58)],.42,4),Re,group="tail")
-    c.add(limb([(77,51,1.6),(79,57,1.6),(77.5,63,1.6)])&B((52,54),(61,51),(70,55),(79,51),(87,53,0),(83,57),(87,62,0),(77,62),(67,64),(56,60)),Go,group="tail",line=False,cast=0)
+    tail = blob(body((52, 54), (61, 51), (70, 55), (79, 51), (87, 53, 0), (83, 57), (87, 62, 0), (77, 62), (67, 64), (56, 60)))
+    c.add(tail.flat().fold(body((56, 57), (66, 60.5), (78, 58), (84, 58)), .42, 4), red, group='tail')
+    c.add(limb(body((77, 50, 1.6), (79, 57, 1.6), (77.5, 64, 1.6))) & tail, gold, group='tail', line=False, cast=0)
+
     # back of the hair, in the shade
-    for p in([(57,28,12),(62.5,38,10),(65,45,6),(68,50,1)],[(55,30,13),(60.5,43,9),(63,52,1)],[(54,34,12),(57,46,7),(58,54,1)]):
-        c.add(strand(p,root=.40,shine=.42,tip=.24,at=.3),H,group=("b",p[0][0]),part="hair")
-    c.add(ellipse(46.8,28,19.2,17).flat(),H,group=("h",0),part="hair",light=-.05)
+    for p in ([(57, 28, 12), (62.5, 38, 10), (65, 45, 6), (68, 50, 1)], [(55, 30, 13), (60.5, 43, 9), (63, 52, 1)],
+              [(54, 34, 12), (57, 46, 7), (58, 54, 1)]):
+        c.add(strand(head(*p), root=.40, shine=.42, tip=.24, at=.3), hair, group=('b', p[0][0]), part='hair')
+    c.add(ellipse(46.8 + hx, 28 + hy, 19.2, 17).flat(), hair, group=('h', 0), part='hair', light=-.05)
+
     # far arm
-    c.add(B((39,56),(35.5,60),(32,68),(28.5,78),(33,81),(38.6,80),(41,72),(42,62)).flat().fold([(38,60),(37,70),(37,81)],.42,4).fold([(33.4,70),(33,75),(31.5,80)],.22),Gr,group="farm")
-    c.add(limb([(28.4,77.6,3.6),(33,80.4,4),(38.6,79.4,3.6)]).tube(),Cr,group="fcuff",cast=2)
-    c.add(B((30,81),(29,84),(29.8,87.6),(32.6,89.6),(36,88),(37,82)).flat().fold([(37,83),(35,90)],.4,3),Sk,group="fhand")
-    c.add(limb([(32,85.4,1),(31.6,88,1)]),Sk,group="fhand",line=False,cast=0,light=-.36)
+    c.add(sleeve(P['farm']), green, group='farm', light=-.05)
+    c.add(cuff(P['farm'], 5.4), cream, group='fcuff', cast=2)
+    fist(c, P['farm'], skin, 'fhand', .86)
+
     # legs
-    for d,g,u in((0,"f",-2.4),(10.5,"n",0)):
-        l=-.10 if d==0 else 0
-        B=lambda *q,u=u:blob([(a[0],a[1]+(u if a[1]>90 else 0),*a[2:]) for a in q])
-        c.add(B((38+d,82,0),(37.5+d,95),(36+d,110,0),(47.5+d,110,0),(48+d,96),(50+d,82,0)).flat().fold([(50+d,85),(45+d,94),(43+d,109)],.50,5),Bl,group=g+"leg",light=l)
-        c.add(B((37+d,108,0),(35.5+d,113),(29+d,115),(26.5+d,119),(28+d,122.5,0),(46+d,122.5,0),(47.6+d,118),(47+d,108,0)).puff(5).fold([(35+d,113.5+u),(40+d,116+u),(46+d,114+u)],.3),Br,group=g+"boot",light=l+.04)
-        c.add(limb([(28+d,121.6+u,1.7),(46.5+d,121.6+u,1.7)]),Dk,group=g+"boot",line=False,cast=0)
-        c.add(B((35+d,105.5),(41+d,107.5),(48.6+d,105.5),(49+d,109.5),(41+d,112),(34.5+d,109.5)).puff(),Cr,group=g+"cuff",light=l,cast=2)
-    B=lambda *p:blob(list(p))
+    for leg, g, light, toe in (('fleg', 'f', -.08, 12.5), ('nleg', 'n', 0, 11.5)):
+        j = P[leg]
+        c.add(trouser(j), blue, group=g + 'leg', light=light)
+        boot(c, j[2], leather, dark, g + 'boot', toe, light + .04)
+        x, y = j[2]
+        c.add(blob([(x - 6.4, y - 3), (x, y - 1.2), (x + 6.4, y - 3), (x + 6.6, y + 1), (x, y + 3.2), (x - 6.8, y + 1)]).puff(),
+              cream, group=g + 'cuff', light=light, cast=2)
+
     # tunic: narrow shoulders, waist, flared hem
-    sk=B((40,70,0),(55,70,0),(60,78),(64,87,0),(56,89.5),(48,87.5),(40,89.5),(31,86,0),(36,77))
-    c.add(sk.flat(*F).fold([(43,72),(39,80),(37,90)],.42,4.5).fold([(52,72),(56,80),(58,90)],.45,5).fold([(47.5,73),(48,81),(47,89)],.32,3.4),Gr,group="skirt")
-    c.add((sk&limb([(31,84.6,2.8),(40,87.6,2.8),(48,85.8,2.8),(56,87.6,2.8),(64,85.2,2.8)])).flat(-.1,-.2),Go,group="skirt",line=False,cast=0)
-    to=B((41,52),(38,56),(39,63),(40,71,0),(55,71,0),(56,63),(57,56),(54,52))
-    c.add(to.flat(*F).fold([(51,58),(48,65),(46,71)],.3,3.4).fold([(55,60),(53,66),(54,71)],.35,4),Gr,group="top")
-    c.add((to&limb([(43.5,53,2.2),(43,62,2.2),(44,71,2.2)])),Cr,group="top",line=False,cast=0)
-    c.add(limb([(39.5,70.6,4.6),(47,72.2,4.6),(55.5,70.6,4.6)]).tube(),Br,group="belt",cast=2)
-    c.add(poly([(42,70.2),(47.4,70.6),(47,75),(41.6,74.6)]).flat(-.2,-.2),Go,group="buckle",cast=0);c.dots(44,72,["kk"],{"k":"#8a4c24"})
-    st=limb([(56,57,3),(48,64,3),(39.5,70.5,3)]);c.add(st.flat()&to,Br,group="strap",cast=2,light=.03)
-    c.add(B((36,72),(43,73.5),(44.5,81),(39,83),(34,80)).puff(3),Mat("#dc9a58"),group="pouch",cast=2,light=.06);c.add(limb([(35,75.6,1.2),(39,78.4,1.4),(44,76.2,1.2)]),Dk,group="pouch",line=False,cast=0);c.dots(39,77,["yy","yy"],{"y":"#ffd968"})
-    for x,y in((46,83.6),(50,83.6)):c.dots(x,round(y)-1,["c","c"],{"c":"#d9f7c8"})
-    # near arm: the sleeve opens toward the wrist
-    c.add(B((52.5,55),(56.5,54),(60.5,60),(64,68),(66.4,78),(61,82),(53.6,79.5),(54,70),(52.5,62)).flat().fold([(60.5,60),(62,69),(61,81)],.45,4.6).fold([(55,64),(58,69),(56,79)],.26,2.6),Gr,group="narm",cast=4)
-    c.add(limb([(54,76.6,1.4),(60,79,1.4),(65.6,75.4,1.4)]),Go,group="narm",line=False,cast=0,light=.2)
-    c.add(limb([(53.4,79.4,4),(60,82,4.4),(66.6,78,4)]).tube(),Cr,group="ncuff",cast=2)
-    c.add(B((55.6,83),(54.8,86.5),(56.4,90.2),(59.6,92),(63.4,89.6),(64.4,82.5)).flat().fold([(65,84),(62,92)],.45,3.4),Sk,group="nhand")
-    c.add(limb([(58.2,86,1),(58,89.6,1)]),Sk,group="nhand",line=False,cast=0,light=-.36);c.add(limb([(60.8,88,1),(60.6,90.6,1)]),Sk,group="nhand",line=False,cast=0,light=-.30)
-    # neck, head
-    c.add(rect(43,48,9,6).tube(),Sk,group="neck",light=-.22)
-    fc=B((33,24),(31.6,34),(32,41),(35,46.5),(41,50),(47,50),(53,46.5),(57,40),(58,30),(54,20),(42,18))
-    c.add(fc.flat(-.1,-.1).fold([(59,34),(56,44),(47,51)],.34,6),Sk,group="face",cast=2)
-    c.add(B((38,52),(44,53.4),(54,50),(58,53),(57.4,57.6),(49,60.5),(41,59.5),(37,56)).flat().fold([(39,55),(47,58.5),(58,54)],.42,4),Re,group="scarf",cast=3)
-    eyes(c,32,36,"#3f93e0");brows(c, 33, 33, "#ffa336", mood);c.dots(39,45,["m..m",".mm."],{"m":"#c4706c"})
-    # strand over strand: sides, far side, fringe. Root at the dark crown, light band, deeper tips.
-    A=lambda *p,**k:c.add(strand(list(p),**k),H,group=("h",p[-1]),part="hair",cast=2)
-    A((50,15,3),(54,9.6,5),(60,8.6,3.6),(65,11,1),root=.46,shine=.78)
-    for q in([(54,18,6),(61,20,8),(65.5,26,6),(68.5,31,1)],[(54,19,8),(61,26,9.5),(65,34,6),(68.5,39,1)],[(54,20,9),(60.5,29,9),(64.5,38,6),(67.5,45,1)]):A(*q)
-    c.add(B((57,36),(60,33.5),(63.5,35.5),(63.5,40.5),(60,45),(57,43)).puff(),Sk,group="ear",light=.24)
-    c.add(limb([(60.6,36.6,1.6),(61.4,39.4,1.6),(59.6,42,1.4)]),Sk,group="ear",line=False,light=-.06,cast=0)
-    for q in([(53,19,8),(57.5,27,9),(58,36,5.5),(55.5,46,1)],[(52,18,8),(55.4,23,9),(57.4,28,5),(60,34,1)],[(49,18,8),(48.6,22.6,9),(50,26.4,5.4),(54,31.6,1)],
-             [(46,18,8),(41.6,22,9),(41.6,25.4,5.6),(45.4,31,1)],[(44,18,8),(37,21.5,9),(33,25.4,5),(36,31.4,1)],[(42,18,6),(34,20.5,8),(28.8,27.5,7),(28,37,5.4),(32,47,1)]):A(*q)
+    skirt = blob(body((40, 70, 0), (55, 70, 0), (60, 78), (64, 87, 0), (56, 89.5), (48, 87.5), (40, 89.5), (31, 86, 0), (36, 77)))
+    c.add(skirt.flat().fold(body((43, 72), (39, 80), (37, 90)), .42, 4.5).fold(body((52, 72), (56, 80), (58, 90)), .45, 5)
+          .fold(body((47.5, 73), (48, 81), (47, 89)), .32, 3.4), green, group='skirt', cast=4)
+    hem = limb(body((31, 84.6, 2.8), (40, 87.6, 2.8), (48, 85.8, 2.8), (56, 87.6, 2.8), (64, 85.2, 2.8)))
+    c.add((skirt & hem).flat(-.1, -.2), gold, group='skirt', line=False, cast=0)
+    top = blob(body((41, 52), (38, 56), (39, 63), (40, 71, 0), (55, 71, 0), (56, 63), (57, 56), (54, 52)))
+    c.add(top.flat().fold(body((51, 58), (48, 65), (46, 71)), .3, 3.4).fold(body((55, 60), (53, 66), (54, 71)), .35, 4),
+          green, group='top')
+    c.add(top & limb(body((43.5, 53, 2.2), (43, 62, 2.2), (44, 71, 2.2))), cream, group='top', line=False, cast=0)
+    c.add(limb(body((39.5, 70.6, 4.6), (47, 72.2, 4.6), (55.5, 70.6, 4.6))).tube(), leather, group='belt', cast=2)
+    c.add(poly(body((42, 70.2), (47.4, 70.6), (47, 75), (41.6, 74.6))).flat(-.2, -.2), gold, group='buckle', cast=0)
+    c.dots(*body((44, 72))[0], ['kk'], {'k': '#8a4c24'})
+    c.add(limb(body((56, 57, 3), (48, 64, 3), (39.5, 70.5, 3))).flat() & top, leather, group='strap', cast=2, light=.03)
+    c.add(blob(body((36, 72), (43, 73.5), (44.5, 81), (39, 83), (34, 80))).puff(3), tan, group='pouch', cast=2, light=.06)
+    c.add(limb(body((35, 75.6, 1.2), (39, 78.4, 1.4), (44, 76.2, 1.2))), dark, group='pouch', line=False, cast=0)
+    c.dots(*body((39, 77))[0], ['yy', 'yy'], {'y': '#ffd968'})
+
+    # near arm
+    def near_arm():
+        c.add(sleeve(P['narm']), green, group='narm', cast=4)
+        if pose == 'hip':                                    # the hand is behind the cuff, on the belt
+            fist(c, P['narm'], skin, 'nhand', .92)
+        c.add(cuff(P['narm']), cream, group='ncuff', cast=2)
+        if pose != 'hip':
+            fist(c, P['narm'], skin, 'nhand')
+    near_arm()
+
+    # neck, face, scarf
+    c.add(rect(43 + hx, 48 + hy, 9, 6).tube(), skin, group='neck', light=-.22)
+    face = blob(head((33, 24), (31.6, 34), (32, 41), (35, 46.5), (41, 50), (47, 50), (53, 46.5), (57, 40), (58, 30), (54, 20), (42, 18)))
+    c.add(face.flat(-.1, -.1).fold(head((59, 34), (56, 44), (47, 51)), .34, 6), skin, group='face', cast=2)
+    c.add(blob(body((38, 52), (44, 53.4), (54, 50), (58, 53), (57.4, 57.6), (49, 60.5), (41, 59.5), (37, 56))).flat()
+          .fold(body((39, 55), (47, 58.5), (58, 54)), .42, 4), red, group='scarf', cast=3)
+    # colour zones of the face: cheeks are redder than forehead and chin
+    for x, y, w in ((33.6, 44.4, 1.8), (50.6, 44.6, 3)):
+        c.add(ellipse(x + hx, y + hy, w, 1.1) & face, skin, group='face', line=False, cast=0, light=-.24)
+    eyes(c, 32 + hx, 36 + hy, '#2fa0f5')
+    brows(c, 33 + hx, 33 + hy, '#ffae2b', mood)
+    c.dots(39 + hx, 45 + hy, ['m..m', '.mm.'], {'m': '#c4706c'})
+
+    # strand over strand: loose tuft, side, ear, then sideburn and fringe from near to far
+    lock((50, 15, 3), (54, 9.6, 5), (60, 8.6, 3.6), (65, 11, 1), root=.46, shine=.78)
+    lock((54, 18, 6), (61, 20, 8), (65.5, 26, 6), (68.5, 31, 1))
+    lock((54, 19, 8), (61, 26, 9.5), (65, 34, 6), (68.5, 39, 1))
+    lock((54, 20, 9), (60.5, 29, 9), (64.5, 38, 6), (67.5, 45, 1))
+    c.add(blob(head((57, 36), (60, 33.5), (63.5, 35.5), (63.5, 40.5), (60, 45), (57, 43))).puff(), skin, group='ear', light=.24)
+    c.add(limb(head((60.6, 36.6, 1.6), (61.4, 39.4, 1.6), (59.6, 42, 1.4))), skin, group='ear', line=False, light=-.06, cast=0)
+    lock((53, 19, 8), (57.5, 27, 9), (58, 36, 5.5), (55.5, 46, 1))
+    lock((52, 18, 8), (55.4, 23, 9), (57.4, 28, 5), (60, 34, 1))
+    lock((49, 18, 8), (48.6, 22.6, 9), (50, 26.4, 5.4), (54, 31.6, 1))
+    lock((46, 18, 8), (41.6, 22, 9), (41.6, 25.4, 5.6), (45.4, 31, 1))
+    lock((44, 18, 8), (37, 21.5, 9), (33, 25.4, 5), (36, 31.4, 1))
+    lock((42, 18, 6), (34, 20.5, 8), (28.8, 27.5, 7), (28, 37, 5.4), (32, 47, 1))
     # the crown: a small dark oval where all strands start
-    c.add(ellipse(50,15.6,7,2.5,-6).flat(),H,group=("h",0),part="hair",line=False,cast=0,light=-.26)
+    c.add(ellipse(50 + hx, 15.6 + hy, 7, 2.5, -6).flat(), hair, group=('h', 0), part='hair', line=False, cast=0, light=-.26)
     return c
 
 

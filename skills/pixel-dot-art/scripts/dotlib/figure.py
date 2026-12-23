@@ -9,7 +9,7 @@ Numbers in dots are for a figure 111 dots high on a 96 x 128 grid.
 """
 import math
 
-from .paint import BASE, DEEP, HALF, LIGHT, PALE, SHADE, Shape, mix, ramp
+from .paint import BASE, DEEP, HALF, LIGHT, PALE, SHADE, Shape, blob, limb, mix, ramp
 
 
 def strand(pts, root=.60, shine=.97, tip=.34, at=.34, edge=.42):
@@ -78,3 +78,60 @@ def brows(c, x, y, hair, mood='calm', gap=13):
     far, near = BROWS[mood]
     c.dots(x, y, far, b)
     c.dots(x + gap + 1, y, near, b)
+
+
+# ---- joints: arms and legs follow shoulder-elbow-wrist and hip-knee-ankle ----
+def _dir(a, b):
+    n = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.
+    return (b[0] - a[0]) / n, (b[1] - a[1]) / n
+
+
+def _across(p, d, half, width):
+    """a band across the end of a limb"""
+    return limb([(p[0] + d[1] * half, p[1] - d[0] * half, width), (p[0] + d[0] * .9, p[1] + d[1] * .9, width + .4),
+                 (p[0] - d[1] * half, p[1] + d[0] * half, width)])
+
+
+def sleeve(joints, widths=(8, 9, 11.5), depth=.45):
+    """A sleeve that opens toward the wrist, creased on its shaded side and at the bend of the elbow."""
+    (sx, sy), (ex, ey), (wx, wy) = joints
+    d = _dir((ex, ey), (wx, wy))
+    s = limb([(x, y, w) for (x, y), w in zip(joints, widths)])
+    s = s.where(lambda x, y: (x - wx) * d[0] + (y - wy) * d[1] <= 0)
+    r = widths[1] / 2
+    s = s.flat().fold([(sx + 2.6, sy), (ex + r * .62, ey + 1), (wx + r * .7, wy)], depth, 4.4)
+    return s.fold([(ex - r, ey - 2.5), (ex, ey - .5), (ex + r, ey - 1)], depth * .55, 2.2)
+
+
+def cuff(joints, half=6.2, width=4.2):
+    return _across(joints[2], _dir(joints[1], joints[2]), half, width).tube()
+
+
+def fist(c, joints, skin, group, size=1., light=0.):
+    """A loose fist past the cuff, with two short finger lines."""
+    d = _dir(joints[1], joints[2])
+    ox, oy = joints[2][0] + d[0] * 1.6, joints[2][1] + d[1] * 1.6
+
+    def at(u, v):                                            # u along the forearm, v across it (to the right)
+        return ox + (d[0] * u + d[1] * v) * size, oy + (d[1] * u - d[0] * v) * size
+    c.add(blob([at(0, -4), at(4, -4.8), at(8, -3.6), at(10, -.4), at(8.2, 3.6), at(3.6, 4.6), at(0, 4)]).flat()
+          .fold([at(1, 5), at(9.5, 3)], .45, 3.2), skin, group=group, light=light)
+    for v, a, b in ((-1.6, 5, 8), (1.2, 6.6, 9)):
+        c.add(limb([(*at(a, v), 1), (*at(b, v), 1)]), skin, group=group, line=False, cast=0, light=-.34 + light)
+
+
+def trouser(joints, widths=(12, 10.6, 11.6), depth=.50):
+    ax, ay = joints[2]
+    s = limb([(x, y, w) for (x, y), w in zip(joints, widths)]).where(lambda x, y: y <= ay)
+    (hx, hy), (kx, ky), _ = joints
+    s = s.flat().fold([(hx + 4.6, hy + 1), (kx + 2, ky), (ax - 1, ay)], depth, 4.6)
+    return s.fold([(kx - 5, ky + 2.5), (kx, ky + .5), (kx + 5, ky - 3)], depth * .5, 2.2)
+
+
+def boot(c, ankle, leather, sole, group, toe=12.5, light=0.):
+    """A short round boot seen in three-quarter view; the ground is 12.5 dots under the ankle."""
+    x, y = ankle
+    s = blob([(x - 4.8, y, 0), (x - 5.6, y + 3), (x - toe + 2.6, y + 4.8), (x - toe - .4, y + 9), (x - toe + 2, y + 12.5, 0),
+              (x + 2.6, y + 12.5, 0), (x + 5.4, y + 10), (x + 4.4, y + 5), (x + 4.8, y, 0)])
+    c.add(s.puff(5).fold([(x - 7, y + 4), (x - 2, y + 6.4), (x + 4, y + 3)], .3), leather, group=group, light=light)
+    c.add(s.where(lambda a, b: b > y + 10.8), sole, group=group, line=False, cast=0)

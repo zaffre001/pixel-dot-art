@@ -61,18 +61,25 @@ LINE, DEEP, SHADE, HALF, BASE, LIGHT, PALE = range(7)
 
 
 def ramp(color, shift=1.):
-    """Seven tones, dark to light. Shadows turn toward violet the short way round (yellow by way of orange and red),
-    highlights turn toward pale yellow and lose saturation, as in light and shade outdoors."""
+    """Seven tones, dark to light, for a sunny day (after James Gurney, "Color and Light"):
+      - the sun is warm, so every light tone moves toward yellow and keeps its colour instead of fading to white
+      - shadows are lit by the blue sky: they move toward violet, the short way round, and never get near black
+      - colour is strongest where light turns into shadow, not in the light and not in the dark
+    High key: even the deepest tone keeps about half of the lightness of the colour."""
     L, C, h = to_lch(color)
-    warm = h < 115 or h > 300                     # reds, oranges, yellows, skin, pink
-    goal = -20 if warm else 285                    # rose for warm colours, blue-violet for cool ones
+    warm = h < 115 or h > 300                     # yellow goes through orange and red, green through teal and blue
+    goal = -35 if warm else 285
     hh = h - 360 if h > 300 else h
+    pale = C < .055                               # white and cream: their shadows show the sky most clearly
     out = []
-    for dl, dc, turn in ((.40, .72, 46), (.60, .95, 38), (.745, 1.06, 27), (.88, 1.06, 13)):
-        out.append(lch(L * dl, max(C * dc, .055 if C > .012 and L > .8 else .02), _turn(hh, goal, turn * shift)))
+    for dl, dc, turn in ((.50, .98, 44), (.66, 1.14, 36), (.79, 1.20, 25), (.905, 1.14, 12)):
+        if pale:
+            out.append(lch(L * (dl * .8 + .2), .075 * (1.25 - dl) + .02, _turn(60, -75, 150 * (1 - dl) ** .55 * shift)))
+        else:
+            out.append(lch(L * dl, max(C * dc, .03), _turn(hh, goal, turn * shift)))
     out.append(rgb(color))
-    for up, dc, turn in ((.38, .90, 7), (.76, .50, 14)):
-        out.append(lch(L + (.985 - L) * up, C * dc, _turn(hh, 95 if warm else 200, turn * shift)))
+    for up, dc, turn in ((.42, .92, 14), (.80, .56, 24)):
+        out.append(lch(L + (.99 - L) * up, C * dc, _turn(hh, 98, turn * shift)))
     return out
 
 
@@ -318,11 +325,10 @@ class Mat:
         return PALE
 
 
-def Skin(color='#ffe2cc'):
-    """skin shades toward rose, never toward grey"""
+def Skin(color='#ffe6d3'):
+    """light goes through skin: where it turns into shadow it glows coral, and never turns grey"""
     L, C, h = to_lch(color)
-    tones = [lch(L * l, max(C, .045) * c, a) for l, c, a in
-             ((.47, 2.0, 22), (.62, 2.3, 26), (.77, 2.2, 32), (.885, 1.75, 42))]
+    tones = [lch(L * l, c, a) for l, c, a in ((.56, .135, 14), (.70, .145, 22), (.82, .118, 32), (.915, .078, 44))]
     return Mat(color, contrast=.62, gloss=.8, tones=tones + ramp(color)[BASE:])
 
 
@@ -404,6 +410,17 @@ class Canvas:
             m = layers[i]['m']
             out[p] = m.colors[idx[p] - 100] if idx[p] >= 100 else m.tones[idx[p]]
         line = {}
+        # reflected light: along the outer edge that faces away from the sun, shade glows in the hue of its
+        # own shadow, lighter and as saturated as before (mixing in sky blue would turn warm colours grey)
+        rim = {}
+        for (x, y), i in top.items():
+            if idx[x, y] <= SHADE and any((x + a, y + b) not in top for a, b in ((1, 0), (2, 0), (0, 1))):
+                rim[x, y] = i
+        for (x, y), i in rim.items():
+            if sum(rim.get((x + a, y + b)) == i for a in (-1, 0, 1) for b in (-2, -1, 0, 1, 2)) >= 5:
+                t = layers[i]['m'].tones
+                (l, k, _), (_, _, h) = to_lch(t[HALF]), to_lch(t[DEEP])
+                out[x, y] = lch(l * (.94 if idx[x, y] == DEEP else 1), k, h)
         if self.outline:
             edge, soft = {}, {}
             for (x, y) in {(px + a, py + b) for px, py in top for a, b in N4} | set(top):
@@ -423,12 +440,12 @@ class Canvas:
                             soft[x, y] = t[max(DEEP, k - 1)]
                         continue
                     if i >= 0:                               # between two parts: softer than the outer edge
-                        line[x, y] = mix(t[LINE], t[DEEP], .7)
+                        line[x, y] = mix(t[LINE], t[DEEP], .75)
                     else:
                         edge[x, y] = (sum(a * -ux + b * -uy for a, b in N4 if top.get((x + a, y + b), -1) == j), t)
             for (x, y), (_, t) in edge.items():              # outer edge: lighter on the side the light comes from
                 near = [edge[x + a, y + b][0] for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) if (x + a, y + b) in edge]
-                line[x, y] = mix(t[LINE], t[DEEP], .8 if sum(near) / len(near) > .15 else .25)
+                line[x, y] = mix(t[DEEP], t[SHADE], .35) if sum(near) / len(near) > .15 else mix(t[LINE], t[DEEP], .2)
             out.update(soft)
             out.update(line)
         self._lone(out, line)
@@ -447,7 +464,8 @@ class Canvas:
             for (x, y), c in out.items():
                 if (x, y) in self.marks:
                     continue
-                own = (x, y) in line                         # an outline dot may only become another outline colour
+                # an outline dot may only become another outline colour, unless it touches no other outline dot
+                own = (x, y) in line and any((x + a, y + b) in line for a, b in N8)
                 near = [out[x + a, y + b] for a, b in N8 if (x + a, y + b) in out and (x + a, y + b) not in self.marks
                         and (not own or (x + a, y + b) in line)]
                 if near and all(math.dist(L(c), L(q)) > .08 for q in near):
