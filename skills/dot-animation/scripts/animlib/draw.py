@@ -63,7 +63,7 @@ class Motion:
         for fr, k in zip(self.motion['frames'], self.drawings):
             f = self.files
             out.append(self.dresser.wear(look, scene.read(f[f'cloth{k}']), scene.read_mask(f[f'mask{k}']), scene.read(f[f'held{k}']),
-                                         self.marks[f'rough{k}'], fr.get('tilt', (0, 0)), self.motion.get('order', 'rl')))
+                                         self.marks[f'rough{k}'], fr.get('tilt', (0, 0)), self.motion.get('order', 'rl'), fr.get('behind', ())))
         return out
 
     # ------------------------------------------------------------ checks
@@ -87,10 +87,12 @@ class Motion:
         own = {}
         for r in ('hand_l', 'hand_r', 'head'):
             n, P = [], b.of(r)
-            for (pic, skin), k in zip(frames, self.drawings):
+            for (pic, skin), k, fr in zip(frames, self.drawings, fs):
+                if r[-1] in fr.get('behind', ()):       # hidden on purpose
+                    continue
                 dx, dy = dress._shift(self.marks[f'rough{k}'], {'hand_l': 'haL', 'hand_r': 'haR', 'head': 'head'}[r])
                 n.append(sum((x + dx, y + dy) in skin for x, y in P))
-            own[r] = [min(n), max(n), len(P)]
+            own[r] = [min(n), max(n), len(P)] if n else None
         colors = {c for pic, _ in frames for c in pic.values()}
         return {'frames': len(fs), 'drawings': len(set(self.drawings)), 'ms': [f['ms'] for f in fs], 'loop_ms': sum(f['ms'] for f in fs),
                 'speed_dots_per_frame': speed, 'foot_slips': slips, 'own_dots_seen_min_max_of': own,

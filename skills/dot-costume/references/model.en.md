@@ -81,7 +81,7 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 
 | Piece | Use |
 |---|---|
-| `cloth(shape, 'material', { back, id, light, at, tone, shadow, metal })` | a piece with a material on it. `back` is the lining; pieces of one `id` have no line between them |
+| `cloth(shape, 'material', { back, id, light, at, tone, shadow, metal })` | a piece with a material on it. `back` is the lining. Where the lining shows, the leg is drawn over it; a bow or a brooch without `back` is never covered by a leg. Pieces of one `id` have no line between them |
 | `shell(rows).piece(y0, y1, { out, a0, a1 })` | cloth around the body. A row is `[height, side, front, back, opening in degrees, center x, center z]`; add thickness to `rig.trunk`. `a0` and `a1` are angles from the front, in radians |
 | `shell(rows).at(angle, y, out)` | a point on that cloth, to attach a button or a string |
 | `limb([points], radius function, { t0, t1, front, capStart })` | a tube around a limb, or a lock of hair. `t` runs from 0 to 1 along it |

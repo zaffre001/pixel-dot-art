@@ -85,8 +85,9 @@ class Dresser:
         return made
 
     # ------------------------------------------------------------ the whole picture
-    def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl'):
-        """cloth: the layer of worn parts, inner: its dots that show the inside, held: the layer of the thing in the hand."""
+    def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl', behind=()):
+        """cloth: the layer of worn parts, inner: its dots that show the inside, held: the layer of the thing in the hand,
+        behind: sides whose hand passes behind the clothes instead of in front of them."""
         b, R, pic, skin = self.b, self.looks[look], {}, set()
         down = {rgb(r[i]): rgb(r[max(0, i - 1)]) for r in R.values() for i in range(5)}
         dyed, L = self.dyed(look), {}
@@ -124,8 +125,11 @@ class Dresser:
         for s in 'lr':
             hx, hy = (0, 0) if marks is None else _shift(marks, 'ha' + s.upper())
             for x, y in b.of('hand_' + s):
-                pic[x + hx, y + hy] = tuple(b.dots[x, y][:3])
-                skin.add((x + hx, y + hy))
+                p = x + hx, y + hy
+                if s in behind and (p in L or p in held or cloth.get(p, 'doll') != 'doll'):
+                    continue
+                pic[p] = tuple(b.dots[x, y][:3])
+                skin.add(p)
         # the hem shades the first two dots of leg below it
         hem = {}
         for (x, y), c in L.items():

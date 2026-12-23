@@ -6,6 +6,7 @@ export function setRamps(table) {
   for (const [k, v] of Object.entries(table)) (ramps[k] ||= { value: [] }).value = v.map(rgb);
 }
 let count = 0;
+const masking = { value: 0 };             // 1 while a mask is painted: then a piece without a lining (a bow, a brooch) has no inside
 export const newId = () => 1 + (count++ % 126);          // an id fits in 7 bits; the 8th tells front from back
 export function cloth(geometry, material, { back = null, metal = false, id = null, flat = false, light = 0, shadow = true, tone = null, shade = true } = {}) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, flatShading: flat });
@@ -31,9 +32,9 @@ export function cloth(geometry, material, { back = null, metal = false, id = nul
   mesh.castShadow = shadow; mesh.receiveShadow = shade;
   const n = id ?? newId();
   const flatMat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { uRamp: ramps[material], uBack: ramps[back || material], uId: { value: n } },
+    side: THREE.DoubleSide, uniforms: { uRamp: ramps[material], uBack: ramps[back || material], uId: { value: n }, uLined: { value: back ? 1 : 0 }, uMasking: masking },
     vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 uRamp[5]; uniform vec3 uBack[5]; uniform float uId; void main(){ gl_FragColor = vec4(gl_FrontFacing ? uRamp[0] : uBack[0], (uId + (gl_FrontFacing ? 0.0 : 128.0)) / 255.0); }',
+    fragmentShader: 'uniform vec3 uRamp[5]; uniform vec3 uBack[5]; uniform float uId, uLined, uMasking; void main(){ gl_FragColor = vec4(gl_FrontFacing ? uRamp[0] : uBack[0], (uId + (gl_FrontFacing || uMasking > uLined ? 0.0 : 128.0)) / 255.0); }',
   });
   mesh.userData = { cel: m, id: flatMat };
   return mesh;
@@ -89,7 +90,7 @@ export class Painter {
     this.color.setSize(W * S, H * S); this.ids.setSize(W * S, H * S);
     const u = this.quad.material.uniforms;
     u.px.value.set(1 / W, 1 / H); u.sub.value = S; u.reach.value = !lines ? 0 : dot ? 1 : Math.max(1, Math.min(6, Math.round(unit * 0.42))); u.range.value = camera.far - camera.near;
-    u.ground.value.copy(ground); u.mask.value = mask ? 1 : 0;
+    u.ground.value.copy(ground); u.mask.value = masking.value = mask ? 1 : 0;
     const guides = [];
     scene.traverse(o => { if (o.isLine) guides.push([o, o.visible]); });
     this.r.setClearColor(0x000000, 0);

@@ -89,6 +89,18 @@ They were checked on the mannequin: `twist` −14 at one contact and +14 at the 
 
 The chest of the walk with the spear seems to keep so much because its arm cannot swing.
 
+Ten frames taken over from the copied walk of the female mage, checked on the mage in the dress at 120 ms and `speed` 8. The step became 41 % of the height.
+
+| Frame | 1 contact | 2 | 3 | 4 | 5 | 6 push off | 7 lift | 8 | 9 | 10 reach |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Foot along the ground (times `speed`) | 2.5 | 1.5 | 0.5 | −0.5 | −1.5 | −2.5 | −1.6 | −0.5 | 1.3 | 2.6 |
+| Lifted | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 4 | 3 | 2 |
+| `tilt` | −0.25 | 0 | 0 | 0 | 0.25 | 0.5 | 0.6 | 0.3 | −0.1 | −0.25 |
+| Hand of the other side (1 forward, −1 back) | 1 | 0.7 | 0 | −0.7 | −1 | −1 | −0.5 | 0 | 0.6 | 0.8 |
+
+The other foot is five frames behind. `twist` is ±26 with the sign against the hand, and `pelvis` repeats 2, 1, 0, 0, 1 twice.
+Write into `hand_l` or `hand_r` only what `shL` or `shR` moved, and the arm with the parasol is locked into one piece. List a hand that went behind the body in `behind`.
+
 ## 5. Spend the attack on two or three frames
 
 > **Core: push existing drawings in the wind-up and the settle, and draw only the two or three swing frames entirely anew.**
@@ -175,6 +187,7 @@ That is why `foot_slips` is measured where the foot was drawn.
 | `foot_l`, `foot_r` | dots to move the sole. They do not follow `pelvis`. A third value is depth |
 | `tilt` | tilt of the left and right foot. + raises the heel, − the toes: dots risen per dot along the foot |
 | `floor` | feet on the ground |
+| `behind` | hands that pass behind the clothes, `["r"]`. A hand not listed is always drawn over the clothes |
 | `drag` | dots that the hem, the ends of the hair and the tips of wings stay behind |
 | `weapon` | dots to move the end of the thing in the hand |
 | `lean`, `twist`, `look` | degrees to lean and twist the body and to turn the head. The cloth is drawn anew. A wide step needs `twist`; an idle does not |
