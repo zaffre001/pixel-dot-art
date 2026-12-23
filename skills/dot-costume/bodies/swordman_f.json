@@ -1,0 +1,19 @@
+{
+ "title": "귀검사(여)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847271",
+ "dots": 1720,
+ "front": [
+  "arm_l"
+ ],
+ "behind": [
+  "arm_r"
+ ],
+ "joints": {
+  "head": [60, 43], "chin": [62, 50], "neck": [58, 54], "waist": [62, 73],
+  "crotch": [61, 93], "shoulder_l": [53, 58], "elbow_l": [50, 76], "wrist_l": [47, 90],
+  "hand_l": [47, 98], "shoulder_r": [68, 59], "elbow_r": [69, 75], "wrist_r": [71, 86],
+  "hand_r": [70, 92], "hip_l": [55, 88], "knee_l": [52, 115], "ankle_l": [50, 143],
+  "toe_l": [53, 150], "hip_r": [66, 90], "knee_r": [67, 115], "ankle_r": [68, 140],
+  "toe_r": [77, 146]
+ }
+}

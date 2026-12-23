@@ -1,0 +1,19 @@
+{
+ "title": "총검사",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847263",
+ "dots": 2927,
+ "front": [
+  "arm_l"
+ ],
+ "behind": [
+  "arm_r"
+ ],
+ "joints": {
+  "head": [66, 36], "chin": [68, 44], "neck": [65, 47], "waist": [67, 74],
+  "crotch": [68, 92], "shoulder_l": [51, 54], "elbow_l": [47, 74], "wrist_l": [47, 88],
+  "hand_l": [47, 97], "shoulder_r": [78, 54], "elbow_r": [80, 74], "wrist_r": [82, 90],
+  "hand_r": [82, 97], "hip_l": [60, 88], "knee_l": [54, 116], "ankle_l": [48, 145],
+  "toe_l": [47, 157], "hip_r": [73, 90], "knee_r": [71, 118], "ankle_r": [69, 144],
+  "toe_r": [79, 153]
+ }
+}

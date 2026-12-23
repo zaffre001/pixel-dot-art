@@ -1,0 +1,18 @@
+{
+ "title": "아처",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847133",
+ "dots": 1518,
+ "front": [
+  "arm_l",
+  "arm_r"
+ ],
+ "behind": [],
+ "joints": {
+  "head": [54, 54], "chin": [55, 62], "neck": [53, 65], "waist": [53, 81],
+  "crotch": [54, 94], "shoulder_l": [45, 69], "elbow_l": [38, 77], "wrist_l": [43, 83],
+  "hand_l": [46, 84], "shoulder_r": [62, 69], "elbow_r": [64, 82], "wrist_r": [67, 93],
+  "hand_r": [68, 99], "hip_l": [48, 95], "knee_l": [48, 117], "ankle_l": [48, 137],
+  "toe_l": [47, 144], "hip_r": [59, 96], "knee_r": [66, 117], "ankle_r": [73, 137],
+  "toe_r": [75, 144]
+ }
+}

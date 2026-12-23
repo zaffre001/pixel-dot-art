@@ -1,0 +1,18 @@
+{
+ "title": "거너(남)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847078",
+ "dots": 2617,
+ "front": [
+  "arm_l",
+  "arm_r"
+ ],
+ "behind": [],
+ "joints": {
+  "head": [59, 33], "chin": [61, 41], "neck": [57, 43], "waist": [61, 66],
+  "crotch": [63, 84], "shoulder_l": [46, 48], "elbow_l": [40, 66], "wrist_l": [37, 84],
+  "hand_l": [39, 98], "shoulder_r": [67, 48], "elbow_r": [72, 66], "wrist_r": [79, 84],
+  "hand_r": [79, 93], "hip_l": [56, 80], "knee_l": [53, 110], "ankle_l": [46, 150],
+  "toe_l": [42, 162], "hip_r": [67, 82], "knee_r": [69, 110], "ankle_r": [69, 145],
+  "toe_r": [82, 154]
+ }
+}

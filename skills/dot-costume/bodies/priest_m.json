@@ -1,0 +1,18 @@
+{
+ "title": "프리스트(남)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847129",
+ "dots": 4099,
+ "front": [
+  "arm_l",
+  "arm_r"
+ ],
+ "behind": [],
+ "joints": {
+  "head": [43, 35], "chin": [46, 44], "neck": [42, 46], "waist": [50, 78],
+  "crotch": [51, 96], "shoulder_l": [28, 55], "elbow_l": [21, 75], "wrist_l": [25, 92],
+  "hand_l": [30, 99], "shoulder_r": [55, 48], "elbow_r": [74, 48], "wrist_r": [90, 44],
+  "hand_r": [98, 35], "hip_l": [43, 92], "knee_l": [37, 122], "ankle_l": [31, 148],
+  "toe_l": [32, 159], "hip_r": [57, 94], "knee_r": [54, 122], "ankle_r": [54, 142],
+  "toe_r": [69, 150]
+ }
+}

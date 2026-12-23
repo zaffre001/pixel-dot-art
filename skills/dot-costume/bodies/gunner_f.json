@@ -1,0 +1,19 @@
+{
+ "title": "거너(여)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847015",
+ "dots": 2265,
+ "front": [
+  "arm_r"
+ ],
+ "behind": [
+  "arm_l"
+ ],
+ "joints": {
+  "head": [64, 41], "chin": [66, 49], "neck": [61, 51], "waist": [60, 73],
+  "crotch": [60, 91], "shoulder_l": [54, 57], "elbow_l": [51, 70], "wrist_l": [50, 82],
+  "hand_l": [51, 84], "shoulder_r": [71, 57], "elbow_r": [75, 74], "wrist_r": [78, 88],
+  "hand_r": [78, 99], "hip_l": [54, 88], "knee_l": [44, 115], "ankle_l": [35, 145],
+  "toe_l": [31, 157], "hip_r": [67, 88], "knee_r": [79, 116], "ankle_r": [88, 146],
+  "toe_r": [92, 157]
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "title": "프리스트(여)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847267",
+ "dots": 1880,
+ "front": [
+  "arm_l"
+ ],
+ "behind": [
+  "arm_r"
+ ],
+ "joints": {
+  "head": [60, 42], "chin": [62, 50], "neck": [59, 53], "waist": [63, 72],
+  "crotch": [62, 88], "shoulder_l": [52, 57], "elbow_l": [49, 74], "wrist_l": [47, 87],
+  "hand_l": [48, 95], "shoulder_r": [69, 57], "elbow_r": [75, 69], "wrist_r": [73, 78],
+  "hand_r": [72, 83], "hip_l": [57, 88], "knee_l": [54, 114], "ankle_l": [51, 143],
+  "toe_l": [54, 150], "hip_r": [68, 90], "knee_r": [64, 114], "ankle_r": [63, 139],
+  "toe_r": [70, 146]
+ }
+}

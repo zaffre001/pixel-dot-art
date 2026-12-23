@@ -1,0 +1,18 @@
+{
+ "title": "격투가(여)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2846205",
+ "dots": 1898,
+ "front": [
+  "arm_l",
+  "arm_r"
+ ],
+ "behind": [],
+ "joints": {
+  "head": [60, 43], "chin": [60, 51], "neck": [58, 54], "waist": [63, 74],
+  "crotch": [64, 91], "shoulder_l": [49, 58], "elbow_l": [46, 75], "wrist_l": [46, 87],
+  "hand_l": [47, 92], "shoulder_r": [67, 57], "elbow_r": [75, 69], "wrist_r": [73, 77],
+  "hand_r": [74, 82], "hip_l": [57, 88], "knee_l": [49, 113], "ankle_l": [42, 140],
+  "toe_l": [43, 147], "hip_r": [69, 90], "knee_r": [66, 112], "ankle_r": [66, 139],
+  "toe_r": [74, 143]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "title": "격투가(남)",
+ "sheet_post": "https://df.nexon.com/community/creation/ucc/2847238",
+ "dots": 2854,
+ "front": [
+  "arm_l",
+  "arm_r"
+ ],
+ "behind": [],
+ "joints": {
+  "head": [57, 39], "chin": [59, 49], "neck": [54, 51], "waist": [60, 76],
+  "crotch": [61, 92], "shoulder_l": [45, 56], "elbow_l": [37, 74], "wrist_l": [37, 90],
+  "hand_l": [40, 98], "shoulder_r": [69, 55], "elbow_r": [73, 75], "wrist_r": [79, 90],
+  "hand_r": [80, 97], "hip_l": [54, 90], "knee_l": [48, 118], "ankle_l": [42, 148],
+  "toe_l": [43, 155], "hip_r": [66, 92], "knee_r": [65, 118], "ankle_r": [64, 145],
+  "toe_r": [75, 150]
+ }
+}
