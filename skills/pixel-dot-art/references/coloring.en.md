@@ -2,7 +2,7 @@
 
 [한국어](coloring.md) | **English** — same content; read either one.
 
-**Colouring rules** worked out by copying large sprites in the Dungeon & Fighter tradition. This is not about
+**Colouring rules** worked out by copying large monsters and character costumes in the Dungeon & Fighter tradition. This is not about
 what to draw. It is about how many tones a surface you have already drawn is split into, and which tones may touch.
 Every picture here was drawn for this document. Where the measured numbers come from, and their limits, is at the end.
 
@@ -18,6 +18,8 @@ A **ramp** is one material's tones lined up from dark to light. A **step** is th
 6. **Separate overlapping pieces with shade, not with a line.**
 7. **Things further away use the lower part of the same ramp.** No new colours.
 8. **Do not fill the gap between tones with dithering.** End the border as a solid shape.
+9. **One character shares one hue path.** Do not lighten and darken each material on its own.
+10. **The smaller the part, the more freely you use both extremes.** Crowding the middle tone makes it dull.
 
 ## 1. Order of work
 
@@ -123,7 +125,7 @@ The near side's base tone becomes the far side's lightest. That makes distance w
 | Near wing | 1 · 22 · 33 · 37 · 8 % |
 
 - **The two largest tones set the impression.** Dark materials have 66–84 % in their two darkest tones; the light wing has 70 % in tones 3 and 4.
-- The lightest tone is **1–11 %** in the table above. With more, it stops glinting and just looks washed out.
+- The lightest tone is **1–11 %** in the table above. With more, it stops glinting and just looks washed out. Costume parts only a few dots wide are different (section 9).
 - Four tones are enough for cloth, about six for skin and metal. Fix the areas before adding another tone.
 
 ## 7. Building a ramp
@@ -144,6 +146,30 @@ Measured from the originals, as OKLCH lightness/chroma/hue.
 - Blue plate and cream feathers lose chroma in the highlight. Gold and blond hair keep it to the end.
 - This table is an observation, not a proposal to change the skill's default palette. With a fixed palette, pick the nearest neighbouring colours.
 
+### One hue path per character
+
+![Ramps made separately per material, ramps from violet to yellow, ramps from violet to sky blue](coloring/hue-path.png)
+
+All three pictures have the same tone number on every dot. On the left (×) each material keeps one hue and only its lightness changes.
+In the middle and on the right (○) every material **starts at the same dark hue and ends at the same light hue**. On the left the parts drift apart; the other two hold together as one outfit.
+
+I measured the mean hue per lightness band in 19 costumes.
+
+| Costume | Dark → light |
+|---|---|
+| Red mage | 353° → 356° → 2° → 28° → 96° |
+| Red priest | 338° → 350° → 27° → 46° → 92° |
+| Cream priest | (none) → 344° → 22° → 49° → 91° |
+| Blue gunblader | 283° → 279° → 275° → 250° → 228° |
+| Ice priest | 296° → 291° → 284° → 267° → 219° |
+
+- **The dark end is nearly always violet.** In the lightness band .25–.45, 17 of 19 costumes were at 279–356° (violet to magenta), red and blue ones alike.
+- **The light end sets the temperature.** 15 end in orange to yellow (40–113°), 2 in sky blue (219–228°) and 2 in pink (3–13°).
+- Within one costume, different materials gather at the same hue at the same lightness. The agreement (1 means identical) was 0.85 or more in 71 of 94 bands.
+- So **the shadow of white cloth is the colour of the costume**: pinkish brown on the cream priest, violet on the ice priest, blue-violet on the white robes.
+- It also saves colours. The cream priest covers 6,835 dots with 21 colours (not counting colours with fewer than 4 dots).
+- There are exceptions. The gunner in black has an almost neutral dark end, and the green costume splits into violet and yellow-green in the middle.
+
 ## 8. Light and outline
 
 - Light comes from above. In **all** 9 pictures I checked, the upper third was lighter than the lower third. Left or right varies, so only keep it consistent within one picture.
@@ -151,6 +177,37 @@ Measured from the originals, as OKLCH lightness/chroma/hue.
   Darkening everything on the right and below puts black dots into a light top plane.
 - There is almost no dithering between tones. Continuous checker patterns were 0.15 % of the dots or less, and the cape had none.
 - Isolated dots were 0.3 % on cloth, 9.7 % on plate and 13.8 % on the head. Only place dots that have a name: an eye, a rivet, a glint.
+
+## 9. Character costumes: painting small surfaces
+
+![Flat, shading crowded into the middle tone, shading that uses both extremes](coloring/spread.png)
+
+Left is one flat tone per part, the middle (×) crowds the middle tone, the right (○) uses all five tones. The middle and right pictures use the same colours.
+The middle tone covers 49 % in the middle picture and 25 % on the right.
+
+**Use the tones evenly.** On a costume the limbs are 5–9 dots wide, so one band averages only 1.3–1.9 dots. Unlike the large monsters led by two broad tones (section 6),
+each tone takes up a similar area.
+
+| Part | Area per tone (dark → light) |
+|---|---|
+| Mage, white cloth | 14 · 22 · 24 · 16 · 24 % |
+| Mage, gold trim | 13 · 18 · 19 · 19 · 31 % |
+| Mage, feathers | 19 · 20 · 20 · 14 · 28 % |
+| Priest, gold trim | 16 · 28 · 18 · 19 · 19 % |
+| Priest, cream cloth (broad surfaces) | 10 · 21 · 16 · 27 · 17 · 9 % |
+
+This is where my copies were furthest off. In the first pass I gave the gold trim 66 % middle tone on the mage and 64 % on the priest; the originals have 19 % and 18 %.
+White cloth was 48 % against 24 %. **When a small part looks dull, do not add tones; move middle-tone dots out to the extremes.**
+
+| Part | How to paint it |
+|---|---|
+| Arms, legs, boots | Treat them as tubes. **Darken both edges** and put a light core inside. In 9 places I measured, the core covers 28–59 % of the width, and in 8 of them its centre sits 51–62 % from the left, slightly off the middle |
+| Broad robe panels | Keep the bands wide and **lower the lightest tone by one step for every layer further back**. Of six tones, the front panel goes up to 6, the side panel to 5, the back panel to 4, and the lining is mostly 2 and 3. Gold trim divides the layers |
+| Gold trim, hems | Not a line of one colour. Use the whole ramp, but change it **in runs of a few dots**. The next dot has the same tone 40–49 % of the time, twice the chance value (21–22 %) |
+| Outline | Do not make a separate one. **The two darkest tones of each material's own ramp** form the outline; 77–100 % of the outline dots were these. In the gaps where materials meet inside the body, they share one darkest colour |
+
+- Dark on both sides of a narrow tube is not the cushion shading of section 2. A cushion wraps a broad surface in rings along its outline; a tube has a core that runs along its length.
+- I found no rule for where the trim gets light. I compared it with the tone of the cloth beside it, distance to the outline, height and left/right, and every link was weak (correlation -0.2 to 0.4).
 
 ## Checklist
 
@@ -160,7 +217,9 @@ Check at 1× size after painting.
 - [ ] Is the shadow one connected shape rather than scattered pieces?
 - [ ] Is the light island on the lit side rather than in the middle of the surface?
 - [ ] On cloth and skin, is the lightest tone kept away from the darkest?
-- [ ] Does the lightest tone stay at around 10 % of the material or less?
+- [ ] On broad surfaces, does the lightest tone stay at around 10 % or less?
+- [ ] On small parts, does the middle tone stay well under half?
+- [ ] Do the dark tones of different materials share a hue, and the light tones too?
 - [ ] On metal, does it get light again after the dark band?
 - [ ] Are overlaps shaded rather than patched with a line?
 - [ ] Is the lightest tone absent from the far parts?
@@ -178,12 +237,17 @@ Check at 1× size after painting.
 - Give shapes a "far" flag that paints them without the two lightest tones.
 - Offer wedge shade between overlapping groups as an alternative to the inner line.
 - Allow `orphan_dots` per material instead of requiring zero everywhere.
+- Give a picture one hue path (dark end, light end) and fit the material ramps to it. Changing only the path gives colour variants.
 
 ## Sources and limits
 
 - Material: TDF's public [academy course examples](https://www.designfrontier.co.kr/class) and
   [Dungeon & Fighter work](https://www.designfrontier.co.kr/project/199). The artwork belongs to Neople and TDF and is not included in this repository.
+- The hue path in section 7 and all of section 9 come from three Dungeon & Fighter costume sheets, 19 costumes. JPEG compression had smeared the colours of two sheets, so I merged close colours before counting.
+  The areas and widths in section 9 come only from the two costumes I copied (red mage, cream priest), and the robe layers from the priest alone.
 - Each material was measured on a single picture. Read the numbers as tendencies, not as targets. GIF conversion may have shifted colours slightly.
 - The × in sections 2, 4 and 5 means "does not fit this style". Styles that outline in black exist too.
 - The example pictures were measured the same way: next-step borders are 100 % for the round form, 100 % for cloth, 91 % for scales and 51 % for metal, in line with the originals.
-- I actually copied only the rock, the knight and the thrust rough. Feathers, gold, blue plate and skin were measured, and tried only as the examples here.
+- I actually copied only the rock, the knight, the thrust rough and two costumes. The monsters' feathers, gold, blue plate and skin were measured, and tried only as the examples here.
+- For the costumes I took the outline, the material regions and the colours from the original and repainted only the tones. The first try by eye matched the original colour on 51.7 % and 52.0 % of the dots;
+  after enlarging and correcting row by row, 93.7 % and 94.8 %. The first numbers are the ones that show skill.
