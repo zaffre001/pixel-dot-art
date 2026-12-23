@@ -31,11 +31,11 @@ POSES = {
 def draw(pose='hip', mood='firm', bg=None):
     c = Canvas(96, 128, bg=bg)
     P = POSES[pose]
-    hair, skin = Mat('#ffae2b', gloss=.5), Skin()
-    green, blue = Mat('#45d873', contrast=.9), Mat('#4f9dff', contrast=.9)
-    cream, gold = Mat('#fffbee', contrast=.8), Mat('#ffd93b', contrast=1.4, gloss=.9)
-    red = Mat('#ff4a5c', contrast=.9, gloss=.4, shift=.8)
-    leather, dark, tan = Mat('#e08c42', contrast=.85, gloss=.6, shift=.75), Mat('#b5653a'), Mat('#ffc266', contrast=.9)
+    hair, skin = Mat('#ffb733', gloss=.6), Skin()
+    green, blue = Mat('#5ae582', contrast=.9), Mat('#5fb2ff', contrast=.9)
+    cream, gold = Mat('#fffdf8', contrast=.8), Mat('#ffde45')
+    red = Mat('#ff5c69', contrast=.9, shift=.8)
+    leather = Mat('#f5a75c', contrast=.85, gloss=.5, shift=.75)
 
     def body(*pts):
         """neutral torso -> posed torso"""
@@ -54,7 +54,7 @@ def draw(pose='hip', mood='firm', bg=None):
         return [(x + hx, y + hy, *r) for x, y, *r in pts]
 
     def lock(*pts, **tone):
-        c.add(strand(head(*pts), **tone), hair, group=('h', pts[-1]), part='hair', cast=2)
+        c.add(strand(head(*pts), **tone), hair, group=('h', pts[-1]), part='hair', cast=3)
 
     # scarf tail, blown back
     tail = blob(body((52, 54), (61, 51), (70, 55), (79, 51), (87, 53, 0), (83, 57), (87, 62, 0), (77, 62), (67, 64), (56, 60)))
@@ -76,7 +76,7 @@ def draw(pose='hip', mood='firm', bg=None):
     for leg, g, light, toe in (('fleg', 'f', -.08, 12.5), ('nleg', 'n', 0, 11.5)):
         j = P[leg]
         c.add(trouser(j), blue, group=g + 'leg', light=light)
-        boot(c, j[2], leather, dark, g + 'boot', toe, light + .04)
+        boot(c, j[2], leather, g + 'boot', toe, light + .04)
         x, y = j[2]
         c.add(blob([(x - 6.4, y - 3), (x, y - 1.2), (x + 6.4, y - 3), (x + 6.6, y + 1), (x, y + 3.2), (x - 6.8, y + 1)]).puff(),
               cream, group=g + 'cuff', light=light, cast=2)
@@ -93,11 +93,11 @@ def draw(pose='hip', mood='firm', bg=None):
     c.add(top & limb(body((43.5, 53, 2.2), (43, 62, 2.2), (44, 71, 2.2))), cream, group='top', line=False, cast=0)
     c.add(limb(body((39.5, 70.6, 4.6), (47, 72.2, 4.6), (55.5, 70.6, 4.6))).tube(), leather, group='belt', cast=2)
     c.add(poly(body((42, 70.2), (47.4, 70.6), (47, 75), (41.6, 74.6))).flat(-.2, -.2), gold, group='buckle', cast=0)
-    c.dots(*body((44, 72))[0], ['kk'], {'k': '#8a4c24'})
+    c.dots(*body((44, 72))[0], ['kk'], {'k': '#9c4a26'})
     c.add(limb(body((56, 57, 3), (48, 64, 3), (39.5, 70.5, 3))).flat() & top, leather, group='strap', cast=2, light=.03)
-    c.add(blob(body((36, 72), (43, 73.5), (44.5, 81), (39, 83), (34, 80))).puff(3), tan, group='pouch', cast=2, light=.06)
-    c.add(limb(body((35, 75.6, 1.2), (39, 78.4, 1.4), (44, 76.2, 1.2))), dark, group='pouch', line=False, cast=0)
-    c.dots(*body((39, 77))[0], ['yy', 'yy'], {'y': '#ffd968'})
+    c.add(blob(body((36, 72), (43, 73.5), (44.5, 81), (39, 83), (34, 80))).puff(3), leather, group='pouch', cast=2, light=.06)
+    c.add(limb(body((35, 75.6, 1.2), (39, 78.4, 1.4), (44, 76.2, 1.2))), leather, group='pouch', line=False, cast=0, light=-.4)
+    c.dots(*body((39, 77))[0], ['yy', 'yy'], {'y': '#ffd93b'})
 
     # near arm
     def near_arm():
@@ -115,12 +115,9 @@ def draw(pose='hip', mood='firm', bg=None):
     c.add(face.flat(-.1, -.1).fold(head((59, 34), (56, 44), (47, 51)), .34, 6), skin, group='face', cast=2)
     c.add(blob(body((38, 52), (44, 53.4), (54, 50), (58, 53), (57.4, 57.6), (49, 60.5), (41, 59.5), (37, 56))).flat()
           .fold(body((39, 55), (47, 58.5), (58, 54)), .42, 4), red, group='scarf', cast=3)
-    # colour zones of the face: cheeks are redder than forehead and chin
-    for x, y, w in ((33.6, 44.4, 1.8), (50.6, 44.6, 3)):
-        c.add(ellipse(x + hx, y + hy, w, 1.1) & face, skin, group='face', line=False, cast=0, light=-.24)
     eyes(c, 32 + hx, 36 + hy, '#2fa0f5')
-    brows(c, 33 + hx, 33 + hy, '#ffae2b', mood)
-    c.dots(39 + hx, 45 + hy, ['m..m', '.mm.'], {'m': '#c4706c'})
+    brows(c, 33 + hx, 33 + hy, '#ffb733', mood)
+    c.dots(39 + hx, 45 + hy, ['m..m', '.mm.'], {'m': '#c8605e'})
 
     # strand over strand: loose tuft, side, ear, then sideburn and fringe from near to far
     lock((50, 15, 3), (54, 9.6, 5), (60, 8.6, 3.6), (65, 11, 1), root=.46, shine=.78)

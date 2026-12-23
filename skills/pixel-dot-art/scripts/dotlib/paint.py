@@ -3,11 +3,12 @@
 You place shapes (which dots), give each a form (which way it faces) and a
 material (a colour). The painter works out the rest the way a sprite artist would:
   - light comes from the front, a little above and to the left, so every part is bright in its middle
-  - each colour gets six tones whose hue moves: highlights go pale, shadows turn toward red, violet or blue
-  - every part gets a one-dot outline in a dark tone of its own colour, lighter on the lit side
+  - cel shading: one light tone and one hard-edged shade per colour, whose hue turns toward red, violet or blue
+  - every part gets a one-dot outline in a dark tone of its own colour
   - parts in front throw a short soft shadow on what is behind them
 
-Colours are free (any #hex); the colour of a material is its middle tone.
+Colours are free (any #hex) but few: the colour of a material is its light tone, the painter adds one shade and one
+outline tone, and near-identical tones of different materials are merged.
 Python standard library only.
 """
 import json
@@ -72,7 +73,7 @@ def ramp(color, shift=1.):
     hh = h - 360 if h > 300 else h
     pale = C < .055                               # white and cream: their shadows show the sky most clearly
     out = []
-    for dl, dc, turn in ((.50, .98, 44), (.66, 1.14, 36), (.79, 1.20, 25), (.905, 1.14, 12)):
+    for dl, dc, turn in ((.50, .98, 44), (.66, 1.14, 36), (.835, 1.20, 23), (.905, 1.14, 12)):
         if pale:
             out.append(lch(L * (dl * .8 + .2), .075 * (1.25 - dl) + .02, _turn(60, -75, 150 * (1 - dl) ** .55 * shift)))
         else:
@@ -311,25 +312,27 @@ def limb(pts, smooth=True):
 
 # ---- materials -------------------------------------------------------------
 class Mat:
-    """A colour and how it takes the light. contrast: 1 cloth, .7 skin, 1.6 metal. gloss 0..1: how easily it reaches
-    its palest tone. shift: how far the hue moves in the shadows. tones: seven own colours, dark to light."""
+    """A colour, painted in cel shading: one light tone, one shade tone, one outline tone.
+    gloss > 0 adds a small highlight tone (hair, metal, polished leather); leave it at 0 for skin and cloth.
+    contrast: how easily the form turns into shade. shift: how far the hue moves in the shade.
+    tones: seven own colours, dark to light, if the ramp does not suit."""
 
-    def __init__(self, color, contrast=1., gloss=.35, shift=1., tones=None):
+    def __init__(self, color, contrast=1., gloss=0., shift=1., tones=None):
         self.tones = [rgb(t) for t in tones] if tones else ramp(color, shift)
+        self.tones[LINE] = mix(self.tones[LINE], self.tones[DEEP], .35)
         self.contrast, self.gloss = contrast, gloss
 
     def pick(self, v):
-        for t, k in ((.13, DEEP), (.29, SHADE), (.47, HALF), (.73, BASE), (.97 - .16 * self.gloss, LIGHT)):
-            if v < t:
-                return k
-        return PALE
+        if v < .47:
+            return SHADE
+        return LIGHT if self.gloss and v > .95 - .12 * self.gloss else BASE
 
 
 def Skin(color='#ffe6d3'):
     """light goes through skin: where it turns into shadow it glows coral, and never turns grey"""
     L, C, h = to_lch(color)
-    tones = [lch(L * l, c, a) for l, c, a in ((.56, .135, 14), (.70, .145, 22), (.82, .118, 32), (.915, .078, 44))]
-    return Mat(color, contrast=.62, gloss=.8, tones=tones + ramp(color)[BASE:])
+    tones = [lch(L * l, c, a) for l, c, a in ((.52, .125, 18), (.62, .130, 22), (.855, .098, 34), (.915, .078, 44))]
+    return Mat(color, contrast=.62, tones=tones + ramp(color)[BASE:])
 
 
 def Metal(color):
@@ -350,17 +353,17 @@ N8 = N4 + ((1, 1), (-1, 1), (1, -1), (-1, -1))
 
 
 class Canvas:
-    def __init__(self, w, h, bg=None, light=(-.30, -.46, .84), outline=True):
+    def __init__(self, w, h, bg=None, light=(-.30, -.46, .84), outline=True, share=.045):
         self.w, self.h, self.bg = w, h, bg      # bg: None (transparent) | '#hex' | fn(x, y) -> '#hex' or None
-        self.light, self.outline = unit(light), outline
+        self.light, self.outline, self.share = unit(light), outline, share
         self.layers, self.marks = [], {}
 
     def add(self, shape, mat, group=None, cast=3, light=0., line=True, part=None):
         """Later shapes are in front. Shapes of one group are one part: no line and no shadow between them.
         cast: length in dots of its shadow on what is behind. light: brighten or darken (-.3 .. .3).
-        line=False: no outline around it (glints, patterns, trims drawn on a part).
-        part: groups of one part (strands of one head of hair) are told apart by a soft line, only where they are
-        in shade, so that light runs across them undisturbed."""
+        line=False: no outline of its own (glints, patterns, trims); in the group of an outlined part it shares that outline.
+        part: groups of one part (strands of one head of hair) get no outline between them; their planes of light and
+        shade tell them apart, and a softer line only where shade meets shade."""
         self.layers.append({'s': shape, 'm': mat, 'g': group if group is not None else len(self.layers),
                             'cast': cast, 'light': light, 'line': line, 'part': part})
         return shape
@@ -410,47 +413,53 @@ class Canvas:
             m = layers[i]['m']
             out[p] = m.colors[idx[p] - 100] if idx[p] >= 100 else m.tones[idx[p]]
         line = {}
-        # reflected light: along the outer edge that faces away from the sun, shade glows in the hue of its
-        # own shadow, lighter and as saturated as before (mixing in sky blue would turn warm colours grey)
-        rim = {}
-        for (x, y), i in top.items():
-            if idx[x, y] <= SHADE and any((x + a, y + b) not in top for a, b in ((1, 0), (2, 0), (0, 1))):
-                rim[x, y] = i
-        for (x, y), i in rim.items():
-            if sum(rim.get((x + a, y + b)) == i for a in (-1, 0, 1) for b in (-2, -1, 0, 1, 2)) >= 5:
-                t = layers[i]['m'].tones
-                (l, k, _), (_, _, h) = to_lch(t[HALF]), to_lch(t[DEEP])
-                out[x, y] = lch(l * (.94 if idx[x, y] == DEEP else 1), k, h)
         if self.outline:
-            edge, soft = {}, {}
+            soft, lined = {}, {l['g'] for l in layers if l['line']}
             for (x, y) in {(px + a, py + b) for px, py in top for a, b in N4} | set(top):
                 i = top.get((x, y), -1)
                 best = None
                 for a, b in N4:
                     j = top.get((x + a, y + b), -1)
-                    if j > i and layers[j]['line'] and (i < 0 or layers[j]['g'] != layers[i]['g']):
+                    if j > i and layers[j]['g'] in lined and (i < 0 or layers[j]['g'] != layers[i]['g']):
                         if best is None or j > best[0]:
                             best = (j, a, b)
                 if best and 0 <= x < W and 0 <= y < H:
                     j, a, b = best
                     t = layers[j]['m'].tones
                     if i >= 0 and layers[j]['part'] is not None and layers[j]['part'] == layers[i]['part']:
-                        k = max(idx[x + a, y + b], idx[x, y])
-                        if k <= BASE:
-                            soft[x, y] = t[max(DEEP, k - 1)]
+                        if idx[x + a, y + b] == SHADE and idx[x, y] == SHADE:
+                            soft[x, y] = t[DEEP]
                         continue
-                    if i >= 0:                               # between two parts: softer than the outer edge
-                        line[x, y] = mix(t[LINE], t[DEEP], .75)
-                    else:
-                        edge[x, y] = (sum(a * -ux + b * -uy for a, b in N4 if top.get((x + a, y + b), -1) == j), t)
-            for (x, y), (_, t) in edge.items():              # outer edge: lighter on the side the light comes from
-                near = [edge[x + a, y + b][0] for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) if (x + a, y + b) in edge]
-                line[x, y] = mix(t[DEEP], t[SHADE], .35) if sum(near) / len(near) > .15 else mix(t[LINE], t[DEEP], .2)
+                    line[x, y] = t[LINE]
+            for x, y in {(px + a, py + b) for px, py in line for a, b in N4}:      # one-dot holes between parts
+                if (x, y) not in top and (x, y) not in line and all((x + a, y + b) in top or (x + a, y + b) in line for a, b in N4):
+                    line[x, y] = next(line[x + a, y + b] for a, b in N4 if (x + a, y + b) in line)
             out.update(soft)
             out.update(line)
         self._lone(out, line)
         out.update({p: c for p, c in self.marks.items() if 0 <= p[0] < W and 0 <= p[1] < H})
-        return out
+        return self._share(out)
+
+    def _share(self, out):
+        """fewer colours: of tones that look nearly the same, the material added first keeps its own. The choice does not
+        depend on how many dots show, so every pose and frame of a character has the same colours."""
+        order = {}
+        for l in self.layers:
+            m = l['m']
+            for c in ([m.tones[LINE]] + m.colors if isinstance(m, Glow) else [m.tones[k] for k in (BASE, SHADE, LINE, LIGHT, DEEP)]):
+                order.setdefault(c, len(order))
+        for c in self.marks.values():
+            order.setdefault(c, len(order))
+        kept, to = [], {}
+        for c in sorted(set(out.values()), key=lambda c: (order.get(c, len(order)), c)):
+            lab = rgb_to_oklab(c)
+            near = min(kept, key=lambda k: math.dist(lab, k[0]), default=None)
+            if near and math.dist(lab, near[0]) < self.share:
+                to[c] = near[1]
+            else:
+                kept.append((lab, c))
+                to[c] = c
+        return {p: to[c] for p, c in out.items()}
 
     def _lone(self, out, line=()):
         """no single dots: one that matches none of its neighbours takes the colour most of them have"""
@@ -475,7 +484,7 @@ class Canvas:
             out.update(change)
 
     @staticmethod
-    def _settle(top, idx):
+    def _settle(top, idx, least=6):
         """tones become clean clusters: no lone dots, no one-dot notches inside a shape"""
         for _ in range(3):
             change = {}
@@ -491,6 +500,28 @@ class Canvas:
             if not change:
                 break
             idx.update(change)
+        seen = set()
+        for start in sorted(top):
+            if start in seen:
+                continue
+            i, k, part, stack, around = top[start], idx[start], [], [start], []
+            seen.add(start)
+            while stack:
+                x, y = stack.pop()
+                part.append((x, y))
+                for a, b in N4:
+                    q = (x + a, y + b)
+                    if top.get(q) != i:
+                        continue
+                    if idx[q] != k:
+                        around.append(idx[q])
+                    elif q not in seen:
+                        seen.add(q)
+                        stack.append(q)
+            if len(part) < least and around:
+                best = max(sorted(set(around)), key=around.count)
+                for q in part:
+                    idx[q] = best
 
     def pixels(self):
         px = self._render()

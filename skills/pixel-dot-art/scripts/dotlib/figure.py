@@ -9,13 +9,13 @@ Numbers in dots are for a figure 111 dots high on a 96 x 128 grid.
 """
 import math
 
-from .paint import BASE, DEEP, HALF, LIGHT, PALE, SHADE, Shape, blob, limb, mix, ramp
+from .paint import BASE, DEEP, LINE, SHADE, Shape, blob, limb, mix, ramp
 
 
-def strand(pts, root=.60, shine=.97, tip=.34, at=.34, edge=.42):
+def strand(pts, root=.60, shine=.97, tip=.32, at=.34, edge=1.):
     """One strand of hair is one plane. pts: [(x, y, width) ...] from root to tip; end with width 1.
-    The tone runs along the strand: deeper at the root, a bright band at `at`, deep at the tip. `edge` darkens the
-    side that turns away from the light. Lay strands from the back of the head to the front, each its own group,
+    The tone runs along the strand: deeper at the root, a bright band at `at`, deep at the tip. `edge` puts the
+    side that turns away from the light in shade, in a wedge that widens toward the tip. Lay strands from the back of the head to the front, each its own group,
     all with part='hair', so that they are told apart by planes and not by lines."""
     n = len(pts) - 1
     line = []
@@ -51,17 +51,16 @@ def strand(pts, root=.60, shine=.97, tip=.34, at=.34, edge=.42):
     return Shape(px, val)
 
 
-# k lash, d dark iris, c middle, g bright, l light rim, h glint, w white. Seven dots high, lashes included.
+# k lash, d and c dark iris, g and l bright iris, h glint, w white. Seven dots high, lashes included.
 EYE_NEAR = ['.kkkkkkk.', 'kkddddddk', '.dhddcwwk', '.ddccgwwk', '.dccggww.', '..cgggw..', '..cll....']
 EYE_FAR = ['kkkkkk', 'kwdddd', 'kwdhdd', '.wddcc', '.wdccg', '..cggg', '...ll.']
 
 
 def eyes(c, x, y, iris, lash='#4a2430', gap=13):
     """Both eyes of a three-quarter face. x, y: first dot of the far (left) eye; the near eye starts `gap` dots on.
-    The iris keeps to its own hue and the glint is a pale tint of it, so that the eyes stay quiet."""
-    r = ramp(iris)
-    tones = {'k': lash, 'd': r[SHADE], 'c': r[HALF], 'g': r[BASE], 'l': r[LIGHT], 'h': mix(r[PALE], '#ffffff', .2),
-             'w': '#e9e6f2'}
+    Four colours: lash, two tones of the iris, and one soft white for the glint and the white of the eye."""
+    r = ramp(iris, shift=.35)
+    tones = {'k': lash, 'd': r[SHADE], 'c': r[SHADE], 'g': r[BASE], 'l': r[BASE], 'h': '#fffbee', 'w': '#fffbee'}
     c.dots(x, y, EYE_FAR, tones)
     c.dots(x + gap, y, EYE_NEAR, tones)
 
@@ -74,7 +73,7 @@ def brows(c, x, y, hair, mood='calm', gap=13):
     """Eyebrows, in the dark tone of the hair, always lighter than the lashes. x: as for eyes(). y: three dots above the
     lashes, which leaves one row of skin between brow and lash; keep the fringe at least one row above them."""
     r = ramp(hair)
-    b = {'b': mix(r[DEEP], r[SHADE], .4)}
+    b = {'b': mix(r[LINE], r[DEEP], .35)}
     far, near = BROWS[mood]
     c.dots(x, y, far, b)
     c.dots(x + gap + 1, y, near, b)
@@ -124,14 +123,13 @@ def trouser(joints, widths=(12, 10.6, 11.6), depth=.50):
     ax, ay = joints[2]
     s = limb([(x, y, w) for (x, y), w in zip(joints, widths)]).where(lambda x, y: y <= ay)
     (hx, hy), (kx, ky), _ = joints
-    s = s.flat().fold([(hx + 4.6, hy + 1), (kx + 2, ky), (ax - 1, ay)], depth, 4.6)
-    return s.fold([(kx - 5, ky + 2.5), (kx, ky + .5), (kx + 5, ky - 3)], depth * .5, 2.2)
+    return s.flat().fold([(hx + 7, hy - 1), (kx + 3.4, ky - 1), (ax - 3.4, ay + 1)], depth, 4.8)
 
 
-def boot(c, ankle, leather, sole, group, toe=12.5, light=0.):
+def boot(c, ankle, leather, group, toe=12.5, light=0.):
     """A short round boot seen in three-quarter view; the ground is 12.5 dots under the ankle."""
     x, y = ankle
     s = blob([(x - 4.8, y, 0), (x - 5.6, y + 3), (x - toe + 2.6, y + 4.8), (x - toe - .4, y + 9), (x - toe + 2, y + 12.5, 0),
               (x + 2.6, y + 12.5, 0), (x + 5.4, y + 10), (x + 4.4, y + 5), (x + 4.8, y, 0)])
     c.add(s.puff(5).fold([(x - 7, y + 4), (x - 2, y + 6.4), (x + 4, y + 3)], .3), leather, group=group, light=light)
-    c.add(s.where(lambda a, b: b > y + 10.8), sole, group=group, line=False, cast=0)
+    c.add(s.where(lambda a, b: b > y + 10.8), leather, group=group, line=False, cast=0, light=-.5)
