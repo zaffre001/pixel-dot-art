@@ -24,7 +24,10 @@ export function makeStage(canvas, { spec, looks, costume = null }) {
     const rig = s.rig = makeRig(spec, pose || {}); s.fig = doll(rig); s.parts = costume ? costume(rig) : {};
     for (const [k, g] of Object.entries(s.parts)) if (!g.isObject3D) delete s.parts[k];
     for (const g of [...Object.values(s.fig), ...Object.values(s.parts)]) scene.add(g);
-    scene.updateMatrixWorld(true); return rig;
+    scene.updateMatrixWorld(true);
+    const tall = rig.rest.head.y; s.mid = Math.max(46, tall / 2);          // a tall body needs a higher middle and a wider lamp
+    const r = Math.max(62, s.mid + 20); if (tall > 95) { Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); key.shadow.camera.updateProjectionMatrix(); }
+    return rig;
   };
   // theta: turned around the figure from the game view, phi: above it (radians); x, y: the middle, in dots of the game picture
   s.render = (w, h, { dot = 0, ground = NONE, mask = false, lines = true } = {}) => {
@@ -34,7 +37,7 @@ export function makeStage(canvas, { spec, looks, costume = null }) {
     cam.position.copy(pivot).addScaledVector(d, v.dist); cam.up.set(0, 1, 0); cam.lookAt(pivot);
     const hh = dot ? Math.floor(h / dot) / 2 : v.height / 2, ww = dot ? Math.floor(w / dot) / 2 : hh * w / h;
     Object.assign(cam, { left: -ww, right: ww, top: hh, bottom: -hh }); cam.updateProjectionMatrix();
-    key.target.position.copy(V(2, 46, 0)).add(s.rig.hips);                   // the light walks along with the body
+    key.target.position.copy(V(2, s.mid, 0)).add(s.rig.hips);                   // the light walks along with the body
     const right = RIGHT.clone().applyAxisAngle(V(0, 1, 0), v.theta);         // and always comes from the upper left of the picture
     key.position.copy(key.target.position).addScaledVector(right, -70).addScaledVector(d, 100).add(V(0, 95, 0));
     painter.paint(scene, cam, w, h, dot, h / v.height, rgb(ground), { mask, lines });

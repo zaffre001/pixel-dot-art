@@ -15,11 +15,12 @@ three.js가 없으면 처음 한 번 `~/.dot-costume/node`에 설치한다. 다�
 
 ## 지킬 것
 
-1. **원본 바디를 지운 채 보여 주지 않는다.** 3D 인형은 옷 뒤를 가리는 데만 쓴다. 얼굴, 귀, 손, 다리, 발은 게임의 도트다.
-2. **스타킹과 신발은 새로 그리지 않고 원본 다리의 색만 바꾼다.** (`costume.json`의 `dye`)
-3. **색은 `../pixel-dot-art/references/coloring.md`를 따른다.** 재질마다 중간색 하나만 고르고 다섯 톤은 스크립트가 만든다.
-4. **게임의 바디 그림과 공모전 시트는 저장소에 넣거나 공개하지 않는다.** `~/.dot-costume/bodies`에만 둔다. 공개할 예시는 `mannequin` 바디로 만든다.
-5. 던파 의상공모전은 AI로 만든 작품을 받지 않는다. 출품하려는 사용자에게 먼저 알린다.
+1. **3D 모델보다 캐릭터의 바디 윤곽이 먼저다.** 인형과 바디가 다르면 인형과 옷을 바디에 맞춘다. 붙는 옷은 `costume.json`의 `snug`에 적는다.
+2. **원본 바디를 지운 채 보여 주지 않는다.** 3D 인형은 옷 뒤를 가리는 데만 쓴다. 얼굴, 귀, 손, 다리, 발은 게임의 도트다.
+3. **스타킹과 신발은 새로 그리지 않고 원본 다리의 색만 바꾼다.** (`costume.json`의 `dye`)
+4. **색은 `../pixel-dot-art/references/coloring.md`를 따른다.** 재질마다 중간색 하나만 고르고 다섯 톤은 스크립트가 만든다.
+5. **게임의 바디 그림과 공모전 시트는 저장소에 넣거나 공개하지 않는다.** `~/.dot-costume/bodies`에만 둔다. 공개할 예시는 `mannequin` 바디로 만든다.
+6. 던파 의상공모전은 AI로 만든 작품을 받지 않는다. 출품하려는 사용자에게 먼저 알린다.
 
 ## 순서
 
@@ -31,7 +32,7 @@ python3 SKILL_DIR/scripts/costume.py grid mage_f --out grid.png
 ```
 
 - 그림이 없는 바디는 목록에 나온 공모전 글에서 1280×975 시트를 받아 `costume.py body 이름 --from sheet.png`로 되살린다.
-- `3D figure`가 없는 바디는 자세를 3D로 적어야 한다. [`references/figure.md`](references/figure.md)를 읽는다.
+- `3D figure`가 없는 바디는 자세를 3D로 적어야 한다. `costume.py fit 이름`이 그림에서 굵기를 재어 첫 값을 만든다. [`references/figure.md`](references/figure.md)를 읽는다.
 
 ### 2. 기획
 
@@ -41,7 +42,7 @@ python3 SKILL_DIR/scripts/costume.py grid mage_f --out grid.png
 ### 3. 모델
 
 폴더 하나에 `costume.json`(재질, 색 변형, 부위 설명)과 `costume.js`(3D 옷)를 만든다.
-[`references/model.md`](references/model.md)의 핵심 문장 6개와 DO / DON'T를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
+[`references/model.md`](references/model.md)의 핵심 문장 7개와 DO / DON'T를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
 `examples/midnight_tea_party/`(드레스. 겹치마, 레이스, 날개, 손에 든 양산).
 
 ### 4. 입히기
@@ -59,6 +60,7 @@ python3 SKILL_DIR/scripts/costume.py draw my_costume/ --out out/
 
 - 얼굴이 보이는가? 앞머리와 옆머리가 눈을 가리지 않는가?
 - 원본 바디와 나란히 놓았을 때 머리, 턱, 허리, 무릎, 발의 높이가 같은가?
+- 팔, 허리, 다리의 윤곽이 원본과 같은가? `outside_body`의 `body_lost`가 0에 가까운가?
 - 1배 크기에서 이끄는 부위가 한눈에 읽히는가?
 - 진한 배경에 놓았을 때 목, 얼굴 옆, 손목에 배경이 비치지 않는가?
 - `own_dots`의 손이 전부 원본인가? `stray_dots`가 0인가?

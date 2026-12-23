@@ -36,7 +36,7 @@ class Motion:
         return p
 
     def shoot(self, out, rough=False):
-        hand, legs = self.costume.get('hand', []), self.costume.get('legs', [])
+        hand, legs, snug = self.costume.get('hand', []), self.costume.get('legs', []), list(self.costume.get('snug') or {})
         jobs, self.drawings = [], []
         seen = {}
         for fr in self.motion['frames']:        # a pose that comes back is drawn once
@@ -48,6 +48,8 @@ class Motion:
                 if not rough:
                     jobs += [scene.job(f'cloth{k}', p, omit=hand + legs, hide=LIMBS), scene.job(f'mask{k}', p, omit=hand + legs, hide=LIMBS, mask=True),
                              scene.job(f'held{k}', p, only=hand)]
+                    if snug:
+                        jobs += [scene.job(f'snug{k}', p, only=snug, hide=LIMBS), scene.job(f'loose{k}', p, omit=hand + legs + snug, hide=LIMBS)]
             self.drawings.append(seen[key])
         self.files, self.marks = scene.shoot(self.figure, self.looks, os.path.join(self.folder, self.costume['model']), jobs, out)
         self.notes = {i + 1: self.marks[f'rough{k}']['notes'] for i, k in enumerate(self.drawings) if self.marks[f'rough{k}']['notes']}     # by frame
@@ -61,9 +63,12 @@ class Motion:
         if look not in self.looks:
             raise ValueError(f"no look '{look}'; there are: {', '.join(self.looks)}")
         for fr, k in zip(self.motion['frames'], self.drawings):
-            f = self.files
-            out.append(self.dresser.wear(look, scene.read(f[f'cloth{k}']), scene.read_mask(f[f'mask{k}']), scene.read(f[f'held{k}']),
-                                         self.marks[f'rough{k}'], fr.get('tilt', (0, 0)), self.motion.get('order', 'rl'), fr.get('behind', ()), fr['pose'].get('look', 0)))
+            f, tilt = self.files, fr.get('tilt', (0, 0))
+            cloth = scene.read(f[f'cloth{k}'])
+            if f'snug{k}' in f:
+                cloth = self.dresser.hug(look, cloth, scene.read(f[f'snug{k}']), scene.read(f[f'loose{k}']), self.marks[f'rough{k}'], tilt)
+            out.append(self.dresser.wear(look, cloth, scene.read_mask(f[f'mask{k}']), scene.read(f[f'held{k}']),
+                                         self.marks[f'rough{k}'], tilt, self.motion.get('order', 'rl'), fr.get('behind', ()), fr['pose'].get('look', 0)))
         return out
 
     # ------------------------------------------------------------ checks

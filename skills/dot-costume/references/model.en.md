@@ -4,16 +4,32 @@
 
 What went wrong while making a dress and an outfit for a walk, and what fixed it. Each rule has one core sentence and DO / DON'T. ○ in a picture is DO, × is DON'T. The code is in `examples/midnight_tea_party/costume.js` and `examples/spring_walk/costume.js`.
 
-## Six core sentences
+## Seven core sentences
 
-1. [A garment is not a picture; it is a solid around the body.](#1-build-solids)
-2. [Leave room where the original has to show.](#2-leave-room-for-the-original)
-3. [Make ornaments twice: for the big drawing and for one dot.](#3-ornaments-come-in-two-sets)
-4. [Write colors only as names of materials.](#4-colors-by-material-name)
-5. [Cut on the standing body and leave movement to the engine.](#5-cut-on-the-standing-body)
-6. [Put it beside the original and measure the heights.](#6-put-it-beside-the-original-and-measure)
+1. [The outline of the body comes before the 3D model.](#1-the-outline-of-the-body-comes-first)
+2. [A garment is not a picture; it is a solid around the body.](#2-build-solids)
+3. [Leave room where the original has to show.](#3-leave-room-for-the-original)
+4. [Make ornaments twice: for the big drawing and for one dot.](#4-ornaments-come-in-two-sets)
+5. [Write colors only as names of materials.](#5-colors-by-material-name)
+6. [Cut on the standing body and leave movement to the engine.](#6-cut-on-the-standing-body)
+7. [Put it beside the original and measure the heights.](#7-put-it-beside-the-original-and-measure)
 
-## 1. Build solids
+## 1. The outline of the body comes first
+
+> **Core: where the figure and the drawn body differ, the body is right. Snug clothes follow its outline.**
+
+| DO | DON'T |
+|---|---|
+| Measure snug clothes on the body: `girth(rig, 'armL')(t) + 0.8` | Use one radius for every character. Broad shoulders and thin legs are gone |
+| List the snug parts under `snug`. They stand out by one dot at most, and what they miss is filled | Leave the clothes larger than the body. It becomes somebody else |
+| Let only hat, skirt and apron leave the outline. Keep the gap between arm and waist | Cover arms, waist and legs with one big coat |
+| See that `body_lost` in the report is near 0 | Look at the clothes only and miss where the body was cut away |
+
+![Clothes larger than the body that cover arms and waist, and clothes that follow its outline](model/line.png)
+
+On the left the clothes are more than three dots thicker than the body, and the gaps at arms, waist and legs are gone. On the right the same clothes were measured on the body and listed under `snug`.
+
+## 2. Build solids
 
 > **Core: a brim, a belt and a hem are all rings around the body.**
 
@@ -23,7 +39,7 @@ What went wrong while making a dress and an outfit for a walk, and what fixed it
 | Give the inside of a skirt a color too (`back`) | Color one side only. An open hem looks like a hole |
 | Give each layer underneath a smaller radius | Stack layers at one radius, so two cloths flicker through each other |
 
-## 2. Leave room for the original
+## 3. Leave room for the original
 
 > **Core: it is that character only while face, hands and legs show.**
 
@@ -36,7 +52,7 @@ What went wrong while making a dress and an outfit for a walk, and what fixed it
 Model tights and shoes too, but list them under `legs` in `costume.json`. They appear only in the structure drawings and the 3D model.
 For short sleeves or none, write `"show": ["arm_l", "arm_r"]`: where no cloth covers the arm, its original dots appear. Cover the trunk completely.
 
-## 3. Ornaments come in two sets
+## 4. Ornaments come in two sets
 
 > **Core: what one dot cannot show is made again, larger, for one dot.**
 
@@ -49,7 +65,7 @@ For short sleeves or none, write `"show": ["arm_l", "arm_r"]`: where no cloth co
 
 On the left the ornaments for the big drawing were just shrunk: the crescent became a yellow speck and the tiers of the underskirt disappeared. On the right the crescents were made larger and the bands of the tiers thicker.
 
-## 4. Colors by material name
+## 5. Colors by material name
 
 > **Core: the model only says `'velvet'`; the color is chosen once, in `costume.json`.**
 
@@ -61,7 +77,7 @@ On the left the ornaments for the big drawing were just shrunk: the crescent bec
 
 Which colors to choose is settled first by `references/coloring.en.md` of the `pixel-dot-art` skill. Its section 11 tells how to hold the colors of an outfit together.
 
-## 5. Cut on the standing body
+## 6. Cut on the standing body
 
 > **Core: made for the standing pose, the garment is taken along by `ride` when the body moves.**
 
@@ -79,7 +95,7 @@ Which colors to choose is settled first by `references/coloring.en.md` of the `p
 | Shoes | `rig.feet.L.go(piece)` |
 | Hat, hair | a group at `rig.head.at`, turned by `rig.head.turn`. Add `rig.drag.hair` to hanging hair. Draw the near side hair back by `rig.head.look`, the degrees of the turn, to keep the eye and the ear free |
 
-## 6. Put it beside the original and measure
+## 7. Put it beside the original and measure
 
 > **Core: when it looks squashed, read the numbers of the camera before trusting the eye.**
 
@@ -96,12 +112,14 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 
 | Piece | Use |
 |---|---|
-| `cloth(shape, 'material', { back, id, light, tone, shadow, metal })` | a piece with a material on it. The `at` of section 3 goes into `userData.at` of the piece you get back; `add` of the dress example takes it as an option and does that for you. `back` is the lining. Where the lining shows, the leg is drawn over it; a bow or a brooch without `back` is never covered by a leg. Pieces of one `id` have no line between them |
+| `cloth(shape, 'material', { back, id, light, tone, shadow, metal })` | a piece with a material on it. The `at` of section 4 goes into `userData.at` of the piece you get back; `add` of the dress example takes it as an option and does that for you. `back` is the lining. Where the lining shows, the leg is drawn over it; a bow or a brooch without `back` is never covered by a leg. Pieces of one `id` have no line between them |
 | `shell(rows).piece(y0, y1, { out, a0, a1 })` | cloth around the body. A row is `[height, side, front, back, opening in degrees, center x, center z]`; add thickness to `rig.trunk`. `a0` and `a1` are angles from the front, in radians |
 | `shell(rows).at(angle, y, out)` | a point on that cloth, to attach a button or a string |
 | `limb([points], radius function, { t0, t1, front, capStart })` | a tube around a limb, or a lock of hair. `t` runs from 0 to 1 along it |
 | `surface((u, v) => point, nu, nv, closed)` | any surface from a formula: hats, fringes, wings |
 | `bow`, `rose`, `moon`, `oval`, `decal`, `slab`, `ribbon` | a bow, a rose, outlines of a crescent and an oval, a pattern laid on a surface, a thick plate, a band |
+| `girth(rig, 'armL')(t)` (`dot3d/doll`) | the radius of this body's limb. `t` is 0 at the shoulder or hip, 0.5 at the elbow or knee, 1 at the wrist or ankle |
+| `sizeOf(rig, 'head')` (`dot3d/doll`) | the size of the head against the mannequin's, `[x, y, z]`. Multiply hair and hats by it. There are `hand` and `foot` too |
 | `foot(rig, 'L', thickness, true)` (`dot3d/doll`) | the base of a shoe around the foot. `true` closes the toe and the heel |
 
 ## costume.json
@@ -111,6 +129,7 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 | `materials`, `looks` | one middle color per material, and the middle colors each look swaps |
 | `parts` | names and notes of the parts, shown on the plan page |
 | `legs`, `hand` | parts dyed onto the original legs, parts held in the hand |
-| `show` | arms whose original dots show where no cloth covers them |
+| `snug`, `ease` | parts to fit to the outline of the body and what they cover: `{"coat": ["torso", "arm_l", "arm_r"]}`. Put loose things into another part. `ease`: dots they may stand out (1) |
+| `show` | arms (`arm_l`, `arm_r`) and the base of the neck (`collar`) whose original dots show where no cloth covers them |
 | `dye.leg` | `main` color; `stripe` and `every` (dots) for stripes; `from` for socks (0.8 dyes the lowest fifth) |
 | `dye.foot` | `main` color; `open` and `opening` (place from the ankle, and radius) for a shoe that shows the instep; `strap`; `sole` |

@@ -60,10 +60,13 @@ class Dresser:
     def step(self, side, leg, foot, marks, tilt=0.0):
         """The drawn leg taken to the pose. tilt: rows a column of the foot rises per dot away from the
         toe (heel up, > 0) or away from the heel (toes up, < 0)."""
-        dx, dy = _shift(marks, 'an' + side.upper())
-        up = self.rise(side, tilt)              # the pose places the ankle; the toe (or the heel) stays on the floor
-        out = {(x + dx, y + dy + up - self.rise(side, tilt, x)): c for (x, y), c in foot.items()}
+        out = {self.sole(side, p, marks, tilt): c for p, c in foot.items()}
         return {**self.rows(leg, marks, side, ('hip', 'knee', 'ankle'), ('hi', 'kn', 'an')), **out}
+
+    def sole(self, side, p, marks, tilt):
+        """Place of a dot of the foot in the pose, which places the ankle; the toe (or the heel) stays on the floor."""
+        dx, dy = _shift(marks, 'an' + side.upper())
+        return p[0] + dx, p[1] + dy + self.rise(side, tilt) - self.rise(side, tilt, p[0])
 
     def rows(self, dots, marks, side, names, keys):
         """A limb between three joints: each target row shows one drawn row, moved sideways as a whole."""
@@ -84,6 +87,90 @@ class Dresser:
                 made[x + sx, y] = c
         return made
 
+    # ------------------------------------------------------------ the body's outline comes first
+    def posed(self, region, marks=None, tilt=(0.0, 0.0)):
+        """{place in the picture: dot of the body} of a region in a pose."""
+        own = {p: p for p in self.b.of(region)}
+        if marks is None:
+            return own
+        kind, _, s = region.partition('_')
+        if kind == 'arm':
+            return self.rows(own, marks, s, ('shoulder', 'elbow', 'wrist'), ('sh', 'el', 'wr'))
+        if kind == 'leg':
+            return self.rows(own, marks, s, ('hip', 'knee', 'ankle'), ('hi', 'kn', 'an'))
+        if kind == 'foot':
+            return {self.sole(s, p, marks, tilt['lr'.index(s)]): p for p in own}
+        if kind in ('hand', 'head', 'neck'):    # these keep their drawing and move as one piece
+            dx, dy = _shift(marks, 'ha' + s.upper() if kind == 'hand' else 'head')
+            return {(x + dx, y + dy): (x, y) for x, y in own}
+        a, c = _shift(marks, 'neck'), _shift(marks, 'pelvis')
+        J, out = self.b.joints, {}
+        top, end = J['neck'][1], (J['hip_l'][1] + J['hip_r'][1]) / 2
+        for x, y in own:                        # the trunk leans row by row
+            t = max(0.0, min(1.0, (end - y) / (0.8 * (end - top))))
+            t = 1 - t * t * (3 - 2 * t)         # like the trunk of the figure (rig.js)
+            out[x + round(a[0] + (c[0] - a[0]) * t), y + round(a[1] + (c[1] - a[1]) * t)] = (x, y)
+        return out
+
+    def hug(self, look, cloth, snug, loose, marks=None, tilt=(0.0, 0.0), ease=None):
+        """Snug clothes follow the outline of the drawn body, not that of the 3D figure: what stands out further than
+        `ease` dots goes, and body dots that the cloth misses beside it are covered. costume.json names the parts and the
+        regions they cover: "snug": {"coat": ["torso", "arm_l", "arm_r"]}. cloth: all worn parts, snug: these parts
+        alone, loose: the rest alone; all three over the figure."""
+        want = self.costume.get('snug') or {}
+        ease = self.costume.get('ease', 1) if ease is None else ease
+        ramp = {rgb(c): (m, i) for m, r in self.looks[look].items() for i, c in enumerate(r)}
+        beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
+        worn = {p for p, c in snug.items() if c != 'doll' and cloth.get(p) == c and loose.get(p) != c}      # snug cloth that is in front
+        body = {p for r in set(self.b.region.values()) for p in self.posed(r, marks, tilt)}
+        near, ring = set(body), body
+        for _ in range(ease):
+            ring = {q for p in ring for q in beside(p)} - near
+            near |= ring
+        old_edge = {p for p in worn if any(q not in cloth for q in beside(p))}
+        out = dict(cloth)
+        for p in worn - near:                   # stands out too far: show what is behind it
+            if loose.get(p, 'doll') != 'doll':
+                out[p] = loose[p]
+            else:
+                del out[p]
+        left = {p for p in worn if p in near}
+        inner = lambda p: [q for q in beside(p) if q in left and q not in old_edge]
+        for p in old_edge & left:               # an outline that is no longer at the edge
+            if all(q in out or q in body for q in beside(p)) and inner(p):
+                out[p] = cloth[inner(p)[0]]
+        for parts in want.values():             # body dots the cloth misses, from the cloth outwards
+            for r in parts:
+                src = self.posed(r, marks, tilt)
+                have = {p for p in src if p in left}
+                if not have:
+                    continue
+                path = [(x + 0.5, y + 0.5) for x, y in self.b.path(r)]
+                at = lambda p: B.along((src[p][0] + 0.5, src[p][1] + 0.5), path)
+                lo, hi = min(map(at, have)), max(map(at, have))
+                miss = {p for p in src if p not in out and lo - 0.02 <= at(p) <= hi + 0.02}
+                for _ in range(4):
+                    grow = {}
+                    for p in miss:
+                        n = [q for q in beside(p) if q in left]
+                        if n:
+                            grow[p] = out[n[0]]
+                    if not grow:
+                        break
+                    out.update(grow)
+                    left |= set(grow)
+                    miss -= set(grow)
+        for p in left:                          # one outline, at the new edge
+            if out.get(p) in ramp and any(q not in out and q not in body for q in beside(p)):
+                m, i = ramp[out[p]]
+                out[p] = rgb(self.looks[look][m][0])
+        return out
+
+    def outside(self, pic, marks=None):
+        """Share of the picture that leaves the outline of the body, and dots of the body that the picture lost."""
+        body = {p for r in set(self.b.region.values()) for p in self.posed(r, marks)}
+        return {'share': round(sum(p not in body for p in pic) / (len(pic) or 1), 2), 'body_lost': sum(p not in pic for p in body)}
+
     # ------------------------------------------------------------ the whole picture
     def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl', behind=(), turn=0):
         """cloth: the layer of worn parts, inner: its dots that show the inside, held: the layer of the thing in the hand,
@@ -102,6 +189,10 @@ class Dresser:
         head = (0, 0) if marks is None else _shift(marks, 'head')
         face = {(x + head[0], y + head[1]): c for (x, y), c in b.face_at(turn)[1].items()}
         for r in self.costume.get('show', ()):  # bare arms: the drawn ones, wherever no cloth lies over them
+            if r == 'collar':               # the base of the neck, above an open collar
+                neck = b.joints['neck'][1]
+                face.update({q: tuple(b.dots[p][:3]) for q, p in self.posed('torso', marks).items() if p[1] <= neck + 6})
+                continue
             arm = {p: tuple(b.dots[p][:3]) for p in b.of(r)}
             face.update(arm if marks is None else self.rows(arm, marks, r[-1], ('shoulder', 'elbow', 'wrist'), ('sh', 'el', 'wr')))
         for p, c in cloth.items():

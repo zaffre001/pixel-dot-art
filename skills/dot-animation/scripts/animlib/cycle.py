@@ -37,12 +37,16 @@ def walk(body, speed=4, ms=100, bob=1, arms=3, gap=6, held=(0, 0)):
     return {'name': 'walk', 'title': '걷기', 'body': body.name, 'loop': True, 'speed': speed, 'order': far + near, 'frames': frames}
 
 
-def idle(body, down=1, hold=280, move=140):
-    """Breathing in place: two poses held, two short frames between them in which cloth and hair catch up."""
+def idle(body, down=1, hold=280, move=140, chest=False):
+    """Breathing in place: two poses held, two short frames between them in which cloth and hair catch up.
+    chest: only the chest sinks. Hips and legs keep every dot; on long bare or trousered legs the knees would buckle."""
     frames = []
     for name, y, v, ms in (('들숨', 0, 0, hold), ('내려앉기', down, down, move), ('날숨', down, 0, hold), ('올라오기', 0, -down, move)):
         frames.append({'name': name, 'ms': ms, 'pose': {'pelvis': [0, y], 'foot_l': [0, 0], 'foot_r': [0, 0], 'drag': {'skirt': [0, -v], 'hair': [0, -v], 'wing': [0, -2 * v]}, 'weapon': [0, -y]},      # a cane keeps its tip on the floor
                        'tilt': [0, 0], 'floor': ['l', 'r']})
+        if chest:
+            p = frames[-1]['pose']
+            p.update({'pelvis': [0, 0], 'chest': [0, y], 'hand_l': [0, y], 'hand_r': [0, y]})
     near = 'l' if sole(body, 'l') >= sole(body, 'r') else 'r'
     return {'name': 'idle', 'title': '대기', 'body': body.name, 'loop': True, 'speed': 0, 'order': 'rl' if near == 'l' else 'lr', 'frames': frames}
 

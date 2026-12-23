@@ -71,6 +71,13 @@ def compare(body, figure, path, unit=6):
     return {'body_covered': round(len(both) / len(own), 3), 'figure_on_body': round(len(both) / len(fig), 3)}
 
 
+def eye(body):
+    """Where the big drawings look: all of a tall body with room for a hat, the same view as ever for a small one."""
+    ys, xs = [y for _, y in body.dots], [x for x, _ in body.dots]
+    top, end = min(ys), max(ys)
+    return {'x': 57, 'y': 90, 'height': 118} if top >= 45 and end <= 149 else {'x': round((min(xs) + max(xs)) / 2), 'y': round((top - 16 + end + 6) / 2), 'height': max(118, end - top + 30)}
+
+
 def crop(pic, pad=2):
     xs, ys = [x for x, _ in pic], [y for _, y in pic]
     x0, y0 = min(xs) - pad, min(ys) - pad
@@ -92,6 +99,7 @@ def check(dresser, worn, parts):
     return {'dots': len(pic), 'width_of_body': round((max(xs) - min(xs) + 1) / (max(bx) - min(bx) + 1), 2),
             'stray_dots': sum(p not in skin and dresser.lone(pic, p) for p in pic), 'colors': len(set(pic.values())),
             'own_dots': {r: f'{seen[r]}/{n[r]}' for r in ('head', 'hand_l', 'hand_r')},
+            'outside_body': dresser.outside(pic),
             'part_share': {k: round(v / area, 2) for k, v in sorted(parts.items(), key=lambda q: -q[1])}}
 
 
@@ -100,7 +108,7 @@ def _uri(path, kind='image/png'):
         return f'data:{kind};base64,' + base64.b64encode(f.read()).decode()
 
 
-def page(costume, model, figure, looks, files, lang, path):
+def page(costume, model, figure, looks, files, lang, path, eye):
     T, esc = WORDS[lang], html.escape
     names = {k: (v[0] if isinstance(v, list) else v) for k, v in (costume.get('parts') or {}).items()}
     three = scene.find_three()
@@ -110,7 +118,7 @@ def page(costume, model, figure, looks, files, lang, path):
     imports = {'three': 'data:text/javascript;base64,' + base64.b64encode(main.encode()).decode(), 'three/core': js(os.path.join(three, 'three.core.js')), 'costume': js(model)}
     imports.update({'dot3d/' + n: js(os.path.join(SKILL, 'three', n + '.js')) for n in ('rig', 'kit', 'look', 'doll', 'stage')})
     views = [[T['views']['game'], 0, 0]] + [[T['views'][k], t, TILT] for k, t in VIEWS.items()]
-    data = {'spec': figure, 'looks': looks, 'ground': '#ece9f2', 'parts': [[k, n] for k, n in names.items()], 'views': {'x': 57, 'y': 90, 'height': 118, 'list': views}}
+    data = {'spec': figure, 'looks': looks, 'ground': '#ece9f2', 'parts': [[k, n] for k, n in names.items()], 'views': {**eye, 'list': views}}
     img = lambda f, alt, extra='': f'<img src="{_uri(f)}" alt="{esc(alt)}"{extra}>'
     with open(os.path.join(SKILL, 'three', 'viewer.js'), encoding='utf-8') as f:
         viewer = f.read()

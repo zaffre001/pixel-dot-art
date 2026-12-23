@@ -41,6 +41,7 @@ Each rule has one core sentence and DO / DON'T. Measurements, sources and limits
 | A long wind-up (300 ms), a short strike (60 ms), then one more hold at full stretch (120 ms) | Give every frame of an attack the same time |
 | Only a walk has the same time in every frame | Stretch one frame of a walk. The ground stutters |
 | Write a pose that comes back with the same `pose`. It is drawn once | Add drawings in between to make it smooth |
+| In an idle on long trousered legs, move only the chest (`anim.py new idle --set chest=true`) | Lower the hips by a dot. The knees bend by about five and the legs seem to give way |
 | In an idle, move one dot every 100 ms, or hold two poses and pass quickly between them | Move the body of an idle by several dots at once |
 
 ## 3. Split what to keep from what to draw anew
@@ -153,7 +154,7 @@ A knee that goes forward pushes the hem on its side. The engine does this.
 | DO | DON'T |
 |---|---|
 | Attach bows, buttons and brooches with `whole: true` | Bend them with the cloth. They become a different stain in every frame |
-| Move the ornaments that were made larger for the dots (`model.en.md`, section 3) | Swing many ornaments smaller than three dots |
+| Move the ornaments that were made larger for the dots (`model.en.md`, section 4) | Swing many ornaments smaller than three dots |
 
 ![Four frames of a bow that bends with the cloth and changes shape, and four of a bow that moves as one piece and keeps it](motion/bow.png)
 
@@ -215,6 +216,7 @@ Write into `hand_l` or `hand_r` only what `shL` or `shR` moved, and an arm that 
 | `elbow_l`, `elbow_r`, `knee_l`, `knee_r` | dots that push the side to which the elbow or the knee bends. Write them only when it bends the wrong way |
 | `drag` | dots that the hem, the ends of the hair and the tips of wings stay behind |
 | `weapon` | dots to move the end of the thing in the hand |
+| `chest` | moves only the chest; hips and legs stay. Write the same value into `hand_l` and `hand_r` |
 | `lean`, `twist` | degrees to lean and twist the body. The cloth is drawn anew. A wide step needs `twist`; an idle does not |
 | `look` | degrees to turn the head, + away from the viewer. Hat and hair turn, and the face changes to the nearest drawing |
 | `order` | the leg drawn first. `rl` puts the right leg behind |

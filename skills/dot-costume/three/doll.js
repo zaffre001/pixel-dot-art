@@ -6,14 +6,18 @@ const faceR = y => Math.sqrt(Math.max(0, 1 - (y / (y > 0 ? 7.6 : 7.9)) ** 2)), j
 const onFace = (x, y, out = 0) => { const k = faceR(y) * jaw(y), s = Math.max(-0.97, Math.min(0.97, x / (6.1 * k))); return V(x * (1 + out * 0.1), y, Math.sqrt(1 - s * s) * 6.3 * k + 0.9 * smooth(0, -7, y) + out); };
 export const LEG = [[0, 4.4], [0.3, 3.8], [0.5, 2.9], [0.7, 2.7], [1, 1.8]], ARM = [[0, 2.5], [0.4, 2.2], [0.6, 2], [1, 1.6]];
 export const SOLE = 0.9;                    // height of the sole over the floor
+// how thick the body itself is: girth(rig, 'armL')(t) is the radius at t (0 shoulder or hip, 0.5 elbow or knee, 1 wrist or ankle).
+// Snug clothes are cut from it: limb(points, t => girth(rig, 'armL')(t) + 0.8)
+export const girth = (rig, name) => { const keys = rig.spec.build?.[name] || (name.startsWith('arm') ? ARM : LEG); return t => keyed(keys, t)[0]; };
+export const sizeOf = (rig, part) => { const k = rig.spec.build?.[part] ?? 1; return Array.isArray(k) ? k : [k, k, k]; };      // head, hand, foot: 1 is the mannequin's
 
 // a foot (or a shoe `g` dots thicker; closed: its tips are round) on the standing leg; rig.feet[s].go takes it to the pose
 export function foot(rig, s, g = 0, closed = false) {
-  const { at: a, dir: d } = rig.feet[s], side = V(d.z, 0, -d.x), keys = [[0, 0.2, 1.6], [0.07, 2, 4], [0.32, 2.4, 5.4], [0.58, 2.8, 3.6], [0.82, 2.9, 2.6], [0.95, 2, 1.9], [1, 0.3, 0.8]];
+  const { at: a, dir: d } = rig.feet[s], side = V(d.z, 0, -d.x), z = sizeOf(rig, 'foot')[0], keys = [[0, 0.2, 1.6], [0.07, 2, 4], [0.32, 2.4, 5.4], [0.58, 2.8, 3.6], [0.82, 2.9, 2.6], [0.95, 2, 1.9], [1, 0.3, 0.8]];
   return surface((u, v) => {
-    const [w, h] = keyed(keys, v), t = u * PI * 2, y = Math.sin(t), c = V(a.x, SOLE, a.z).addScaledVector(d, lerp(-3 - g, 8 + g, v));
+    const [w, h] = keyed(keys, v), t = u * PI * 2, y = Math.sin(t), c = V(a.x, SOLE, a.z).addScaledVector(d, lerp(-3 * z - g, 8 * z + g, v));
     const q = closed ? Math.sqrt(Math.max(0, 1 - Math.max(1 - v / 0.06, (v - 0.94) / 0.06, 0) ** 2)) : 1;
-    return c.addScaledVector(side, Math.cos(t) * (w + g) * q).add(V(0, 0.5 + (y > 0 ? y * (h + g) * q : y * 0.5), 0));
+    return c.addScaledVector(side, Math.cos(t) * (w * z + g) * q).add(V(0, 0.5 + (y > 0 ? y * (h * z + g) * q : y * 0.5), 0));
   }, 22, 24, true);
 }
 
@@ -24,20 +28,20 @@ export function doll(rig) {
   mesh('torso', rig.ride('torso', shell(rows).piece(rows[0][0], rows[rows.length - 1][0], { nu: 40 })), 'torso');
   for (const s of 'LR') {
     const o = s.toLowerCase();
-    mesh('leg_' + o, limb([J['hi' + s], J['kn' + s], J['an' + s]], t => keyed(LEG, t)[0], { capStart: true, nu: 20, front: rig.front['leg' + s] }), 'leg_' + o);
-    mesh('arm_' + o, limb([J['sh' + s], J['el' + s], J['wr' + s]], t => keyed(ARM, t)[0], { capStart: true, nu: 16, front: rig.front['arm' + s] }), 'arm_' + o);
+    mesh('leg_' + o, limb([J['hi' + s], J['kn' + s], J['an' + s]], girth(rig, 'leg' + s), { capStart: true, nu: 20, front: rig.front['leg' + s] }), 'leg_' + o);
+    mesh('arm_' + o, limb([J['sh' + s], J['el' + s], J['wr' + s]], girth(rig, 'arm' + s), { capStart: true, nu: 16, front: rig.front['arm' + s] }), 'arm_' + o);
     mesh('foot_' + o, rig.feet[s].go(foot(rig, s)), 'foot_' + o);
-    const w = J['wr' + s], h = J['ha' + s], d = h.clone().sub(w).normalize(), id = newId(), hand = (geo, p, dir) => put(mesh('hand_' + o, geo, 'skin', { id }), p, dir);
+    const w = J['wr' + s], h = J['ha' + s], d = h.clone().sub(w).normalize(), id = newId(), z = sizeOf(rig, 'hand')[0], hand = (geo, p, dir) => { if (z !== 1) geo.scale(z, z, z); return put(mesh('hand_' + o, geo, 'skin', { id }), p, dir); };
     hand(new THREE.SphereGeometry(2.2, 14, 10), near(w, h, 0.45), d).scale.set(0.8, 1.15, 0.95);
     const f = V(0, 0, 1).addScaledVector(d, -d.z).normalize(), r = f.clone().cross(d), fist = (rig.spec.fist || 'L').includes(s);
     for (let i = 0; i < 4; i++) {           // a small fist or a lightly open hand
-      if (fist) hand(new THREE.CapsuleGeometry(0.62, 1.7, 3, 8), near(w, h, 0.32 + i * 0.17).addScaledVector(f, 1.7).addScaledVector(r, 0.3), r);
-      else hand(new THREE.CapsuleGeometry(0.62, 2.4, 3, 8), near(w, h, 0.95).addScaledVector(f, (i - 1.5) * 1.05), d.clone().addScaledVector(f, (i - 1.5) * 0.12));
+      if (fist) hand(new THREE.CapsuleGeometry(0.62, 1.7, 3, 8), near(w, h, 0.32 + i * 0.17).addScaledVector(f, 1.7 * z).addScaledVector(r, 0.3 * z), r);
+      else hand(new THREE.CapsuleGeometry(0.62, 2.4, 3, 8), near(w, h, 0.95).addScaledVector(f, (i - 1.5) * 1.05 * z), d.clone().addScaledVector(f, (i - 1.5) * 0.12));
     }
-    if (!fist) hand(new THREE.CapsuleGeometry(0.66, 1.8, 3, 8), near(w, h, 0.55).addScaledVector(f, 2.3), d.clone().addScaledVector(f, 0.7));
+    if (!fist) hand(new THREE.CapsuleGeometry(0.66, 1.8, 3, 8), near(w, h, 0.55).addScaledVector(f, 2.3 * z), d.clone().addScaledVector(f, 0.7));
   }
-  mesh('head', limb([J.neck.clone().add(V(0, -2, 0)), J.neck.clone().add(V(0, 5, 0))], () => 2, { nu: 16 }), 'skin');
-  const h = new THREE.Group(), id = newId(); h.position.copy(rig.head.at); h.rotation.y = rig.head.turn; g.head.add(h);
+  mesh('head', limb([J.neck.clone().add(V(0, -2, 0)), J.neck.clone().add(V(0, 5, 0))], () => rig.spec.build?.neck ?? 2, { nu: 16 }), 'skin');
+  const h = new THREE.Group(), id = newId(); h.position.copy(rig.head.at); h.rotation.y = rig.head.turn; h.scale.set(...sizeOf(rig, 'head')); g.head.add(h);
   const add = (geo, mat, o = {}) => { const m = cloth(geo, mat, { id, ...o }); h.add(m); return m; };
   add(surface((u, v) => { const a = u * PI * 2, y = lerp(-7.8, 7.5, v), k = faceR(y) * jaw(y), c = Math.cos(a); return V(Math.sin(a) * 6.1 * k, y, c * (c > 0 ? 6.3 : 6.6) * k + 0.9 * smooth(0, -7, y)); }, 40, 30, true), 'skin', { light: 0.16, shade: false });
   const flat = (pts, mat, tone, out) => { add(decal(pts, (x, y) => onFace(x, y, out)), mat, { tone, shadow: false }).userData.face = true; };

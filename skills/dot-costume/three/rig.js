@@ -4,7 +4,7 @@
 // counts dots towards the viewer from the upright axis of the body. A pose is written the same way, as whole
 // dots away from the drawing the game gives:
 //   { pelvis: [dx, dy], head: [dx, dy], hand_l: [dx, dy, near], foot_r: [dx, dy, near], toe_l: 20, twist: 6, lean: 4,
-//     drag: { skirt: [dx, dy], hair: [dx, dy], wing: [dx, dy] }, weapon: [dx, dy, near] }
+//     chest: [dx, dy], drag: { skirt: [dx, dy], hair: [dx, dy], wing: [dx, dy] }, weapon: [dx, dy, near] }
 // Whole dots matter: a part that only moves keeps every dot it had, so nothing shimmers between two frames.
 import * as THREE from 'three';
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -32,7 +32,9 @@ export function makeRig(spec, pose = {}) {
   const yp = rest.pelvis.y, yn = rest.neck.y;
   const turn = y => { const g = smooth(yp, yp + (yn - yp) * 0.8, y); return new THREE.Quaternion().setFromAxisAngle(side, lean * g).multiply(new THREE.Quaternion().setFromAxisAngle(UP, twist * g)); };
   const axis = y => rest.pelvis.clone().lerp(rest.neck, (y - yp) / (yn - yp));
-  const bend = p => (lean || twist) ? p.clone().sub(axis(p.y)).applyQuaternion(turn(p.y)).add(rest.pelvis.clone().add(axis(p.y).sub(rest.pelvis).applyQuaternion(turn(p.y)))).add(hips) : p.clone().add(hips);
+  const chest = move(pose.chest), breath = y => chest.clone().multiplyScalar(smooth(yp, yp + (yn - yp) * 0.8, y));      // the chest rises, hips and legs stay
+  const bent = p => (lean || twist) ? p.clone().sub(axis(p.y)).applyQuaternion(turn(p.y)).add(rest.pelvis.clone().add(axis(p.y).sub(rest.pelvis).applyQuaternion(turn(p.y)))).add(hips) : p.clone().add(hips);
+  const bend = p => pose.chest ? bent(p).add(breath(p.y)) : bent(p);
 
   // ---- limbs: two bones each; the hand and the foot keep their own angle and always land where the pose says.
   // A limb that is too short for that is stretched, and `notes` tells by how much.

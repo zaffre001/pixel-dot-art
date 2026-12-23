@@ -15,6 +15,12 @@ That is `figure` in `bodies/name.json`. `mage_f` and `mannequin` already have on
 
 > **Core: read the place on the picture, and decide only the depth.**
 
+```bash
+python3 SKILL_DIR/scripts/costume.py fit fighter_f --yaw 28 --out fig.json
+```
+
+`fit` measures places and thickness on the picture of the body and makes a first `figure`. `--yaw` is how far the body is turned. The depths are a guess, so correct them.
+
 ```json
 "figure": {
   "yaw": 45, "pitch": 18, "origin": [57, 140], "ground": 5.3,
@@ -29,6 +35,7 @@ That is `figure` in `bodies/name.json`. `mage_f` and `mannequin` already have on
 | `yaw`, `pitch` | how far the body is turned to the right of the picture, how far the camera looks down |
 | `origin`, `ground` | the place on the picture that is the floor between the feet, a correction for the height of the floor |
 | `joints` | `[x, y, near]` for each joint. x and y are dots read from `costume.py grid`; near counts dots towards the viewer from the axis of the body |
+| `build` | how thick the body is: for each limb a list of `[place 0-1, radius]`; `head`, `hand` and `foot` against the mannequin's size; `neck` a radius. Left out, it is as thick as the mannequin |
 | `trunk` | cross sections of the trunk: `[height, side, front, back, 0, center x, center z]` |
 | `head.turn`, `toe`, `fist` | extra turn of the head, direction of the toes, hands that make a fist |
 | `skirt` | the height where a skirt starts to swing and the height of its hem |
@@ -38,6 +45,7 @@ Names of the joints: `head neck shL elL wrL haL hiL knL anL`, and `R` for the ot
 | DO | DON'T |
 |---|---|
 | Write + for the shoulder and hip near the camera, − for the far ones | Leave every depth at 0. Sleeves and skirts come out flat |
+| Measure the thickness on the picture with `fit` | Fit the body to the thickness of the figure |
 | When a forearm looks short it points forward or back: use the depth to give it its length | Take the length you see as the length of the bone |
 | Lay the two over each other with `costume.py match name` and shrink the red and the blue | Trust the numbers and start on the clothes |
 
