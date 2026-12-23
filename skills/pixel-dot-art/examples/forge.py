@@ -40,7 +40,7 @@ def light(hour, way):
     """in the simple way the light stands in front of the smith, and by day the colours follow the red curve and things.CEL"""
     if way != 'cel':
         return DAYS[hour]
-    return things.simple(DAYS[hour], 1, {**M, **air(hour), 'LAMP': air(hour)['GLASS']}) if hour == 'day' else DAYS[hour].front(1)
+    return things.simple(DAYS[hour], 1, {**air(hour), **M, 'LAMP': air(hour)['GLASS']}) if hour == 'day' else DAYS[hour].front(1)
 
 
 def draw(hour='day', what='lift', way=''):

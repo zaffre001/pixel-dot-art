@@ -103,7 +103,7 @@ def apply(text):
     for path, start, line in ((os.path.join(SKILL, 'scripts', 'dotlib', 'ramps.py'), 'RED = ', f"RED = Curve({', '.join(bits)})"),
                               (os.path.join(SKILL, 'examples', 'things.py'), 'CEL = ', f'CEL = {{{cel}}}')):
         old = open(path, encoding='utf-8').read()
-        new, found = re.subn(rf'(?m)^{start}[^#\n]*?(?=\s*(#.*)?$)', lambda _: line, old)
+        new, found = re.subn(f'(?m)^{start}.*$', lambda _: line, old)
         if found != 1:
             raise SystemExit(f'{path}: {found} lines begin with {start!r}')
         with open(path, 'w', encoding='utf-8') as fh:

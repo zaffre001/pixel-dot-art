@@ -117,5 +117,5 @@ DUSK = ((.20, 320, .06), (.27, 350, .09), (.36, 354, .105), (.46, 16, .13), (.60
 MOON = ((.20, 297, .06), (.27, 296, .086), (.36, 287, .10), (.46, 277, .11), (.52, 269, .13), (.60, 258, .12), (.66, 250, .13), (.80, 232, .11), (.95, 212, .05))
 
 
-# light tones keep nearly their own hue, dark ones go to red, whites are white
-RED = Curve(345, (.488, .39, .273, .052, .026), dim=(-.23, 1.35), sat=.73, reds=.46, cool=.011, green=-.015, white=.68, top=.86)
+# the simple way by day (dotlib/cel.py); tools/color_editor.py writes this line. With no pull and dim=(0, 1) every tone is that of the guide
+RED = Curve(18, (0, 0, 0, 0, 0), dim=(0, 1))

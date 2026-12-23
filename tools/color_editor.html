@@ -165,7 +165,8 @@ const SLIDERS = [
   ['흰색과 색온도', '회벽, 셔츠, 돌처럼 옅은 재질의 밝은 면에 듣습니다. 색온도는 전체에 듣습니다.', [
     ['white', '흰색을 희게', 0, 100, 1, '%', 'linear-gradient(90deg,#ecd9ae,#f4f4f2)'], ['top', '흰색의 밝기', 80, 100, 1, '%', 'linear-gradient(90deg,#bdbdbb,#fff)'], ['cool', '노란 기 ↔ 푸른 기', -4, 4, .1, '', 'linear-gradient(90deg,#d9bd7c,#b5b5b2,#8ea6cf)']]],
   ['채도', '', [['sat', '전체 채도', 0, 150, 1, '%', 'linear-gradient(90deg,#8d8d8b,#c2703a)']]]];
-const PRESETS = [['지금 시작값', {}], ['붉은 기 거의 없이', {red: 12, reds: 80}], ['붉은 기 진하게', {red: 100, reds: 100}], ['밝고 화사하게', {light: 1, contrast: 98, red: 55, reds: 95}], ['초록 기 더하기', {green: 2}], ['색온도 따뜻하게', {cool: -1.2, white: 45}]];
+const PRESETS = [['색칠 규칙대로', {}], ['12월 23일에 직접 맞춘 색', {red: 65, reds: 46, hue: -15, green: -1.5, light: -5.5, contrast: 135, white: 68, top: 86, cool: 1.1, sat: 73, mats: {RED: '#93132c', BRICK: '#9a402e', STONE: '#6d6b6e', WOOD: '#843300', SKIN: '#ff815d', PLASTER: '#a8a8a8', INK: '#5e5769'}}],
+  ['그늘을 조금 붉게', {red: 25}], ['더 선명하게', {sat: 125}], ['더 차분하게', {sat: 80}], ['색온도 따뜻하게', {cool: -1.2}]];
 let S = {...START, mats: {...START.mats}}, past = [], next = [], view = 'forge', mat = 'RED', old = false;
 const copyOf = s => ({...s, mats: {...s.mats}}), hexOf = (n, s = S) => s.mats[n] || D.mats[n].hex;
 
@@ -248,7 +249,7 @@ $('pick').onchange = () => holding = null;
 $('hex').oninput = e => { const v = e.target.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) setMat(v); };
 $('hex').onblur = draw;
 for (const n in D.mats) $('m-' + n).onclick = () => show(n);
-PRESETS.forEach(([, p], i) => $('p' + i).onclick = () => change(s => Object.assign(s, START, p, {mats: s.mats})));
+PRESETS.forEach(([, p], i) => $('p' + i).onclick = () => change(s => Object.assign(s, copyOf(START), copyOf({mats: START.mats, ...p}))));
 for (const p of D.pics) $('t-' + p.id).onclick = () => { view = p.id; draw(); };
 $('before').onclick = () => { old = !old; draw(); };
 const step = (from, to) => { if (!from.length) return; to.push(copyOf(S)); S = from.pop(); holding = null; draw(); };
