@@ -5,6 +5,14 @@
 The clothes are worn by a 3D figure and the picture is laid on the original body. For the two to meet, the pose of the body has to be written as 3D numbers.
 That is `figure` in `bodies/name.json`. `mage_f` and `mannequin` already have one.
 
+## The 3 core sentences
+
+1. [Read the place on the picture, and decide only the depth.](#1-read-the-place-decide-the-depth)
+2. [Where the drawing is smaller than the figure there is a hole. Fill it with the original dots first.](#2-fill-gaps-with-the-original-dots)
+3. [Keep a turned face as a drawing of its own, a few dots away from the standing one.](#3-keep-turned-faces-as-drawings)
+
+## 1. Read the place, decide the depth
+
 > **Core: read the place on the picture, and decide only the depth.**
 
 ```json
@@ -35,7 +43,33 @@ Names of the joints: `head neck shL elL wrL haL hiL knL anL`, and `R` for the ot
 
 In the `match` picture grey is where both are, red is body only, blue is figure only. For `mage_f` 94 % of the body is covered.
 
-Where only the figure is and no dot is drawn, a place shut in by clothes would let the background through. `draw` fills it: under the chin and at the wrists with the body's own dots, elsewhere with the darkest cloth beside it. Check the finished picture on a strong ground color.
+## 2. Fill gaps with the original dots
+
+> **Core: where the drawing is smaller than the figure there is a hole. Fill it with the original dots first.**
+
+| DO | DON'T |
+|---|---|
+| Fill under the chin and at the wrists with the body's own dots | Cover neck and wrists with the color of the clothes beside them |
+| Where the body has no dot, use the darkest cloth beside the gap | Make a new color for it |
+| Check the finished picture on a strong ground color | Look on a light ground only |
+
+![A picture with the ground shining through the neck, and one filled with the original dots](figure/gap.png)
+
+`draw` fills gaps shut in by clothes in this order. A gap that reaches the outside is the outline and stays.
+
+## 3. Keep turned faces as drawings
+
+> **Core: keep a turned face as a drawing of its own, a few dots away from the standing one.**
+
+`name_look17.png` holds nothing but the head turned by 17 degrees. Put it beside the picture of the body, and the one nearest to `look` is used.
+What to change and when to turn is in section 5 of `references/motion.en.md` in the `dot-animation` skill.
+
+| DO | DON'T |
+|---|---|
+| Draw on a canvas of the body's size, in its place and in its colors | Use a color that the body does not have. It stops with an error |
+| For a body of your own, write the dots of the face for each angle under `turns` of the JSON: `"turns": {"14": [...], "17": [...]}` | Change only the picture. Making the body again wipes it out |
+| Make the faces of a game's body by moving dots of its standing face. Where you have the character walking, read the face dots you can see | Draw the face from nothing |
+| Keep the faces of a game's body in `~/.dot-costume/bodies` only | Put them into the repository |
 
 ## A body of your own
 
@@ -45,10 +79,3 @@ python3 SKILL_DIR/scripts/costume.py body my_hero --figure my_hero.json
 
 This draws a body picture from a JSON file with a `figure` and a `face` (the dots of the face). `bodies/mannequin.json` is the model. A body made this way can be published.
 The script fills in `also`: dots that are easily taken for another part, such as a thigh beside the hand.
-
-## Turned faces
-
-`name_look17.png` holds nothing but the head turned by 17 degrees, on a canvas of the body's size, in its place and in its colors. A color that the body does not have is an error.
-
-- A body of your own: write the dots of the face for each angle under `turns` of the JSON, `"turns": {"14": [...], "17": [...]}`. They are drawn together with the body.
-- A game's body: make it from the standing face, with the eye moved by a dot and the far eye erased. Where you have the character walking, read the face dots you can see. Like the body's picture it stays in `~/.dot-costume/bodies`.

@@ -114,7 +114,7 @@ Scene JSON example (`examples/slime.json`):
 ```
 
 The full format is in [`references/scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md),
-the colouring know-how (core sentences and DO / DON'T) in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md),
+how to colour is in the [know-how](#know-how) below,
 and the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md).
 
 ### Colour variants
@@ -141,11 +141,23 @@ A garment is a solid around the body, so its perspective is right from every sid
 ![The mannequin walking in the dress](skills/dot-animation/examples/walk.gif)
 
 In motion, cloth and hair are drawn anew in 3D while the dots of the body move by whole dots. Every run checks that a foot on the floor moves with the ground.
-The know-how is in [`references/model.en.md`](skills/dot-costume/references/model.en.md) and [`references/motion.en.md`](skills/dot-animation/references/motion.en.md), as core sentences with DO / DON'T.
 
 These two skills also need Node.js 18+, Chrome and Playwright. If three.js is missing, it is installed once into `~/.dot-costume/node`.
 
 Pictures of a game's bodies belong to the game company and are not in this repository. The examples use a mannequin made for it.
+
+## Know-how
+
+Every rule has one core sentence and DO / DON'T. They were measured while copying the art of the game and corrected while building the skills.
+
+| When | Guide | Core sentences | Measurements and sources |
+|---|---|---|---|
+| Choosing colors and placing tones | [Colouring](skills/pixel-dot-art/references/coloring.en.md) | 11 | [`coloring-data.en.md`](skills/pixel-dot-art/references/coloring-data.en.md) |
+| Building a costume in 3D | [Costume model](skills/dot-costume/references/model.en.md) | 6 | |
+| Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 3 | |
+| Making a walk, an idle or an attack | [Motion](skills/dot-animation/references/motion.en.md) | 11 | [`motion-data.en.md`](skills/dot-animation/references/motion-data.en.md) |
+
+For color, the colouring guide comes first in every kind of work. The originals are copyrighted and not included; every picture in the guides is an example made for them.
 
 ## Repository layout
 

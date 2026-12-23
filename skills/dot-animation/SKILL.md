@@ -31,9 +31,10 @@ python3 SKILL_DIR/scripts/anim.py new walk --costume my_costume/ --out walk.json
 | `gap` | 6 | 두 발바닥의 높이 차이 |
 | `held` | [0, 0] | 손에 든 물건의 끝을 옮길 도트. 발을 가리면 뒤로 눕힌다 |
 
-기본 걷기는 긴 치마에 맞춘 작은 걸음이다. 실제 게임 걷기는 보폭이 두 배쯤 넓고 가슴이 돌며 팔을 크게 젓는다. 다리가 보이는 옷이면 `motion.md` 4장의 값을 쓴다.
+기본 걷기는 긴 치마에 맞춘 작은 걸음이다. 실제 게임 걷기는 보폭이 두 배쯤 넓고 가슴이 돌며 팔을 크게 젓는다. 다리가 보이는 옷이면 `motion.md`의 "걷기에 쓰는 숫자"로 큰 걸음을 만든다.
+마법사(여) 바디라면 고개까지 돌리는 큰 걸음이 `examples/mage_walk.json`에 있다.
 
-다른 동작은 나온 JSON을 고쳐서 만든다. 적는 법과 요령은 [`references/motion.md`](references/motion.md)에 있다.
+다른 동작은 나온 JSON을 고쳐서 만든다. **고치기 전에 [`references/motion.md`](references/motion.md)의 핵심 문장 11개와 DO / DON'T를 읽는다.** 적는 법도 같은 문서의 "동작 파일"에 있다.
 
 ### 2. 러프 먼저
 
@@ -67,6 +68,7 @@ python3 SKILL_DIR/scripts/anim.py draw walk.json --costume my_costume/ --out out
 - `stray_dots`가 모두 0이어야 한다.
 - `out_of_reach`는 다리가 뼈 길이보다 멀리 뻗은 프레임이다. 치마 속이면 괜찮고, 드러난 다리면 `speed`를 줄인다.
 - 두 다리가 겹치는 프레임에서 앞뒤가 구분되는가? 손에 든 물건이 발을 가리지 않는가?
+- 얼굴 옆, 턱 밑, 손목을 진한 배경에 놓았을 때 배경이 비치지 않는가?
 
 ## 한계
 

@@ -87,9 +87,8 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 **반드시 `references/scene-format.md`를 읽고** 작성한다 (도형 종류, form, 좌표 규칙, 레시피 포함).
 같은 내용의 영어판 `references/scene-format.en.md`가 있다 — 둘 중 편한 하나만 읽는다.
 재질마다 자기 색을 쓰거나 같은 그림의 색 변형을 여러 벌 뽑을 때는 장면에 `materials`와 `colorings`를 적는다 (같은 문서의 "재질 색과 색 변형", 견본 `examples/traveler.json`).
-금속은 `"surface": "metal"`, 깃털·비늘처럼 겹친 조각은 `"piece": true`, 몸 뒤쪽 부위는 `"far": true`를 도형에 적는다 (같은 문서의 "금속, 겹친 조각, 먼 부위", 견본 `examples/eagle.json`).
-면을 톤으로 나누는 규칙은 `references/coloring.md`에 핵심 문장과 DO / DON'T로 정리돼 있다. 캐릭터 의상을 칠할 때 먼저 읽는다.
-**색을 정하고 톤을 놓을 때는 `references/coloring.md`**(영어판 `coloring.en.md`)의 핵심 문장과 DO / DON'T를 따른다.
+금속은 `"surface": "metal"`, 깃털·비늘처럼 겹친 조각은 `"piece": true`, 몸 뒤쪽 부위는 `"far": true`를 도형에 적는다 (같은 문서의 "주름, 금속, 겹친 조각, 먼 부위", 견본 `examples/eagle.json`).
+**색을 정하고 톤을 놓을 때는 `references/coloring.md`**(영어판 `coloring.en.md`)의 핵심 문장 11개와 DO / DON'T를 따른다. 다른 색 규칙보다 이 문서가 먼저다.
 
 견본(`examples/`): slime, potion, mushroom, chest, hills, apple(32도트 아이콘), knight(64도트 캐릭터, 주름과 금속),
 traveler(주름과 색 변형 네 벌), eagle(깃털과 먼 날개).

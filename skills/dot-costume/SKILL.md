@@ -41,7 +41,7 @@ python3 SKILL_DIR/scripts/costume.py grid mage_f --out grid.png
 ### 3. 모델
 
 폴더 하나에 `costume.json`(재질, 색 변형, 부위 설명)과 `costume.js`(3D 옷)를 만든다.
-[`references/model.md`](references/model.md)를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
+[`references/model.md`](references/model.md)의 핵심 문장 6개와 DO / DON'T를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
 `examples/midnight_tea_party/`(드레스. 겹치마, 레이스, 날개, 손에 든 양산).
 
 ### 4. 입히기
@@ -60,6 +60,7 @@ python3 SKILL_DIR/scripts/costume.py draw my_costume/ --out out/
 - 얼굴이 보이는가? 앞머리와 옆머리가 눈을 가리지 않는가?
 - 원본 바디와 나란히 놓았을 때 머리, 턱, 허리, 무릎, 발의 높이가 같은가?
 - 1배 크기에서 이끄는 부위가 한눈에 읽히는가?
+- 진한 배경에 놓았을 때 목, 얼굴 옆, 손목에 배경이 비치지 않는가?
 - `own_dots`의 손이 전부 원본인가? `stray_dots`가 0인가?
 
 작은 무늬가 뭉개지면 3D에서 키우거나 `at: 'dot'`으로 1도트용 모양을 따로 만든다. 그래도 남는 곳은 손으로 찍어야 한다고 알린다.

@@ -182,10 +182,3 @@ For folds I drew a new cape about as large as the original one (112 dots wide); 
 ## Not in the renderer yet
 
 - An allowance for isolated dots per material, seams on metal, and the bands of hair and rock. For now, place these yourself with shapes that have a `tone`, and with `line`.
-
-## Extra: what the animation taught
-
-- In a rough, tones are not light. They mark parts and near/far. Three skin tones are enough.
-- Impact comes from the difference in timing. The thrust had 380 ms of wind-up, 60 ms of release and a 120 ms hold at full reach.
-- The trail is a one-dot line along the weapon's path. No blur and no transparency.
-- You can reuse body drawings, but draw the in-between pose at the moment of release separately.

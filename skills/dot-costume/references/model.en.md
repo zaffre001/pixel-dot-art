@@ -2,16 +2,16 @@
 
 [한국어](model.md) | **English** — same content. Read only one of the two.
 
-What went wrong while making a dress and an outfit for a walk, and what fixed it. The code is in `examples/midnight_tea_party/costume.js` and `examples/spring_walk/costume.js`.
+What went wrong while making a dress and an outfit for a walk, and what fixed it. Each rule has one core sentence and DO / DON'T. ○ in a picture is DO, × is DON'T. The code is in `examples/midnight_tea_party/costume.js` and `examples/spring_walk/costume.js`.
 
 ## Six core sentences
 
-1. A garment is not a picture; it is a solid around the body.
-2. Leave room where the original has to show.
-3. Make ornaments twice: for the big drawing and for one dot.
-4. Write colors only as names of materials.
-5. Cut on the standing body and leave movement to the engine.
-6. Put it beside the original and measure the heights.
+1. [A garment is not a picture; it is a solid around the body.](#1-build-solids)
+2. [Leave room where the original has to show.](#2-leave-room-for-the-original)
+3. [Make ornaments twice: for the big drawing and for one dot.](#3-ornaments-come-in-two-sets)
+4. [Write colors only as names of materials.](#4-colors-by-material-name)
+5. [Cut on the standing body and leave movement to the engine.](#5-cut-on-the-standing-body)
+6. [Put it beside the original and measure the heights.](#6-put-it-beside-the-original-and-measure)
 
 ## 1. Build solids
 
@@ -30,7 +30,7 @@ What went wrong while making a dress and an outfit for a walk, and what fixed it
 | DO | DON'T |
 |---|---|
 | End sleeves above the wrist | Cover the hand with lace |
-| Keep side locks outside the eyes | Redraw the face with hair |
+| Keep side locks outside the eyes and off the ear. When the head turns, draw them back by `rig.head.look` more | Redraw the face with hair |
 | Dye tights and shoes onto the original legs with `dye` | Show 3D legs in their place. Thickness and feet come out different |
 
 Model tights and shoes too, but list them under `legs` in `costume.json`. They appear only in the structure drawings and the 3D model.
@@ -45,15 +45,30 @@ For short sleeves or none, write `"show": ["arm_l", "arm_r"]`: where no cloth co
 | `at: 'fine'` for the big drawing only, `at: 'dot'` for the dots only | Shrink six small bows as they are. They turn into stains |
 | Fewer pieces for the dots, at least three dots wide | Pack in one-dot stripes |
 
+![A skirt whose ornaments for the big drawing were just shrunk, and one whose ornaments were made again for the dots](model/dot.png)
+
+On the left the ornaments for the big drawing were just shrunk: the crescent became a yellow speck and the tiers of the underskirt disappeared. On the right the crescents were made larger and the bands of the tiers thicker.
+
 ## 4. Colors by material name
 
 > **Core: the model only says `'velvet'`; the color is chosen once, in `costume.json`.**
 
-A color look swaps only the middle colors. Shapes and tones stay. Only metal turns its bands around, with `metal: true`.
+| DO | DON'T |
+|---|---|
+| Write one middle color per material. The script makes the five tones | Write color numbers into the model. They are no names of materials, and drawing stops with an error |
+| Swap only the middle colors for a look. Shapes and tones stay | Change the shapes for each look |
+| Turn the bands of metal around with `metal: true` | Paint metal like cloth and tell it apart by a bright color only |
+
+Which colors to choose is settled first by `references/coloring.en.md` of the `pixel-dot-art` skill. Its section 11 tells how to hold the colors of an outfit together.
 
 ## 5. Cut on the standing body
 
 > **Core: made for the standing pose, the garment is taken along by `ride` when the body moves.**
+
+| DO | DON'T |
+|---|---|
+| Make clothes of the trunk once, at the standing place, and let `ride` take them along | Correct the place of the clothes for every pose |
+| Start clothes of the limbs from the joints of `rig.J` | Fix a sleeve at the standing place. The arm moves and the sleeve stays |
 
 | Garment | Use |
 |---|---|
@@ -81,7 +96,7 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 
 | Piece | Use |
 |---|---|
-| `cloth(shape, 'material', { back, id, light, at, tone, shadow, metal })` | a piece with a material on it. `back` is the lining. Where the lining shows, the leg is drawn over it; a bow or a brooch without `back` is never covered by a leg. Pieces of one `id` have no line between them |
+| `cloth(shape, 'material', { back, id, light, tone, shadow, metal })` | a piece with a material on it. The `at` of section 3 goes into `userData.at` of the piece you get back; `add` of the dress example takes it as an option and does that for you. `back` is the lining. Where the lining shows, the leg is drawn over it; a bow or a brooch without `back` is never covered by a leg. Pieces of one `id` have no line between them |
 | `shell(rows).piece(y0, y1, { out, a0, a1 })` | cloth around the body. A row is `[height, side, front, back, opening in degrees, center x, center z]`; add thickness to `rig.trunk`. `a0` and `a1` are angles from the front, in radians |
 | `shell(rows).at(angle, y, out)` | a point on that cloth, to attach a button or a string |
 | `limb([points], radius function, { t0, t1, front, capStart })` | a tube around a limb, or a lock of hair. `t` runs from 0 to 1 along it |

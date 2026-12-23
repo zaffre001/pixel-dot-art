@@ -113,7 +113,7 @@ python3 scripts/dot.py dither-demo --out dither.png                # 디더 방�
 ```
 
 형식 전체는 [`references/scene-format.md`](skills/pixel-dot-art/references/scene-format.md),
-색칠 노하우(핵심 문장과 DO / DON'T)는 [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md),
+색칠하는 법은 아래 [노하우 문서](#노하우-문서),
 디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md)에 있습니다.
 
 ### 색 변형
@@ -140,11 +140,23 @@ python3 scripts/dot.py render examples/traveler.json --out out/
 ![마네킹이 드레스를 입고 걷는 모습](skills/dot-animation/examples/walk.gif)
 
 움직일 때 천과 머리카락은 3D로 다시 그리고, 몸의 도트는 한 도트 단위로 옮깁니다. 디딘 발이 땅과 함께 움직이는지 매번 검사합니다.
-노하우는 [`references/model.md`](skills/dot-costume/references/model.md)와 [`references/motion.md`](skills/dot-animation/references/motion.md)에 핵심 문장과 DO / DON'T로 정리했습니다.
 
 두 스킬에는 Node.js 18+, Chrome, Playwright가 더 필요합니다. three.js는 없으면 처음 한 번 `~/.dot-costume/node`에 설치합니다.
 
 게임의 바디 그림은 저작권이 게임 회사에 있어 이 저장소에 없습니다. 예시는 직접 만든 마네킹 바디입니다.
+
+## 노하우 문서
+
+규칙마다 핵심 한 문장과 DO / DON'T가 있습니다. 게임 그림을 모작하며 재고, 스킬로 만들어 보며 고친 것입니다.
+
+| 언제 | 문서 | 핵심 문장 | 측정값과 출처 |
+|---|---|---|---|
+| 색을 고르고 톤을 놓을 때 | [색칠하기](skills/pixel-dot-art/references/coloring.md) | 11개 | [`coloring-data.md`](skills/pixel-dot-art/references/coloring-data.md) |
+| 의상을 3D로 만들 때 | [의상 모델](skills/dot-costume/references/model.md) | 6개 | |
+| 새 바디를 넣거나 돌린 얼굴을 만들 때 | [바디의 3D 자세](skills/dot-costume/references/figure.md) | 3개 | |
+| 걷기, 대기, 공격을 만들 때 | [움직임](skills/dot-animation/references/motion.md) | 11개 | [`motion-data.md`](skills/dot-animation/references/motion-data.md) |
+
+색은 어느 작업에서나 색칠하기 문서가 먼저입니다. 원본 그림은 저작권이 있어 싣지 않았고, 문서의 그림은 모두 새로 만든 예시입니다.
 
 ## 저장소 구조
 
