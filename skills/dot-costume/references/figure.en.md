@@ -35,6 +35,8 @@ Names of the joints: `head neck shL elL wrL haL hiL knL anL`, and `R` for the ot
 
 In the `match` picture grey is where both are, red is body only, blue is figure only. For `mage_f` 94 % of the body is covered.
 
+Where only the figure is and no dot is drawn, a place shut in by clothes would let the background through. `draw` fills it: under the chin and at the wrists with the body's own dots, elsewhere with the darkest cloth beside it. Check the finished picture on a strong ground color.
+
 ## A body of your own
 
 ```bash

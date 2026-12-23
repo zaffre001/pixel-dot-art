@@ -130,8 +130,7 @@ class Dresser:
                     continue
                 pic[p] = tuple(b.dots[x, y][:3])
                 skin.add(p)
-        if marks is not None:
-            self.fill(pic, skin, {p for p, c in cloth.items() if c == 'doll' and p not in pic})
+        self.fill(pic, skin, {p for p, c in cloth.items() if c == 'doll' and p not in pic}, self.under(marks, turn))
         # the hem shades the first two dots of leg below it
         hem = {}
         for (x, y), c in L.items():
@@ -147,9 +146,25 @@ class Dresser:
                 pic[x, y] = tuple(b.darker[face[x, y]][:3])
         return pic, skin
 
-    def fill(self, pic, skin, gaps):
-        """Dots where the modelled head shows but the drawn one is smaller. Shut in on all sides they would let the
-        background shine through, so they take the darkest cloth beside them: hair in shadow."""
+    def under(self, marks, turn):
+        """The body's own dots right under the chin and at the wrists, {place in the picture: color}: they show only in gaps."""
+        b, J, out = self.b, self.b.joints, {}
+        turned = b.face_at(turn)[0] != 0        # a turned head brings its own chin
+        for (x, y), r in b.region.items():
+            s = r[-1]
+            if r == 'torso' and J['chin'][1] * turned < y <= J['neck'][1]:
+                j = 'head'
+            elif r[:3] == 'arm' and abs(y - J['wrist_' + s][1]) <= 3:
+                j = 'ha' + s.upper()
+            else:
+                continue
+            dx, dy = (0, 0) if marks is None else _shift(marks, j)
+            out[x + dx, y + dy] = tuple(b.dots[x, y][:3])
+        return out
+
+    def fill(self, pic, skin, gaps, own):
+        """Dots where the modelled figure shows but the drawn one is smaller. Shut in on all sides they would let the
+        background shine through, so they take the body's own dot, or the darkest cloth beside them: hair in shadow."""
         beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
         open_ = [p for p in gaps if any(q not in pic and q not in gaps for q in beside(p))]
         shut = set(gaps) - set(open_)
@@ -158,6 +173,10 @@ class Dresser:
                 if q in shut:
                     shut.discard(q)
                     open_.append(q)
+        for p in shut & set(own):
+            pic[p] = own[p]
+            skin.add(p)
+        shut -= set(own)
         while shut:
             ring = {p: [pic[q] for q in beside(p) if q in pic and q not in skin] or [pic[q] for q in beside(p) if q in pic] for p in shut}
             done = {p: min(n, key=lambda c: sum(c)) for p, n in ring.items() if n}
