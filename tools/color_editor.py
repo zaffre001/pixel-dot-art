@@ -7,7 +7,7 @@
 The page holds each picture as a map of dots, each dot a material and a tone, and computes the colors itself with the same formulas as
 scripts/dotlib/ramps.py (tools/color_editor.html; keep the two alike). It gives its settings as text; opened as an artifact it also sends them to Claude
 and shows settings that Claude sends back. `apply` finds the settings in such a text, writes the line `RED = ...` in ramps.py and the line `CEL = ...`
-in examples/things.py, and leaves the default way alone. Only the merging of look-alike colors (palette_of) is left out.
+in examples/things.py, and leaves the default way alone. The simple way merges no look-alike colors, so a painted picture has exactly the colors of the page.
 """
 import json
 import math

@@ -69,5 +69,5 @@ def draw(hour='day', what='lift', way=''):
 def palette(hour='day', what='lift', way=''):
     """the tones that this picture really uses; both poses and every hour have their own set"""
     day, level = light(hour, way), 0
-    keep = [day.tone(m, BASE) for m in (*air(hour).values(), M['FIRE'], M['FIRE2'], M['HOT'])] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN', *(('WOOD', 'CLAY', 'DENIM') if way == 'cel' else ())) for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
-    return palette_of([draw(hour, what, way).render()], .04, keep + [day.tone(M['SKIN'], INK)])
+    keep = [day.tone(m, BASE) for m in (*air(hour).values(), M['FIRE'], M['FIRE2'], M['HOT'])] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN') for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
+    return palette_of([draw(hour, what, way).render()], 0 if way == 'cel' else .04, keep + [day.tone(M['SKIN'], INK)])

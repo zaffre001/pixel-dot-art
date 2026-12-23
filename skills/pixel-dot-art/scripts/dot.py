@@ -113,7 +113,7 @@ class _Colors:
 def cmd_paint(args):
     """SCRIPT defines draw() -> Frame, or {name: Frame} for sprites that share their colors.
     Colors: palette(*args) if the script has it, else PALETTE, else the tones that the picture really uses
-    (KEEP = ((mat, step), ...) names small accents that must not be merged away)."""
+    (KEEP = ((mat, step), ...) names small accents that must not be merged away; the simple way merges nothing)."""
     import importlib.util
     from dotlib import lit
     stem = os.path.splitext(os.path.basename(args.script))[0]
@@ -134,7 +134,7 @@ def cmd_paint(args):
         colors = mod.PALETTE
     else:
         days = {id(f.day): f.day for f in frames.values()}.values()
-        colors = lit.palette_of([f.render() for f in frames.values()], keep=[d.tone(*k) for d in days for k in getattr(mod, 'KEEP', ())])
+        colors = lit.palette_of([f.render() for f in frames.values()], 0 if all(f.simple for f in frames.values()) else .05, keep=[d.tone(*k) for d in days for k in getattr(mod, 'KEEP', ())])
     os.makedirs(args.out, exist_ok=True)
     bg = lit.rgb(args.bg) if args.bg else None
     for key, f in frames.items():

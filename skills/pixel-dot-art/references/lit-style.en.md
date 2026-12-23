@@ -37,7 +37,7 @@ Tones and colour:
 - From dark to light the tones are `DEEP SHADE BASE LIGHT BRIGHT`. `INK` is the one darkest colour of the whole picture, only for eyes and for gaps where materials meet.
 - On cloth, skin and wood only neighbouring tones touch. Metal goes dark and then light again. Hair is lighter the farther forward a strand lies.
 - Another hour keeps nearly all the tones and swaps the ramps. By day each material keeps its own hue; before sunset all go from violet to yellow, at night from violet to sky blue.
-- At the end only colours that look almost the same are merged (`palette_of`). There is no limit on the number of colours, but few materials make few colours.
+- At the end only colours that look almost the same are merged (`palette_of`). There is no limit on the number of colours, but few materials make few colours. The simple way (`Cel`) merges nothing and uses the colours as they were chosen.
 
 ## 2. Order of work
 
@@ -163,7 +163,7 @@ v.put(f, M, {'head': dict(fold=0, calm=True), 'robe': dict(fold=.3, lines=10)})
 - The lit part takes the light tone, the shade the middle tone and the outline the darkest one. Only metal gets one more small glint.
 - Shade follows the large form only. An island of shade in the middle of a lit face is removed.
 - `day.front(side)` puts the light on the side the figure looks to. With the light behind the back, face and chest lie in shade and the figure is backlit.
-- `ramps.RED` turns the hue toward red as the tones get darker: all materials on one way (`coloring.en.md`, rule 11). The light tones of white cloth, plaster and stone lose their yellow or violet cast and become white, as in a photo with its white balance set (`white=.92`); everything else gets a little darker (`dim=(-.12, 1.05)`). How red it gets is set by `pull` (how far the shades turn) and `reds` (chroma of the red colours). Gold, wood, skin and hair keep their colour. Without it each material keeps its own hue.
+- `ramps.RED` turns the hue toward red as the tones get darker: all materials on one way (`coloring.en.md`, rule 11). The light tones of white cloth, plaster and stone lose their yellow or violet cast and become white, as in a photo with its white balance set (`white`); `dim` sets the lightness and contrast of all colours. How red it gets is set by `pull` (how far the shades turn) and `reds` (chroma of the red colours). Gold, wood, skin and hair keep their colour. Without it each material keeps its own hue.
 - `calm=True` is for a face: shade only at its rim and under the hair. `lines` keeps only creases longer than this as lines (hair 5, others none).
 - It departs from rule 6 of `coloring.en.md` (small surfaces use every tone evenly) on purpose.
 - Examples: `dot.py paint things.py draw all cel`, `dot.py paint forge.py draw day lift cel`

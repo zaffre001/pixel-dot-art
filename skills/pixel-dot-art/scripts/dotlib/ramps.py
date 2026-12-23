@@ -118,4 +118,4 @@ MOON = ((.20, 297, .06), (.27, 296, .086), (.36, 287, .10), (.46, 277, .11), (.5
 
 
 # light tones keep nearly their own hue, dark ones go to red, whites are white
-RED = Curve(18, (.3, .24, .168, .032, .016), dim=(-.12, 1.05), reds=.85, cool=.008, white=.92)
+RED = Curve(345, (.488, .39, .273, .052, .026), dim=(-.23, 1.35), sat=.73, reds=.46, cool=.011, green=-.015, white=.68, top=.86)
