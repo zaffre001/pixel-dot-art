@@ -16,6 +16,7 @@ from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Mat, 
 from dotlib.model import Reference
 
 DAY = DAYS['day']
+CEL = {}                                                                   # materials that have another colour in the simple way; tools/color_editor.py writes this line
 # one middle tone for each material, as it is seen; every cloth keeps a hue of its own (references/coloring.md, rule 11)
 M = {'SKIN': Mat('#e3a373', 'skin'), 'HAIR': Mat('#b8602c', 'hair'), 'BEARD': Mat('#cc5f22', 'hair'), 'LINEN': Mat('#c9c2d8'), 'RED': Mat('#cc3440'), 'BLUE': Mat('#3e6fc4'), 'WINE': Mat('#b32a50'),
      'HIDE': Mat('#8f5532'), 'DARK': Mat('#6b3c26'), 'STEEL': Mat('#8f9fce', 'metal'), 'IRON': Mat('#5b6690', 'metal'), 'DENIM': Mat('#46558c'), 'GOLD': Mat('#dba136', 'metal'), 'WOOD': Mat('#b87a3e'), 'PALE': Mat('#e4b474'),
@@ -128,11 +129,17 @@ THINGS = {'smith': smith, 'knight': knight, 'slime': slime, 'apple': apple, 'pot
 LOOKS = {'smith': 1, 'knight': -1}                                         # which way a figure looks: in the simple way the light comes from there
 
 
+def simple(day, side, mats):
+    """the light and the colours of the simple way: from the side a figure looks to, on the red curve, with the changes in CEL"""
+    names = {**{n: m.color for n, m in mats.items()}, 'INK': day.ink}
+    return day.front(side, ramps.RED, {names[n]: c for n, c in CEL.items() if n in names})
+
+
 def draw(only='all', way=''):
     ref, out = Reference(__file__), {}
     for name, thing in THINGS.items():
         if only in ('all', name):
             v = ref[name]
-            out[name] = f = Cel(v.w, v.h, DAY.front(LOOKS.get(name, -1), ramps.RED)) if way == 'cel' else Frame(v.w, v.h, DAY)
+            out[name] = f = Cel(v.w, v.h, simple(DAY, LOOKS.get(name, -1), M)) if way == 'cel' else Frame(v.w, v.h, DAY)
             thing(f, v)
     return out

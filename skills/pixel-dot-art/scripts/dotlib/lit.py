@@ -45,22 +45,25 @@ class Day:
     """One light for the whole picture.
     key: direction TO the light (x right, y down, z to the viewer); it throws the shadows.   ink: the darkest colour.
     path: None = every material keeps its own hue; a ramps.Path leads all of them along one way of hues.
-    lamps: the paths for what a lamp lights, (weak light, full light); None = by day, a lamp lifts its surroundings by one tone."""
+    lamps: the paths for what a lamp lights, (weak light, full light); None = by day, a lamp lifts its surroundings by one tone.
+    swap: {colour of a material: the colour it has under this light}, for a change of colours that leaves the materials themselves alone."""
 
-    def __init__(self, key, ink='#1b1524', path=None, lamps=None):
-        self.key, self.ink, self.path, self.lamps = unit(key), rgb(ink), path, lamps
+    def __init__(self, key, ink='#1b1524', path=None, lamps=None, swap=None):
+        self.swap = {rgb(a): rgb(b) for a, b in (swap or {}).items()}
+        self.key, self.ink, self.path, self.lamps = unit(key), self.swap.get(rgb(ink), rgb(ink)), path, lamps
         self.form = unit((self.key[0] * .72, self.key[1] * .76, self.key[2] * 1.62))        # round things are seen in a light from farther in front, so that both of their edges turn dark
         self.seen = {}
 
-    def front(self, side, path=None):
+    def front(self, side, path=None, swap=None):
         """The same hour with the light in front of a figure that looks to the right (side=1) or to the left (-1): face and chest are lit, the back is in shade.
-        path: another way of hues for the materials, such as ramps.RED."""
-        return Day((.42 * side, -.60, .68), self.ink, path or self.path, self.lamps)
+        path: another way of hues for the materials, such as ramps.RED.   swap: other colours for some of them."""
+        return Day((.42 * side, -.60, .68), self.ink, path or self.path, self.lamps, swap or self.swap)
 
     def tone(self, m, step, level=0):
         """The colour of a tone. level: 0..4, how strongly a lamp lights this dot."""
+        color = self.swap.get(m.color, m.color)
         if m.flat:
-            return m.color
+            return color
         path = self.path
         if level and self.lamps:
             path = self.lamps[level > 2]
@@ -69,9 +72,9 @@ class Day:
         if step <= INK:
             return self.ink
         own = m.kind in ('skin', 'hair')
-        k = (m.color, own, id(path))
+        k = (color, own, id(path))
         if k not in self.seen:
-            self.seen[k] = ramps.colors(m.color, path, .4 if own else 1.)
+            self.seen[k] = ramps.colors(color, path, .4 if own else 1.)
         return self.seen[k][step - DEEP]
 
 

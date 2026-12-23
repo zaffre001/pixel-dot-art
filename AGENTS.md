@@ -28,7 +28,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   python3 tools/build_gallery.py && git diff --exit-code --stat assets/forge.png
   ```
 - `scripts/dotlib/cel.py` is a simpler way to shade (`paint ... cel`), made from a cel shader the maintainer gave: one lit part and one shade per material, light on the side a figure looks to,
-  colours that bend to red in the dark, with whites that are truly white (`ramps.RED`). The maintainer sets those colours by hand with `python3 tools/color_editor.py` (writes `out/color_editor.html`; its formulas must stay the same as in `ramps.py`). It is an option until the maintainer makes it the default; the reference picture stays in the five-tone way.
+  colours that bend to red in the dark, with whites that are truly white (`ramps.RED`). The maintainer sets those colours by hand with `python3 tools/color_editor.py` (writes `out/color_editor.html`; its formulas must stay the same as in `ramps.py`) and hands the settings back; `python3 tools/color_editor.py apply FILE` puts them into
+  `ramps.RED` and `CEL` in `examples/things.py`, which only the simple way reads. It is an option until the maintainer makes it the default; the reference picture stays in the five-tone way.
 - The base style has no fixed view, proportions or faces; do not write such rules into it.
 - `references/design.md` (costume and composition) is taken from Pixelcore at the maintainer's request. Its numbers are for comparison, not limits, and the confirmed forge is not to be
   changed to suit them. Its four listings are not in `examples/`; run them from the document again when drawing or model code changes.

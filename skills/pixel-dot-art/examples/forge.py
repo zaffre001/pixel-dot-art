@@ -12,7 +12,6 @@ Planes, far to near: hills and sky in the window | the wall and its tools | hear
   dot.py paint forge.py draw day lift cel     in the simple way (dotlib/cel.py), the light in front of the smith
 """
 import things
-from dotlib import ramps
 from dotlib.cel import Cel
 from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Lamp, Mat, palette_of, rgb
 from dotlib.model import Reference
@@ -33,13 +32,19 @@ LOOK['butt'] = dict(thick=30, line=True, fold=.5, lines=8)
 LOOK['bricks']['least'] = 24
 
 
+def air(hour):
+    return {n: Mat(c, flat=True) for n, c in AIR[hour].items()}
+
+
 def light(hour, way):
-    """in the simple way the light stands in front of the smith, and by day the colours follow the red curve"""
-    return DAYS[hour].front(1, ramps.RED if hour == 'day' else None) if way == 'cel' else DAYS[hour]
+    """in the simple way the light stands in front of the smith, and by day the colours follow the red curve and things.CEL"""
+    if way != 'cel':
+        return DAYS[hour]
+    return things.simple(DAYS[hour], 1, {**M, **air(hour), 'LAMP': air(hour)['GLASS']}) if hour == 'day' else DAYS[hour].front(1)
 
 
 def draw(hour='day', what='lift', way=''):
-    v, mats = Reference(__file__)[what], {**M, **{n: Mat(c, flat=True) for n, c in AIR[hour].items()}}
+    v, mats = Reference(__file__)[what], {**M, **air(hour)}
     f = (Cel if way == 'cel' else Frame)(v.w, v.h, light(hour, way))
     # a joint in the floor is the front edge of the next stone: it stays dark, and all the rest lies flat
     front = {q for q, p in v.px['flags'].items() if p[0][2] > .45}
@@ -64,5 +69,5 @@ def draw(hour='day', what='lift', way=''):
 def palette(hour='day', what='lift', way=''):
     """the tones that this picture really uses; both poses and every hour have their own set"""
     day, level = light(hour, way), 0
-    keep = [rgb(c) for c in AIR[hour].values()] + [rgb(M[n].color) for n in ('FIRE', 'FIRE2', 'HOT')] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN', *(('WOOD', 'CLAY', 'DENIM') if way == 'cel' else ())) for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
+    keep = [day.tone(m, BASE) for m in (*air(hour).values(), M['FIRE'], M['FIRE2'], M['HOT'])] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN', *(('WOOD', 'CLAY', 'DENIM') if way == 'cel' else ())) for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
     return palette_of([draw(hour, what, way).render()], .04, keep + [day.tone(M['SKIN'], INK)])
