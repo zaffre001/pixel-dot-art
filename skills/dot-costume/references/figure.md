@@ -86,4 +86,4 @@ python3 SKILL_DIR/scripts/costume.py body my_hero --figure my_hero.json
 ```
 
 `figure`와 `face`(얼굴 도트)를 적은 JSON에서 바디 그림을 그린다. `bodies/mannequin.json`이 견본이다. 이렇게 만든 바디는 공개해도 된다.
-`also`는 스크립트가 채운다. 손 옆의 허벅지처럼 다른 부위로 오해하기 쉬운 도트의 목록이다.
+`also`는 스크립트가 채운다. 손 옆의 허벅지처럼 다른 부위로 오해하기 쉬운 도트의 목록이다. 게임 바디에서 옷 옆에 살색 줄이 남으면 그 도트를 여기에 손으로 적는다: `"also": {"leg_r": [[78, 83]]}`.

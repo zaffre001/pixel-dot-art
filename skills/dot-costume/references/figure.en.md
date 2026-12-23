@@ -86,4 +86,4 @@ python3 SKILL_DIR/scripts/costume.py body my_hero --figure my_hero.json
 ```
 
 This draws a body picture from a JSON file with a `figure` and a `face` (the dots of the face). `bodies/mannequin.json` is the model. A body made this way can be published.
-The script fills in `also`: dots that are easily taken for another part, such as a thigh beside the hand.
+The script fills in `also`: dots that are easily taken for another part, such as a thigh beside the hand. When a strip of skin stays beside the clothes on a game's body, write those dots here by hand: `"also": {"leg_r": [[78, 83]]}`.

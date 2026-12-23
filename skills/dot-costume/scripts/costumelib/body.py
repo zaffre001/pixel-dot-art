@@ -59,12 +59,23 @@ class Body:
         self.light = {c: rgb_to_oklab(c)[0] for c in set(dots.values())}
         self.region = {p: self._region(p) for p in dots}
         self.region.update({tuple(p): r for r, ps in skeleton.get('also', {}).items() for p in ps if tuple(p) in dots})     # dots that only look nearer to another limb
-        order = sorted(self.light, key=self.light.get)
-        self.darker = {c: order[max(0, i - 1)] for i, c in enumerate(order)}
+        self.darker = self._shadows()
         self.heads = {0: {p: c for p, c in dots.items() if self.region[p] in ('head', 'neck')}, **(heads or {})}
         odd = sorted({c for h in self.heads.values() for c in h.values()} - set(self.light))
         if odd:
             raise ValueError(f"a turned head of '{name}' has colors the body does not have: {odd[:4]}")
+
+    def _shadows(self):
+        """{color: the body's own color one tone darker}: near in hue, and one the drawing really uses. By lightness alone
+        the white of an eye or the grey of an iron arm would end up as the shadow of skin."""
+        lab, n, out = {c: rgb_to_oklab(c) for c in self.light}, Counter(self.dots.values()), {}
+        used = [c for c in n if n[c] >= max(5, len(self.dots) * 0.004)]
+        head = Counter(c for p, c in self.dots.items() if self.region[p] in ('head', 'neck'))
+        face = [c for c in head if head[c] >= 5]            # a face takes its shadows from the face, not from a grey suit
+        for c, (l, a, b) in lab.items():
+            far = {d: l - lab[d][0] + 2 * math.hypot(a - lab[d][1], b - lab[d][2]) for d in (face if c in face else used) if l - lab[d][0] >= 0.03}
+            out[c] = min(far, key=far.get) if far else c
+        return out
 
     def face_at(self, turn=0):
         """(degrees, {dot: color}) of the drawing of the head nearest to a turn in degrees, + away from the viewer."""
