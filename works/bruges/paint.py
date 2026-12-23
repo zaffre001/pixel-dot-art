@@ -1,10 +1,11 @@
-"""An afternoon in Bruges: 464 x 261 dots, a loop of 32 pictures in which only the water moves.
-What stands near (the bank, the people, the swans) is seen against the light, the town behind lies in the sun. Painted on the block-out in canal.js / people.js by the skill's references/coloring.md: every material in the five tones of its own ramp, shade first,
+"""An afternoon in Bruges: 464 x 261 dots, a loop of 32 pictures in which only the water and the reeds move.
+Staged in planes like the screen of a metroidvania: a dark frame at the edges (pier, lantern, reeds, tree), the people against the light with the strongest
+contrast and their heads before the pale sky, the town behind without its light tones. Painted on the block-out in canal.js / people.js by the skill's references/coloring.md: every material in the five tones of its own ramp, shade first,
 planes with clean edges, no dither, no lone dot. Needs numpy and Pillow, unlike the skill itself.
 
     python3 ../../skills/pixel-dot-art/scripts/dot.py model canal.js --out /tmp/clay      after a change of the model (writes canal.ref)
     python3 paint.py                                                                       writes bruges.png and bruges.gif here, three screen dots to a dot
-    python3 paint.py front                                                                 the first version, with the near things lit from the front as well
+    python3 paint.py front                                                                 the people lit from the front; writes over the same two files
 """
 import math, os, sys, time; import numpy as np; from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.dont_write_bytecode=True; sys.path.insert(0,os.path.join(HERE,'..','..','skills','pixel-dot-art','scripts'))
@@ -119,11 +120,11 @@ def against(v,t,key,obj,size,near,body,p,ao):
     two=near&(np.isin(body,[w for w in set(body[near]) if (body==w).sum()>900])); second=two&(sh(open_,1,0)&(sh(p,1,0)==p)|sh(open_,0,1)&(sh(p,0,1)==p))&(n@BEHIND>-.80)
     on=(open_|second)&~sb; tone=np.full((H,W),BRIGHT)
     for (w,m),i in obj.items():
-        if w and m=='SKIN': tone[key==i]=LIGHT
+        if w and (m in('SKIN','ORANGE') or size[i]<24): tone[key==i]=LIGHT if m in('SKIN','ORANGE') else BASE
     on&=~np.isin(key,[i for (w,m),i in obj.items() if m in('PARASOL','WOOD')]); return t,np.where(on,tone,0),sb
 def paint(v,seed=7):
     """-> index of the colour of every dot (-1: empty)"""
-    rng=np.random.default_rng(seed); X,Y,Z=v.X,v.Y,v.Z; nm=np.array(v.names+['']); mats=[('DOG' if n.startswith('dog') else 'LEAVES' if n=='leaves' else v.mats[n]) for n in v.names]; p=v.part
+    rng=np.random.default_rng(seed); X,Y,Z=v.X,v.Y,v.Z; nm=np.array(v.names+['']); mats=[('DOG' if n.startswith('dog') else v.mats[n]) for n in v.names]; p=v.part
     fig=np.array([n.split('/')[0] if '/' in n and not n.startswith('m/') else '' for n in v.names]+['']); body=fig[p]; folk=body!=''; obj={}; key=np.full((H,W),-1)
     for k,(n,m) in enumerate(zip(v.names,mats)): key[p==k]=obj.setdefault((fig[k],m) if fig[k] else ('',n),len(obj))
     is_=lambda *m:np.isin(p,[k for k,q in enumerate(mats) if q in m]); g=is_('GRASS')
@@ -148,8 +149,9 @@ def paint(v,seed=7):
     r,_,_=courses(5.4,13,0,0,3); t[wall&(r<.10)&~side]=SHADE; r,row,cell=courses(8.2,14,0,0,9); t[stone&(r<.17)]-=1; t[stone&(r>.90)&~side]+=1
     stain=(fbm(X*.06+3,Y*.03,3)+np.clip(1-Y/22,0,1)*.45)>.80; t[w&stain&~side&(Y<60)]=SHADE; t[w&stain&side&(Y<14)]=DEEP; t[w]=np.clip(t[w],DEEP,LIGHT)
     b=is_('BARK')&~folk; r=fbm(X*.42+fbm(X*.1,Y*.03)*3,Y*.055,3)+f*.30; t[b]=np.select([r<.42,r<.62,r<.80],[DEEP,SHADE,BASE],LIGHT)[b]; t[b&s]=np.minimum(t,SHADE)[b&s]; t[is_('PANE')]=np.where(_T[(X/16).astype(int)&255,(Y/18).astype(int)&255]>.72,LIGHT,BASE)[is_('PANE')]; t[is_('LIME')&~folk]=np.where(side,SHADE,np.where(n[...,1]>.4,LIGHT,BASE))[is_('LIME')&~folk]
-    if BACKLIT:                                                              # the tree in front: a dark frame, lit along the side that looks to the sun
-        b=v.where('trunk'); t[b]=np.where(r<.40,DEEP,SHADE)[b]; e=b&~(sh(b,1,0)&sh(b,2,0)&sh(b,3,0)); t[e]=np.where(r>.42,BRIGHT,LIGHT)[e]
+    # the far plane steps back: the light tones of the same ramps are left out, pale things go down one more (rule 5)
+    away=(p>=0)&~folk&is_('ROSE','CREAM','BRICK','OCHRE','TILE','STONE','TOWER','LIME','PANE'); pale=is_('CREAM','TOWER','LIME')&away; t[away]=np.minimum(t,BASE)[away]; t[pale]=np.clip(t-1,DEEP,SHADE)[pale]
+    t[is_('PANE')&~folk]=BASE; off=np.char.startswith(body,'bridge'); t[off]=np.minimum(t,BASE)[off]
     # grass: the shade of the trees first, then tufts
     pool=pools(X,Z,72 if BACKLIT else -24)>.5; gs=pool|((sb if BACKLIT else s)&g); t[g]=np.where(gs,SHADE,BASE)[g]; deep=g&gs&((pools(X+6,Z-9,72 if BACKLIT else -24)>.5)&(fbm(X*.03+9,Z*.07,3)>(.42 if BACKLIT else .55))|(ao>(.24 if BACKLIT else .35))); t[deep]=DEEP
     warm=g&~gs&(fbm(X*.022+2,Z*.06,3)>.53); t[warm]=LIGHT; t=np.where(g,vote(t,np.where(g,1,0),2),t)
@@ -163,25 +165,25 @@ def paint(v,seed=7):
     idx=np.full((H,W),-1); 
     # crowns: tufts of leaves laid from the dark ones inside to the light ones on top
     lay=np.zeros((H,W),bool); K=np.array([KEY(m,0) for m in mats]+[-1])
-    order=[('m/grove*','grove*'),('m/crown*','crown*'),('leaves',)]; crowns=[]
+    order=[('m/grove*','grove*'),('m/crown*','crown*')]; crowns=[]
     for names in order:
         c=v.where(*names)
         if not c.any(): continue
-        big=names[0]!='m/grove*'; k=1.3 if names[0]=='leaves' else 1. ; clump=np.clip((fbm(X*.070*k+4,Y*.095*k+Z*.01,3)-.5)*1.9+.5,0,1); val=np.where(s,.0,np.clip(f,0,1)*.75)+(clump-.5)*1.15+np.clip(n[...,1],-1,1)*.22+(ao<.2)*.05
-        if BACKLIT and names[0]=='leaves': thin=blur(c*1.,3); val=np.where(thin<.70,.70+(clump-.5)*.7,(clump-.5)*1.1-.30)      # dark inside, the sun comes through the thin outer leaves
-        c0=np.where(val<.13,SHADE,BASE); c0=np.where(val<-.22,DEEP,c0) if big else c0; c0=np.where(val>.62,LIGHT,c0); t[c]=c0[c]; t=np.where(c,vote(t,np.where(c,1,0),1),t); ys,xs=np.nonzero(c); n_=int(len(ys)*(.17 if big else .13)); o=rng.choice(len(ys),n_,replace=False); o=o[np.argsort(val[ys[o],xs[o]])]; mat='LEAVES' if names[0]=='leaves' else 'FOLIAGE'; crowns.append((names,mat,c,val,[(xs[i],ys[i],val[ys[i],xs[i]],int(rng.integers(0,len(TUFT))),rng.random()) for i in o]))
+        big=names[0]!='m/grove*'; k=1.; clump=np.clip((fbm(X*.070*k+4,Y*.095*k+Z*.01,3)-.5)*1.9+.5,0,1); val=np.where(s,.0,np.clip(f,0,1)*.75)+(clump-.5)*1.15+np.clip(n[...,1],-1,1)*.22+(ao<.2)*.05
+        val=blur(np.where(c,val,.2),2) if big else val; lo_,hi_=np.quantile(val[c],[.24,.62] if big else [.0,.40]); c0=np.where(val<hi_,SHADE,BASE); c0=np.where(val<lo_,DEEP,c0) if big else c0; t[c]=c0[c]; t=np.where(c,vote(t,np.where(c,1,0),1),t); ys,xs=np.nonzero(c); n_=int(len(ys)*(.17 if big else .13)); o=rng.choice(len(ys),n_,replace=False); o=o[np.argsort(val[ys[o],xs[o]])]; mat='FOLIAGE'; crowns.append((names,mat,c,val,(lo_,hi_),[(xs[i],ys[i],val[ys[i],xs[i]],int(rng.integers(0,len(TUFT))),rng.random()) for i in o]))
     idx=np.where(p>=0,K[p]+t,-1); LK=np.array([KEY('FOLIAGE',0)]); own=np.where(p>=0,v.dist,9e3)
-    for names,mat,c,val,tufts in crowns:
-        far=np.median(v.dist[c]); base=KEY(mat,0); top=LIGHT; edge=c&~(sh(c,1,0)&sh(c,-1,0)&sh(c,0,1)&sh(c,0,-1))
+    for names,mat,c,val,(lo_,hi_),tufts in crowns:
+        far=np.median(v.dist[c]); base=KEY(mat,0); top=BASE; edge=c&~(sh(c,1,0)&sh(c,-1,0)&sh(c,0,1)&sh(c,0,-1))
         for x,y,a,sp,r in tufts:
-            q=int(np.select([a<-.30,a<.10,a<.56],[DEEP,SHADE,BASE],LIGHT)); q=min(top,max(DEEP,q+(1 if r<.30 else -1 if r>.86 else 0))); q=max(q,SHADE) if names[0]=='m/grove*' else q
+            edgy=min(abs(a-lo_),abs(a-hi_))<.07; q=int(np.select([a<lo_,a<hi_],[DEEP,SHADE],BASE)); q=min(top,max(DEEP,q+((1 if r<.45 else -1 if r>.60 else 0) if edgy else 0)))      # leaves only where two tones meet: no dashes strewn over a quiet face (rule 8)
+            q=max(q,SHADE) if names[0]=='m/grove*' else q
             for a_,b_ in TUFT[sp]:
                 i,j=x+a_,y+b_
                 if 0<=i<W and 0<=j<H and own[j,i]>v.dist[y,x]-30 and (own[j,i]>v.dist[y,x]+30 or c[j,i]): idx[j,i]=base+q
         ys,xs=np.nonzero(edge)
         for x,y in zip(xs,ys):                                               # leaves that break the rim
             if rng.random()<.42:
-                a=val[y,x]; q=int(np.select([a<.05,a<.55],[SHADE,BASE],LIGHT)); 
+                a=val[y,x]; q=int(np.select([a<lo_,a<hi_],[DEEP,SHADE],BASE)); 
                 for a_,b_ in TUFT[int(rng.integers(0,len(TUFT)))]:
                     i,j=x+a_*(1 if x%2 else -1),y+b_
                     if 0<=i<W and 0<=j<H and own[j,i]>v.dist[y,x]-30: idx[j,i]=base+q
@@ -217,6 +219,43 @@ def faces(v,idx):
         idx[y,x]=INKC; idx[y+1,x]=INKC if who!='madam' else S(DEEP); idx[y,x+1]=S(SHADE); idx[y-2,x:x+3]=np.where(idx[y-2,x:x+3]//6==NAMES.index('SKIN'),KEY('HAIR',BASE),idx[y-2,x:x+3]); 
         if idx[mo[1],mo[0]]//6==NAMES.index('SKIN'): idx[mo[1],mo[0]:mo[0]+2]=KEY('RED',SHADE) if who!='rower' else S(DEEP)
     return idx
+def ahead(v):
+    """The plane before everything, a frame at the edges of the picture: two dark tones, and a thin line of light where the sun gets round. -> index, -1: open"""
+    p=v.part; X,Y=v.X,v.Y; rng=np.random.default_rng(5); at=lambda *w:v.where(*w); c=v.on&~at('water'); n=soften(v.n,p,4); t=np.full((H,W),LOW); mat=np.full((H,W),-1)
+    for name,m in(('pier','BARK'),('iron','COAT'),('glass','STRAW'),('trunk','BARK'),('leaves','LEAVES')): mat[at(name)]=NAMES.index(m)*6
+    row=np.floor((Y+4)/8.4).astype(int); q=at('pier'); t[q]=np.where((_T[row&255,40]>.40)&((Y+4)%8.4>1.3)&(n[...,2]>.6),DEEP,LOW)[q]
+    b=at('trunk'); bark=fbm(X*.42+fbm(X*.1,Y*.03)*3,Y*.055,3); t[b]=np.where(bark>.52,DEEP,LOW)[b]
+    f=at('leaves'); clump=fbm(X*.10+4,Y*.13,3); t[f]=np.where(clump>.53,DEEP,LOW)[f]; t=np.where(c,vote(t,mat,2),t); g=at('glass'); t[g]=np.where(X<-90,LIGHT,BASE)[g]
+    open_=lambda a:~sh(c,a,0)                                                 # the side to the sun is the left one
+    e=b&(open_(1)|open_(2)); t[e]=np.where(bark>.40,LIGHT,BASE)[e]; e=at('iron')&(open_(1)|~sh(c,0,1)); t[e]=BRIGHT; idx=np.where(c,mat+t,-1); L=NAMES.index('LEAVES')*6
+    ys,xs=np.nonzero(f&~(sh(f,1,0)&sh(f,-1,0)&sh(f,0,1)&sh(f,0,-1)))
+    for x,y in zip(xs,ys):                                                    # leaves that break the rim; the thin outer ones let the light through
+        if rng.random()<.55:
+            q=BASE if rng.random()<.20 else DEEP if rng.random()<.4 else LOW; s_=1 if rng.random()<.5 else -1
+            for a,b_ in TUFT[int(rng.integers(0,len(TUFT)))]:
+                i,j=x+a*s_,y-b_
+                if 0<=i<W and 0<=j<H and not(c[j,i] and not f[j,i]): idx[j,i]=L+q
+    return idx
+_r=np.random.default_rng(21); BLADES=[]
+for lo,hi,many,tall in((14,96,46,(26,74)),(90,172,40,(7,15)),(404,452,34,(8,20)),(446,482,30,(20,46))):      # reeds on the left, grass along the edge, a tuft under the tree
+    for _ in range(many): x=_r.uniform(lo,hi); u=(x-lo)/(hi-lo); u=1-u if lo<200 else u; BLADES.append((x,tall[0]+(tall[1]-tall[0])*(u*.75+.25)*_r.uniform(.45,1.),_r.uniform(-9,11),_r.random()*6.283,_r.random(),tall[1]>40))
+BLADES.sort(key=lambda q:-q[1])
+def fringe(o,t):
+    """reeds and grass at the lower edge, drawn blade by blade; the tips give way by a dot"""
+    G=NAMES.index('LEAVES')*6
+    def dot(x,y,c):
+        if 0<=x<W and 0<=y<H: o[y,x]=c
+    for k,(x,h,lean,ph,r,big) in enumerate(BLADES):
+        lean=lean*min(1,h/30)+(math.sin(6.283*t+ph)*1.3 if big else 0); tone=LOW if k<len(BLADES)*.5 or r<.35 else DEEP; lit=big and r>.72; head=big and h>40 and r<.30; n=int(h)
+        for i in range(n+1):
+            s_=i/h; cx=round(x+lean*(s_*.35 if head else s_**1.9)); y=262-i; w=(5 if big else 4) if i<(9 if big else 1+r*5) else 1 if head or s_>.62 else 2 if s_>.25 else 3
+            for a in range(w): dot(cx+a,y,G+(BASE if lit and a==0 and s_>.45 else tone))
+        if head:
+            B=NAMES.index('WOOD')*6
+            for i in range(n-3,n+7): 
+                for a in range(-1,2): dot(cx+a,262-i,B+(BASE if a<0 and n-2<i<n+6 else LOW if i in(n-3,n+6) else DEEP))
+            for i in range(n+7,n+11): dot(cx,262-i,B+DEEP)
+    return o
 def heaven():
     """-> index and the same one step darker for the water; rows count up from the horizon"""
     h=np.arange(175)[:,None]*1.+0*np.arange(W)[None]; x=np.arange(W)[None]*1.+0*h; u,w=x*.010,np.sqrt(h+10)*.60; q=fbm(u*.8+9,w*.8,3)*.8; f=fbm(u+q+4.3,w*1.25+1.7,4); up=fbm(u+q+4.3-.05,w*1.25+1.7+.16,4)
@@ -228,20 +267,26 @@ def heaven():
 def job(name):
     t=time.time()
     if name=='sky': return heaven()
+    if name=='front': return ahead(View('front'))
     c=View('canal') if name in('canal','mirror') else View('swans')
     if name in('canal','swans'): v=c
     else:
         r=Reference(os.path.join(HERE,'canal'))[name]; pick=('wall 1','wall 2','wall 3') if name=='mirror' else('swan/body','mate/body'); z=[q for p in pick for _,q,_ in c.v.px[p].values()]; q=[q for p in pick for _,q,_ in r.px[p if p in r.px else 'm/'+p].values()]; v=View(name,lo=c.lo+np.median(z)-np.median(q),flip=True)
     i,p=paint(v); wet=p==v.names.index('water') if 'water' in v.names else np.zeros((H,W),bool); 
     if name=='mirror': b=np.isin(p,[k for k,n in enumerate(v.names) if n.startswith('m/bars')]); i=np.where(b,KEY('PANE',BASE),i); i=np.where(i//6==NAMES.index('PANE'),KEY('PANE',LIGHT),i)
-    if name=='canal': i=faces(v,i); TIP=v.v.at('angler/tip')
+    if name=='canal':
+        i=faces(v,i); TIP=v.v.at('angler/tip')
+        for k,n in enumerate(v.names):                                        # a hole of one dot in a ribbon closes
+            if '/' in n and 0<(p==k).sum()<24:
+                for y,x in zip(*np.nonzero((p!=k)&(sum((sh(p,a,b)==k).astype(int) for a,b in((1,0),(-1,0),(0,1),(0,-1)))>=3))): i[y,x]=KEY(v.mats[n],SHADE)
     if name in('swans','below'): i=np.where(np.isin(p,[k for k,n in enumerate(v.names) if '/' in n]),i,-1)
     if name=='swans':
         for w in('swan','mate'): x,y=v.v.at(w+'/eye'); i[y,x]=INKC
     i=np.where(wet,-1,i); i=i[::-1] if v.flip else i; return i,wet,v.X,v.Z,v.dist,(TIP if name=='canal' else None)
+LAYERS=('canal','mirror','swans','below','sky','front')
 def painted():
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4) as P: return dict(zip(('canal','mirror','swans','below','sky'),P.map(job,('canal','mirror','swans','below','sky'))))
+    with ProcessPoolExecutor(4) as P: return dict(zip(LAYERS,P.map(job,LAYERS)))
 def darker(i):                                                                # what the water shows of a thing: the next tone down of its own ramp (rule 5: no new colour)
     k=len(NAMES)*6; return np.where((i>=0)&(i<k),np.where(i%6>DEEP,i-1,i),i)
 def frame(d,t):
@@ -262,7 +307,7 @@ def frame(d,t):
     for j in range(y+1,foot): o[j,x-1]=KEY('LIME',LIGHT) if wet[j,x-1] else KEY('LIME',SHADE)
     ring=2+int(t*2%1*5)
     if wet[foot,x-1]: o[foot,x-1-ring:x+ring]=np.where(np.abs(np.arange(-ring,ring+1))>ring-3,POND[6],o[foot,x-1-ring:x+ring])
-    return o[0:261,16:480]
+    f=d['front']; o=fringe(np.where(f>=0,f,o),t); return o[0:261,16:480]
 RGB=np.array(PAL,int).astype(np.uint8)
 def crumbs(i):
     """dots that match none of their eight neighbours take the colour most of them have (hand-laid ones, eyes, stay)"""

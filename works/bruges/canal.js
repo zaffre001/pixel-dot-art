@@ -50,7 +50,7 @@ function town() {
   part('belfry', 'TOWER', boxes(T)); part('belfry bands', 'LIME', boxes(L)); part('belfry openings', 'PANE', boxes(Q));
   part('lantern', 'TOWER', new Solid(.4).drum([bx, 252, bz-20], UP, 16, 28, .4).drum([bx, 284, bz-20], UP, (h) => 12-h*.7, 6, .4)); part('lantern openings', 'PANE', boxes([-8, 0, 8].map((d) => box(bx+d-2.4, bx+d+2.4, 238, 268, bz-3, 2))));
   // the town behind: low roofs
-  part('far roofs', 'TILE', boxes([box(-60, -4, 0, 78, -700, 20), box(74, 150, 0, 70, -720, 20), box(140, 230, 0, 84, -760, 20)]));
+  part('far roofs', 'TILE', boxes([box(-60, -4, 0, 78, -700, 20)]));
   return G;
 }
 
@@ -62,10 +62,10 @@ function crown(c, r, n, seed, size = .46) {
 }
 function trees() {
   const G = group(), { part } = G;
-  // behind the bridge and along the far end of the bank
-  [[96, 62, -560, 34], [150, 70, -600, 40], [206, 66, -540, 38], [262, 74, -500, 44], [330, 78, -470, 46]].forEach(([x, y, z, r], i) => part('grove '+i, 'FOLIAGE', crown([x, y, z], r, 16, i+3), { step: 2.4 }));
+  // behind the bridge and along the far end of the bank: low, so that heads and shoulders stand before the light
+  [[92, 30, -560, 24], [140, 22, -600, 26], [190, 27, -540, 25], [244, 22, -500, 27], [300, 31, -470, 30], [352, 44, -470, 34]].forEach(([x, y, z, r], i) => part('grove '+i, 'FOLIAGE', crown([x, y, z], r, 16, i+3), { step: 2.4 }));
   // a row on the bank, their stems like bars in front of the light
-  [[196, -300, 6], [226, -190, 6.6]].forEach(([x, z, r], i) => { part('stem '+i, 'BARK', new Solid(1).path([[x, BANK-2, z], [x-2, 60, z], [x+3, 130, z]], r, r*.6)); part('crown '+i, 'FOLIAGE', crown([x+4, 156-i*2, z], 48, 22, 11+i), { step: 2.4 }); });
+  [[183, -300, 6], [226, -190, 6.6]].forEach(([x, z, r], i) => { part('stem '+i, 'BARK', new Solid(1).path([[x, BANK-2, z], [x-2, 60, z], [x+3, 130, z]], r, r*.6)); part('crown '+i, 'FOLIAGE', crown([x+4, 156-i*2, z], 48, 22, 11+i), { step: 2.4 }); });
   return G;
 }
 function near() {
@@ -73,6 +73,18 @@ function near() {
   part('trunk', 'BARK', new Solid(3).path([[146, 0, z], [141, 60, z], [143, 120, z], [152, 190, z]], 9.5, 7).path([[142, 116, z], [120, 142, z+4], [84, 158, z+6]], 4.6, 2.4).bone([146, 2, z], [128, -2, z+8], 6, 2.5).relief((x, y, q) => Math.sin(y*.16+Math.sin(x*.5)*1.4)*.35+Math.sin(x*1.1+y*.05)*.5), { step: 1.1 });
   const L = new Solid(1.6); [[150, 158, 20], [124, 163, 17], [100, 166, 16], [78, 168, 15], [56, 171, 13], [34, 173, 11], [14, 175, 8], [132, 148, 11], [108, 152, 9.5], [84, 155, 9], [62, 160, 8], [44, 164, 6]].forEach(([x, y, r], i) => { for (let j = 0; j < 6; j++) L.egg([x+(rnd(i, j)-.5)*r*1.7, y+(rnd(i, j, 2)-.5)*r*1.3, z+6+(rnd(i, j, 3)-.5)*r], r*(.42+rnd(i, j, 4)*.2)); });
   part('leaves', 'FOLIAGE', L.relief((x, y, q) => lump(x, y, q)*1.3), { step: 1.2 });
+  return G;
+}
+
+// ---- what stands before everything: a dark frame at the edges of the picture ----
+function frame() {
+  const G = group(), { part } = G, z = 62, b = -90, Q = [];
+  for (let i = 0; i < 22; i++) { const w = i%2 ? 24 : 21.4; Q.push({ c: [-146+w/2-6, i*8.4, z], h: [w/2+6, 4, 8] }); }          // the corner of a house, its stones long and short in turn
+  part('pier', 'STONE', boxes(Q));
+  const I = new Solid(.4).bone([-126, 144, z], [b+5, 144, z], 1, .8).path([[-126, 120, z], [-118, 121, z], [-110, 127, z], [-105, 136, z], [-99, 142, z], [-93, 143, z]], .8, .6).path([[-118, 143, z], [-113, 139, z], [-114, 134, z], [-118, 134, z], [-118.6, 137.4, z]], .7, .5).egg([b+6, 144, z], [1.6, 1.6, 1.6]).bone([b, 144, z], [b, 138, z], .6);
+  I.drum([b, 135, z], UP, (h) => 4-h*.95, 3, .3).egg([b, 138.6, z], [1.3, 1.6, 1.3]).drum([b, 118.6, z], UP, 4.6, .9, .3).bone([b, 118, z], [b, 114.6, z], 1.5, .4);
+  for (let i = 0; i < 6; i++) { const a = i*Math.PI/3+.2; I.bone([b+Math.cos(a)*5.6, 132, z+Math.sin(a)*5.6], [b+Math.cos(a)*4.1, 119, z+Math.sin(a)*4.1], .5); }
+  part('iron', 'COAT', I, { step: .6 }); part('glass', 'STRAW', new Solid(.3).drum([b, 125.5, z], UP, (h) => 4.4+h*.11, 6.2, .3), { step: .6 });
   return G;
 }
 
@@ -122,4 +134,4 @@ const flip = (G) => ({ ...G, name: G.name || 'm', spot: new THREE.Matrix4().make
 const S = (groups) => () => ({ size: [480, 270], eye: eye(), groups: groups() });
 const water = () => { const G = group(); G.part('water', 'WATER', sheet([[-900, 900, 120], [-900, 900, -480]], 0)); return G; };
 const land = () => [town(), trees(), bank()];
-export const views = { canal: S(() => [...land(), water(), near(), ...folk()]), mirror: S(() => [...land(), ...folk()].map(flip)), swans: S(() => [water(), ...swans()]), below: S(() => swans().map(flip)) };
+export const views = { canal: S(() => [...land(), water(), ...folk()]), front: S(() => [water(), near(), frame()]), mirror: S(() => [...land(), ...folk()].map(flip)), swans: S(() => [water(), ...swans()]), below: S(() => swans().map(flip)) };
