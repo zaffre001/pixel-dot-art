@@ -57,7 +57,8 @@ export function makeRig(spec, pose = {}) {
     J['el' + s] = a.mid; J['wr' + s] = a.end; J['ha' + s] = a.end.clone().add(rest['ha' + s]).sub(wr);
     front['arm' + s].applyQuaternion(turnOf(wr.clone().sub(sh), a.end.clone().sub(J['sh' + s])));
     J['hi' + s] = hi.clone().add(hips);
-    const l = two(J['hi' + s], an.clone().add(move(pose['foot_' + o])), hi.distanceTo(kn), kn.distanceTo(an), RIGHT.clone().multiplyScalar(3).add(kn.clone().sub(hi.clone().lerp(an, 0.5))).add(move(pose['knee_' + o])), 'foot_' + o);
+    const stands = hips.distanceTo(move(pose['foot_' + o])) < 0.01;       // a leg that stands still keeps its drawn knee
+    const l = two(J['hi' + s], an.clone().add(move(pose['foot_' + o])), hi.distanceTo(kn), kn.distanceTo(an), RIGHT.clone().multiplyScalar(stands ? 0 : 3).add(kn.clone().sub(hi.clone().lerp(an, 0.5))).add(move(pose['knee_' + o])), 'foot_' + o);
     J['kn' + s] = l.mid; J['an' + s] = l.end;
     front['leg' + s].applyQuaternion(turnOf(an.clone().sub(hi), l.end.clone().sub(J['hi' + s])));
   }
