@@ -68,5 +68,95 @@
    "hex": "#ffccaa"
   }
  ],
- "ramps": {}
+ "ramps": {
+  "blue": [
+   "black",
+   "darkblue",
+   "blue",
+   "blue",
+   "white"
+  ],
+  "darkblue": [
+   "black",
+   "darkblue",
+   "lavender",
+   "lightgray",
+   "white"
+  ],
+  "green": [
+   "black",
+   "darkgreen",
+   "green",
+   "yellow",
+   "white"
+  ],
+  "darkgreen": [
+   "black",
+   "darkblue",
+   "darkgreen",
+   "green",
+   "yellow",
+   "white"
+  ],
+  "red": [
+   "black",
+   "darkpurple",
+   "red",
+   "pink",
+   "peach",
+   "white"
+  ],
+  "pink": [
+   "black",
+   "darkpurple",
+   "pink",
+   "peach",
+   "white"
+  ],
+  "peach": [
+   "black",
+   "darkpurple",
+   "brown",
+   "peach",
+   "peach",
+   "white"
+  ],
+  "yellow": [
+   "black",
+   "darkpurple",
+   "brown",
+   "orange",
+   "yellow",
+   "yellow",
+   "white"
+  ],
+  "darkpurple": [
+   "black",
+   "darkblue",
+   "darkpurple",
+   "darkpurple",
+   "pink"
+  ],
+  "lavender": [
+   "black",
+   "darkblue",
+   "lavender",
+   "lightgray",
+   "white"
+  ],
+  "white": [
+   "black",
+   "darkblue",
+   "lavender",
+   "lightgray",
+   "white"
+  ],
+  "black": [
+   "black",
+   "darkblue",
+   "lavender",
+   "white"
+  ]
+ },
+ "ramps_note": "Hand-pinned ramps override the automatic ones. A color listed twice in a row skips the +1 light step (PICO-8 has no light blue or light skin tone), so only the shiny +2 highlight shows. Colors not listed use the automatic ramp. For a blue sky gradient give the shape its own \"ramp\": [\"black\", \"darkblue\", \"lavender\", \"blue\", \"lightgray\", \"white\"]. Delete an entry to fall back to auto."
 }
