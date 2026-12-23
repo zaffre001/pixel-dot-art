@@ -7,21 +7,30 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 - `skills/pixel-dot-art/` — the skill itself (SKILL.md, scripts/, references/, palettes/, styles/, examples/).
   `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code) are symlinks to it, so the skill
   is available automatically when an agent runs inside this repo.
+- `skills/pixel-dot-art/scripts/model/` — the three.js half: `solid.js` (volumes, cloth, blocks), `body.js`, `scene.js`, `page.js` (runs in headless Chrome and reads the model
+  off dot by dot), `viewer.js`, and `vendor/` (three.js r170, unchanged). `scripts/dotlib/model.py` starts Chrome, saves the `.ref` and gives it to the drawing script.
 - `assets/` — pictures shown in the READMEs, rebuilt from the examples by `tools/build_gallery.py`.
 - The GitHub Pages site (`docs/`, `tools/build_site.py`) is taken down for now at the maintainer's wish. It shows the old 16-color style;
   to bring it back: `git checkout b7f540c -- docs tools/build_site.py`.
 - `install.sh` — installs the skill into `~/.claude/skills` and/or `~/.agents/skills`.
 
 ## Rules
-- Python 3.8+ standard library only. No third-party imports in `scripts/` (Pillow is optional, import-guarded).
+- Python 3.8+ standard library only. No third-party imports in `scripts/` (Pillow is optional, import-guarded). By the maintainer's decision reference models are built with the
+  bundled three.js in the user's Chrome/Chromium/Edge (`dot.py model`); no Node.js, no npm. Everything else, `paint` with a saved `.ref` included, must work without a browser.
+- Pictures in which pose and solidity matter are drawn from a reference model (`references/model.md`): the maintainer turned down the forge that was drawn from flat shapes
+  because of its drawing (form, pose, construction), not its colouring. Colours stay out of the model files; faces and small details are laid by hand in the `.py`.
 - The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`), approved by the maintainer. `examples/forge.py` is its
-  reference picture (new; the maintainer has not confirmed this picture yet): changes to the engine must not change that picture unless that is the point of the change.
+  reference picture (redrawn from a model; the maintainer has not confirmed this picture yet): changes to the engine must not change that picture unless that is the point of the change.
 - It has no fixed view, proportions or faces; do not write such rules into it.
 - One number of tones over a whole figure: the maintainer rejected a knight whose face alone was painted finer ("only the face is realistic").
 - The hints for each material and the lone-dot shares in `references/lit-style.md` (sections 6 and 7) come from the maintainer. The shares are for
   comparison: never scatter dots to reach them. `orphan_dots` counts only dust and must stay 0.
 - The 16-color mode (`render`, `pixelize`) is an option the user asks for. Its default palette is DawnBringer 16 (`db16`); do not change it
   without the maintainer's OK.
+- After changing `scripts/model/` or an `examples/*.js`, build the models again and look at the clay and the black figures (commit the new `.ref` with the `.js`):
+  ```bash
+  for f in forge things; do python3 skills/pixel-dot-art/scripts/dot.py model skills/pixel-dot-art/examples/$f.js --out out/ & done; wait
+  ```
 - After changing drawing code, render every example and keep the numbers at zero:
   ```bash
   for f in forge things; do
@@ -33,5 +42,5 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   done
   ```
   Then look at the pictures -- zeros do not mean the art still looks right.
-- Rebuild the README pictures with `python3 tools/build_gallery.py` when examples or drawing code change.
+- Rebuild the README pictures with `python3 tools/build_gallery.py` when examples or drawing code change; with `--models` when a model changed (also rebuilds `assets/model.png`).
 - Docs are bilingual. Keep each pair in sync when you change one: `README.md` / `README.en.md`, `references/*.md` / `references/*.en.md`.

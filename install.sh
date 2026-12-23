@@ -45,6 +45,10 @@ for dir in "${targets[@]}"; do
 done
 
 if [ "$action" = install ]; then
-  command -v python3 >/dev/null || echo "warning: python3 not found -- the skill's scripts need Python 3.8+"
+  if ! command -v python3 >/dev/null; then
+    echo "warning: python3 not found -- the skill's scripts need Python 3.8+"
+  elif ! (cd "$SRC/scripts" && python3 -B -c 'import sys; from dotlib.model import find_chrome; sys.exit(not find_chrome())'); then
+    echo "note: no Chrome, Chromium or Edge found -- reference models (dot.py model) need one; drawing from shapes and the 16-color mode work without"
+  fi
   echo "done. Restart Claude Code / Codex if the skill does not show up."
 fi

@@ -5,6 +5,9 @@
 The principles are distilled from [Pixelcore](https://github.com/xikhar/pixelcore) (MIT); colour follows James Gurney's *Color and Light* and Pixelcore.
 The code is written new for the Python standard library (`scripts/dotlib/lit.py`).
 
+**Where pose and solidity matter (people, animals, vehicles, rooms), the form is first built as a model → [`model.en.md`](model.en.md).** This guide is about giving
+light and colour to that form, and about drawing from flat shapes without a model. Both can be mixed in one picture (add `f.put` to the `Frame` that holds the model).
+
 ## Contents
 1. Principles
 2. Order of work
@@ -41,7 +44,7 @@ Colour:
 
 1. Say the light in one sentence: "A warm afternoon sun in front on the left, the blue sky fills the shade."
 2. List the planes. `put` the farthest first — what is put later lies in front.
-3. Put only the big shapes, render and look. It must already read.
+3. Put only the big shapes, render and look. It must already read. With a model, the clay and the black figure are this step.
 4. Tune shadows with `near` and `thick`. Shadows tie things to the ground and give the picture its diagonals.
 5. Give the big faces a `texture`. Patterns of the thing itself (the rail of a door, shutters) move the tone by single steps with `off`.
 6. Eyes, mouth and glints come last, laid by hand with `dots`.
@@ -87,6 +90,23 @@ Colour:
 With a unit number the edges of lamplight break along the units; without one use `None`.
 
 In place of the material you may pass `fn(x, y) -> Mat` (or `None` for a hole): a striped awning, the arms on a shield.
+
+### The smallest example (without a model)
+
+```python
+from dotlib.lit import BASE, DAYS, DEEP, Frame, Mat, blob, ellipse, limb, rect
+
+CLAY, TEA, BLUE = Mat('#b8654c'), Mat('#8c5a34', .3), Mat('#40709f')        # one local colour for each material
+
+def draw():
+    f = Frame(32, 32, DAYS['day'])                                         # width, height, light
+    f.put(limb([(21, 12, 3), (28, 14, 3), (27, 21, 3), (21, 23, 3)]), CLAY, near=2, thick=3)      # handle
+    f.put(blob([(6, 9, 0), (22, 9, 0), (21, 25), (18, 28, 0), (10, 28, 0), (7, 25)]).tube(), CLAY, near=4, bulge=4, part='mug')
+    f.put(rect(6, 17, 16, 3), BLUE, near=8, part='mug', face=lambda x, y: ((x - 13.5) / 9, 0, .7))  # band: same surface as the body
+    f.put(ellipse(14, 9, 8, 3), CLAY, near=9, part='mug', face=(0, -.8, .6))
+    f.put(ellipse(14, 9.5, 6.4, 1.9), TEA, near=9, thick=0, fix=DEEP)
+    return f
+```
 
 ### Others
 - `f.dots(x, y, ['k..k', 'k..k'], {'k': (HAIR, INK)})` — lays dots by hand. They are exempt from cleanup. Every single dot that means something is laid this way.
@@ -154,12 +174,12 @@ f.lamps.append(Lamp(64.5, 73, 30, color=(1.5, .80, .28), reach=130, halo=9))
 - **Walls** — lay `courses` faintly (`worn` .1–.3, `joints` .15–.3); bare stones gather two or three rows at a time near corners. Shadows of windows, signs and roofs fill the wall.
 - **Floors** — `face=UP`, `near=lambda x, y: (y - floor_start) * 1.25`. Courses of paving widen toward the bottom.
 - **Far towns, hills** — material `.at(.3)`, only two steps `BASE`/`SHADE` with `fix`. A window is two dots.
-- **People** — place them in coordinates measured from the feet `(X, Y)`. Raise `near` in the order far limbs → body → head → near arm. All `actor=True`.
+- **People** — build them as a model (`model.en.md`, section 4). Without Chrome, from shapes alone, place them in coordinates measured from the feet `(X, Y)`. Raise `near` in the order far limbs → body → head → near arm. All `actor=True`.
   One thing blown to one side (cape, hair, skirt) shows movement. One big plane and two clusters for the eyes are enough for a face.
 
 ## 6. Hints for each material
 
-These tell where the dots go. They do not fix sizes, proportions or what a face looks like. Worked examples: `knight` and `smith` in `examples/things.py`, `rock` in `examples/forge.py`.
+These tell where the dots go. They do not fix sizes, proportions or what a face looks like. Worked examples: `knight` and `smith` in `examples/things.py`.
 
 **Keep one number of tones over the whole body.** A face breaks into light and shade like the clothes, two tones; add no middle tones on cheeks, forehead or under the eyes. A face painted finer than the rest looks as if it came from a photograph.
 
@@ -176,8 +196,8 @@ These tell where the dots go. They do not fix sizes, proportions or what a face 
 
 In code:
 - **Lines one dot wide** (folds, bands, stripes) are laid with `tone=`. Laid with `fix` they are cleaned away, and an actor loses its outline.
-  `things.py` has functions ready to use: `folds` (cloth), `plate` (armour), `hide` (leather), `glints` (rivets and reflections), `sword`.
-- Do not build faces, hair and hands from shapes; lay them as rows of letters (`YOUNG`, `BEARDED`, `FIST`).
+- With a model, folds come from `soft` and `fold`, reflections on plate from `v.glint`, the bright line on a blade from `v.line`, the gaps between fingers from `v.fingers`.
+- Do not leave eyes, brows, nose and mouth to shapes or to the shading of a model; lay them as rows of letters at the marks (`smith_face` in `things.py`).
 - Put the colours of small details in `KEEP`. Rare colours are merged into a similar common one.
 
 ## 7. How dense the dots are

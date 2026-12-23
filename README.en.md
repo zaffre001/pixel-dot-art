@@ -4,19 +4,24 @@
 
 **An agent skill that turns a one-line prompt into pixel art** — the same folder works in both Claude Code and OpenAI Codex.
 
-![A forge at the foot of a hill: a knight with a broken sword, a smith hammering a new one, a slime that followed with the lost tip still in its head](assets/forge.png)
+![Inside a forge: a red-bearded smith lifting a hammer over the anvil, a fire burns in a brick hearth, a water butt and a bench stand by](assets/forge.png)
 
-The agent writes a short Python drawing script; the engine **computes light, shadow and colour** and lays the dots.
-Below is the same forge with the hour of the light and the colours of the sky changed. At night the fire burns higher, a lantern is lit and the stars are out.
+Like a painter with a sitter, the agent first **builds a model in three.js** and checks pose and form on it.
+Looking at that model, it writes a Python script that chooses the materials and lays the face and the small things; the engine **computes light, shadow and colour** and draws the dots.
+
+![From left: the smith as a clay model, the black figure that tests the pose, and the dots drawn from them](assets/model.png)
+
+Below is the same forge at other hours of the light. At night the hearth and the lantern light the room.
 
 ![The same picture before sunset](assets/forge_golden.png)
 
-![The same forge at night: the furnace and a lantern under the eave](assets/forge_night.png)
+![The same forge at night: the hearth and a hanging lantern glow in the blue dark](assets/forge_night.png)
 
-![Knight, smith, potion, mushroom, apple, slime, treasure chest](assets/things.png)
+![Smith, potion, mushrooms, knight, slime, apple, treasure chest](assets/things.png)
 
 | Rule | What it means |
 |---|---|
+| Model first | People, animals and rooms are built in three dimensions before they are drawn. No colour before the black figure alone tells what is happening |
 | Computed light | One sun or moon, plus lamps: lit faces, shade and cast shadows are computed from the form. No hand-painted shading, so everything belongs to one scene |
 | One local colour | Each material gets a single mid-tone. Sunlight makes its lit face, skylight its shade |
 | Texture | Things wear in their own units: blocks, boards, tiles. No round stains |
@@ -28,7 +33,8 @@ Below is the same forge with the hour of the light and the colours of the sky ch
 The principles are distilled from [Pixelcore](https://github.com/xikhar/pixelcore) (MIT); colour follows James Gurney's *Color and Light* and Pixelcore.
 A fixed 16-color palette, dithering and a PICO-8 game look can be chosen too.
 
-No image model and no external API. **Python 3.8+ standard library only.**
+No image model and no external API. It runs on the **Python 3.8+ standard library**; only the step that builds a model opens
+**one of Chrome, Chromium or Edge** without a window. three.js is included, so there is no Node.js and nothing else to install.
 
 ## Install
 
@@ -91,32 +97,53 @@ The scripts work without an agent too.
 
 ```bash
 cd skills/pixel-dot-art
+python3 scripts/dot.py model examples/things.js --view knight --out out/   # look at one model: clay and black figure (needs Chrome)
+python3 scripts/dot.py model my.js --out out/ --viewer                     # read your own model -> my.ref, plus an HTML page to turn it
 python3 scripts/dot.py paint examples/forge.py --out out/                 # the reference picture (320×180)
 python3 scripts/dot.py paint examples/forge.py draw golden --out out/     # the same picture before sunset
 python3 scripts/dot.py paint examples/forge.py draw night --out out/      # the same forge by firelight
-python3 scripts/dot.py paint examples/things.py --out out/                 # knight, smith, slime, apple, potion, mushroom, chest
+python3 scripts/dot.py paint examples/forge.py draw day blow --out out/   # the same forge at the moment of the blow
+python3 scripts/dot.py paint examples/things.py --out out/                 # smith, knight, slime, apple, potion, mushrooms, chest
 python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16-color mode: scene JSON -> pixel art
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # image -> pixel art
 python3 scripts/dot.py dump out/apple.png                                  # text map with coordinates
 ```
 
-A drawing script:
+An example: the model `mug.js` and the picture `mug.py`.
+
+```js
+import { Solid, turn } from 'solid';
+import { group, place, flat } from 'scene';
+
+function mug() {
+  const G = group('mug'), up = turn();                                  // directions are [forward, left, up]; the ground is up = 0
+  G.part('body', 'CLAY', new Solid(1).drum([0, 0, 10], up, 9, 10, 1).cut(new Solid().drum([0, 0, 13], up, 7.6, 9, .5), .5));
+  G.part('handle', 'CLAY', new Solid(1).path([[8, 0, 16], [13, 0, 15], [14, 0, 9], [8.6, 0, 5]], 1.5));
+  G.part('band', 'BLUE', new Solid(.2).drum([0, 0, 7], up, 9.3, 1.6, .3));
+  G.part('tea', 'TEA', new Solid(.2).drum([0, 0, 16.4], up, 7.8, .4, .1));
+  G.marks.steam = [0, 0, 22];                                           // a name by which the picture finds this place
+  return G;
+}
+export const views = { mug: () => ({ size: [34, 34], eye: flat(34, 34, { pitch: 28, on: [14, 28] }), groups: [place(mug(), [0, 0, 0], -25)] }) };
+```
 
 ```python
-from dotlib.lit import BASE, DAYS, DEEP, Frame, Mat, blob, ellipse, limb, rect
+from dotlib.lit import DAYS, Frame, Mat
+from dotlib.model import Reference
 
-CLAY, TEA, BLUE = Mat('#b8654c'), Mat('#8c5a34', .3), Mat('#40709f')        # one local colour for each material
+M = {'CLAY': Mat('#b8654c'), 'BLUE': Mat('#40709f'), 'TEA': Mat('#8c5a34', .3), 'WHITE': Mat('#ffffff', flat=True)}   # one local colour for each material
 
 def draw():
-    f = Frame(32, 32, DAYS['day'])                                         # width, height, light
-    f.put(limb([(21, 12, 3), (28, 14, 3), (27, 21, 3), (21, 23, 3)]), CLAY, near=2, thick=3)      # handle
-    f.put(blob([(6, 9, 0), (22, 9, 0), (21, 25), (18, 28, 0), (10, 28, 0), (7, 25)]).tube(), CLAY, near=4, bulge=4, part='mug')
-    f.put(rect(6, 17, 16, 3), BLUE, near=8, part='mug', face=lambda x, y: ((x - 13.5) / 9, 0, .7))  # band: same surface as the body
-    f.put(ellipse(14, 9, 8, 3), CLAY, near=9, part='mug', face=(0, -.8, .6))
-    f.put(ellipse(14, 9.5, 6.4, 1.9), TEA, near=9, thick=0, fix=DEEP)
+    v = Reference(__file__)['mug']                                      # the view 'mug' of mug.ref
+    f = Frame(v.w, v.h, DAYS['day'])
+    v.put(f, M, {'body': dict(soft=1), 'band': dict(line=False, thick=1), 'tea': dict(line=False)})   # how each part is handled
+    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # a reflection
     return f
 ```
 
+You can also draw from flat shapes without a model ([`lit-style.en.md`](skills/pixel-dot-art/references/lit-style.en.md), section 3).
+
+- Building models: [`references/model.en.md`](skills/pixel-dot-art/references/model.en.md)
 - Style guide and functions: [`references/lit-style.en.md`](skills/pixel-dot-art/references/lit-style.en.md)
 - 16-color, retro and PICO-8 mode, image conversion: [`references/classic-style.en.md`](skills/pixel-dot-art/references/classic-style.en.md),
   scene JSON format [`scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md), dithering research [`dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md)
@@ -125,6 +152,8 @@ def draw():
 
 ```text
 skills/pixel-dot-art/     the skill (SKILL.md, scripts/, references/, palettes/, styles/, examples/)
+  scripts/model/          the model kit (volumes, cloth, body, camera) and three.js
+  examples/*.js, *.ref    the models of the examples, and what was read from them (so that paint works without Chrome)
   agents/openai.yaml      Codex UI metadata (ignored by Claude Code)
 .claude/skills/           -> symlink to skills/ (Claude Code finds it inside the repo)
 .agents/skills/           -> symlink to skills/ (Codex finds it inside the repo)
@@ -134,5 +163,6 @@ install.sh                installs into ~/.claude/skills and ~/.agents/skills
 
 ## License
 
-[MIT](LICENSE). The style's principles are distilled from Pixelcore (MIT, © 2026 Shikhar); the code is written new. The palettes are their authors' public palettes —
+[MIT](LICENSE). The style's principles are distilled from Pixelcore (MIT, © 2026 Shikhar); the code is written new.
+[three.js](https://github.com/mrdoob/three.js) (MIT, © 2010-2024 three.js authors) is included unchanged in `scripts/model/vendor/`. The palettes are their authors' public palettes —
 DawnBringer 16 (DawnBringer), PICO-8 (Lexaloffle), Sweetie 16 (GrafxKid), Endesga 16 (Endesga).

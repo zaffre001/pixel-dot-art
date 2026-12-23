@@ -2,6 +2,7 @@
 """Pixel 'dot' art generator -- fixed grid, light computed from form, few colors, clean dots.
 
 Commands
+  model    MODEL.js            build a three.js reference model in Chrome: clay picture + MODEL.ref for the drawing script
   paint    SCRIPT.py           run a drawing script (dotlib/lit.py) -- the house style
   render   SCENE.json          draw a scene description with a fixed 16-color palette (classic, retro, pico8)
   pixelize IMAGE               convert any image (e.g. from an image model) to the grid/palette
@@ -11,8 +12,8 @@ Commands
   sheet    A.png B.png ...     contact sheet to compare variants
   dump     IMAGE.png           text map of the dots with coordinates
 
-Pure Python 3 standard library. Pillow is used only if installed (to read
-non-PNG inputs). Run `python3 dot.py <command> -h` for options.
+Pure Python 3 standard library; `model` also needs Chrome, Chromium or Edge (three.js is
+bundled). Pillow is used only if installed (to read non-PNG inputs). Run `python3 dot.py <command> -h` for options.
 """
 import argparse
 import json
@@ -157,6 +158,11 @@ def cmd_paint(args):
         with open(files['report'], 'w', encoding='utf-8') as fp:
             json.dump(report, fp, indent=1, ensure_ascii=False)
         print(json.dumps({k: v for k, v in report.items() if k not in ('palette', 'files')}, ensure_ascii=False), '->', files['upscaled'])
+
+
+def cmd_model(args):
+    from dotlib import model
+    model.main(args)
 
 
 def cmd_render(args):
@@ -346,6 +352,13 @@ def main():
     p.add_argument('--unit', type=int, help='screen px per dot')
     p.add_argument('--bg', help='fill empty dots with this #hex color (default: transparent)')
     p.set_defaults(fn=cmd_paint)
+
+    p = sub.add_parser('model', help='build a 3D reference model (MODEL.js) and save what each dot of it shows as MODEL.ref; needs Chrome')
+    p.add_argument('model')
+    p.add_argument('--out', default='out', help='where the pictures of the model go (clay and black figure)')
+    p.add_argument('--view', help='only look at this view; the .ref is not written')
+    p.add_argument('--viewer', action='store_true', help='also write a page in which the model can be turned')
+    p.set_defaults(fn=cmd_model)
 
     p = sub.add_parser('render', help='render a scene json (fixed 16-color palette)')
     p.add_argument('scene')
