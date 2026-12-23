@@ -58,17 +58,30 @@ def grid(body, unit=6):
 
 
 def compare(body, figure, path, unit=6):
-    """The 3D figure over the body it stands for; returns the share of each that the other covers."""
-    files, _ = scene.shoot(figure, scene.looks_of({'materials': {}}), None, [scene.job('figure')])
+    """The 3D figure over the body it stands for; returns the share of each that the other covers, and how much of the hips and
+    thighs and of the arms is the same part in both: trunk, limb in front or limb behind."""
+    parts = {r: (k, k, k) for k, r in enumerate(('torso', 'leg_l', 'leg_r', 'arm_l', 'arm_r', 'skin'), 1)}
+    flat = {**{k: '#090909' for k in ('foot_l', 'foot_r', 'ink', 'iris', 'white', 'brow', 'blush')},
+            **{k: '#%02x%02x%02x' % c for k, c in parts.items()}}
+    files, _ = scene.shoot({**figure, 'rough': flat}, scene.looks_of({'materials': {}}), None, [scene.job('figure'), scene.job('parts', doll='rough')])
+    name = {c: r for r, c in parts.items()}
+    seen = {p: name.get(c) for p, c in scene.read(files['parts']).items()}
     own, fig = set(body.dots), set(scene.read(files['figure']))
-    both = own & fig
+    both, J, limbs = own & fig, body.joints, ('arm_l', 'arm_r')
+    legs = {p for p in both if body.region[p] in ('torso', 'leg_l', 'leg_r') and seen.get(p) in ('torso', 'leg_l', 'leg_r') and body.groin
+            and body.groin[0][1] - 4 <= p[1] <= (J['crotch'][1] + min(J['knee_l'][1], J['knee_r'][1])) / 2}
+    arms = {p for p in both if body.region[p][:4] not in ('head', 'neck', 'hand') and seen.get(p) not in (None, 'skin') and (body.region[p] in limbs or seen.get(p) in limbs)}
+    wrong = {p for p in legs | arms if seen[p] != body.region[p]}
     xs, ys = [x for x, _ in own | fig], [y for _, y in own | fig]
     x0, y0, w, h = min(xs) - 3, min(ys) - 3, max(xs) - min(xs) + 7, max(ys) - min(ys) + 7
     px = [(236, 233, 242, 255)] * (w * h)
     for (x, y) in own | fig:
-        px[(y - y0) * w + x - x0] = (150, 148, 165, 255) if (x, y) in both else (224, 72, 96, 255) if (x, y) in own else (70, 130, 220, 255)
+        px[(y - y0) * w + x - x0] = ((240, 190, 40, 255) if (x, y) in wrong else (150, 148, 165, 255) if (x, y) in both
+                                     else (224, 72, 96, 255) if (x, y) in own else (70, 130, 220, 255))
     IO.write_png(path, *IO.upscale(w, h, px, unit))
-    return {'body_covered': round(len(both) / len(own), 3), 'figure_on_body': round(len(both) / len(fig), 3)}
+    alike = lambda band: round(1 - len(wrong & band) / len(band), 3)
+    return {'body_covered': round(len(both) / len(own), 3), 'figure_on_body': round(len(both) / len(fig), 3),
+            **({'hips_and_thighs_alike': alike(legs)} if legs else {}), **({'arms_alike': alike(arms)} if arms else {})}
 
 
 def eye(body):

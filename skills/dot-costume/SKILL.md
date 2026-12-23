@@ -33,6 +33,7 @@ python3 SKILL_DIR/scripts/costume.py grid mage_f --out grid.png
 
 - 그림이 없는 바디는 목록에 나온 공모전 글에서 1280×975 시트를 받아 `costume.py body 이름 --from sheet.png`로 되살린다.
 - `3D figure`가 없는 바디는 자세를 3D로 적어야 한다. `costume.py fit 이름`이 그림에서 굵기를 재어 첫 값을 만든다. [`references/figure.md`](references/figure.md)를 읽는다.
+- 바디는 반쯤 돌아서 있어 앞 허벅지가 뒤 허벅지를, 몸통이 뒤쪽 팔을 가린다. 보이는 폭을 굵기로 읽지 않는다. 사타구니와 팔의 경계는 바디의 `groin`과 `inner`에 있고, `costume.py match 이름`의 노란 곳이 어긋난 곳이다.
 
 ### 2. 기획
 

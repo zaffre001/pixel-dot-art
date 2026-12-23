@@ -12,7 +12,8 @@ export default function costume(rig) {
 
   // ==== shorts: a seat and two legs
   const sid = newId();
-  torso('pants', shell(grow(1.2)).piece(38, 57, { nu: 48 }), 'navy', { id: sid });
+  const hips = shell(grow(1.2).filter(r => r[0] > 45));      // loose cloth is cut from the hips, not from the wedge between the thighs
+  torso('pants', hips.piece(42.5, 57, { nu: 48 }), 'navy', { id: sid });
   for (const s of 'LR') {
     const leg = [J['hi' + s], J['kn' + s], J['an' + s]], front = rig.front['leg' + s], id = newId();
     add('pants', limb(leg, t => keyed([[0, 5.4], [0.2, 5.6], [0.44, 5.2]], t)[0], { t1: 0.42, capStart: true, front }), 'navy', { back: 'navy', id });

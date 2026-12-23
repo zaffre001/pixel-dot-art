@@ -11,6 +11,25 @@ export const SOLE = 0.9;                    // height of the sole over the floor
 export const girth = (rig, name) => { const keys = rig.spec.build?.[name] || (name.startsWith('arm') ? ARM : LEG); return t => keyed(keys, t)[0]; };
 export const sizeOf = (rig, part) => { const k = rig.spec.build?.[part] ?? 1; return Array.isArray(k) ? k : [k, k, k]; };      // head, hand, foot: 1 is the mannequin's
 
+// loose cloth lies over the thighs: what an apron, a skirt or the tail of a sash has inside a thigh is pushed out from the
+// middle of the body until it clears the drawn leg by `gap` dots. Takes a point or a piece, cut on the standing body.
+export function drape(rig, what, gap = 1.8, to = null) {
+  const { rest } = rig, bones = ['L', 'R'].map(s => [rest['hi' + s], rest['kn' + s], girth(rig, 'leg' + s)]);
+  const push = p => {
+    const u = to ? to.clone() : V(p.x - rest.pelvis.x, 0, p.z - rest.pelvis.z); if (u.lengthSq() < 1e-6) u.set(0, 0, 1); u.normalize();
+    for (let i = 0; i < 6; i++) for (const [a, b, thick] of bones) {
+      const d = b.clone().sub(a), t = p.clone().sub(a).dot(d) / d.lengthSq(); if (t < -0.1 || t > 1) continue;
+      const need = thick(Math.max(0, t) / 2) + gap, far = p.distanceTo(a.clone().addScaledVector(d, t));
+      if (far < need) p.addScaledVector(u, need - far);
+    }
+    return p;
+  };
+  if (what.isVector3) return push(what.clone());
+  const at = what.attributes.position, p = V(0, 0, 0);
+  for (let i = 0; i < at.count; i++) { push(p.fromBufferAttribute(at, i)); at.setXYZ(i, p.x, p.y, p.z); }
+  at.needsUpdate = true; what.computeVertexNormals(); return what;
+}
+
 // a foot (or a shoe `g` dots thicker; closed: its tips are round) on the standing leg; rig.feet[s].go takes it to the pose
 export function foot(rig, s, g = 0, closed = false) {
   const { at: a, dir: d } = rig.feet[s], side = V(d.z, 0, -d.x), z = sizeOf(rig, 'foot')[0], keys = [[0, 0.2, 1.6], [0.07, 2, 4], [0.32, 2.4, 5.4], [0.58, 2.8, 3.6], [0.82, 2.9, 2.6], [0.95, 2, 1.9], [1, 0.3, 0.8]];

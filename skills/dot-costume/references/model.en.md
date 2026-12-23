@@ -134,6 +134,7 @@ On the left the wand ends at the hand and seems to lie behind it. On the right i
 | `limb([points], radius function, { t0, t1, front, capStart })` | a tube around a limb, or a lock of hair. `t` runs from 0 to 1 along it |
 | `surface((u, v) => point, nu, nv, closed)` | any surface from a formula: hats, fringes, wings |
 | `bow`, `rose`, `moon`, `oval`, `decal`, `slab`, `ribbon` | a bow, a rose, outlines of a crescent and an oval, a pattern laid on a surface, a thick plate, a band |
+| `drape(rig, piece, gap, to)` (`dot3d/doll`) | lays an apron, a sash or a skirt on the thighs. Only what is inside a thigh is pushed out until it clears it by the gap (1.8 dots if left out). Without a direction it goes outwards from the middle of the body. Use it on a piece cut on the standing body |
 | `girth(rig, 'armL')(t)` (`dot3d/doll`) | the radius of this body's limb. `t` is 0 at the shoulder or hip, 0.5 at the elbow or knee, 1 at the wrist or ankle |
 | `sizeOf(rig, 'head')` (`dot3d/doll`) | the size of the head against the mannequin's, `[x, y, z]`. Multiply hair and hats by it. There are `hand` and `foot` too |
 | `foot(rig, 'L', thickness, true)` (`dot3d/doll`) | the base of a shoe around the foot. `true` closes the toe and the heel |

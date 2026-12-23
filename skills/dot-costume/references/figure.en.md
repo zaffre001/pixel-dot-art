@@ -5,11 +5,12 @@
 The clothes are worn by a 3D figure and the picture is laid on the original body. For the two to meet, the pose of the body has to be written as 3D numbers.
 That is `figure` in `bodies/name.json`. `mage_f` and `mannequin` already have one.
 
-## The 3 core sentences
+## The 4 core sentences
 
 1. [Read the place on the picture, and decide only the depth.](#1-read-the-place-decide-the-depth)
-2. [Where the drawing is smaller than the figure there is a hole. Fill it with the original dots first.](#2-fill-gaps-with-the-original-dots)
-3. [Keep a turned face as a drawing of its own, a few dots away from the standing one.](#3-keep-turned-faces-as-drawings)
+2. [On a turned body the near part hides the far one. Do not read the width you see as the thickness.](#2-divide-an-overlap-along-the-near-line)
+3. [Where the drawing is smaller than the figure there is a hole. Fill it with the original dots first.](#3-fill-gaps-with-the-original-dots)
+4. [Keep a turned face as a drawing of its own, a few dots away from the standing one.](#4-keep-turned-faces-as-drawings)
 
 ## 1. Read the place, decide the depth
 
@@ -49,9 +50,51 @@ Names of the joints: `head neck shL elL wrL haL hiL knL anL`, and `R` for the ot
 | When a forearm looks short it points forward or back: use the depth to give it its length | Take the length you see as the length of the bone |
 | Lay the two over each other with `costume.py match name` and shrink the red and the blue | Trust the numbers and start on the clothes |
 
-In the `match` picture grey is where both are, red is body only, blue is figure only. For `mage_f` 94 % of the body is covered.
+In the `match` picture grey is where both are, red is body only, blue is figure only. Yellow is where both are but show different parts. For `mage_f` 94 % of the body is covered.
 
-## 2. Fill gaps with the original dots
+## 2. Divide an overlap along the near line
+
+> **Core: on a turned body the near part hides the far one. Do not read the width you see as the thickness.**
+
+Every body stands half turned. So the near thigh hides part of the far thigh, and the trunk hides part of the far arm.
+
+![The mannequin's parts in colors: divided by the nearest bone on the left, along the near line on the right](figure/overlap.png)
+
+On the left the place where the legs part was taken for the crotch, and the far arm (purple) took the edge of the trunk. The right one is correct.
+
+| DO | DON'T |
+|---|---|
+| Follow the inner line of the near thigh upwards. Where it turns is the crotch | Take the place where the ground begins to show between the legs. That is 1 to 13 rows too low, by body |
+| In rows where the thighs overlap, everything up to the near thigh's inner line is near thigh | Give each leg half of such a row |
+| Trust only the outer line of the far arm. The line on its inner side is the outline of the trunk | Put the bone in the middle of the width you see. The arm gets thin and the elbow moves out |
+| Put a hidden bone half the thickness of the near limb inside the outer line, even if that is behind the trunk | Write the width of the visible strip as the thickness of the limb |
+| Widen the trunk up to its outline. Raise only the side value (the second one), not front and back | Leave the trunk narrow by what the arm had taken. The clothes come out smaller than the body |
+
+Write the lines you find into the JSON of the body. The 15 game bodies and the mannequin already have them.
+
+```json
+"groin": [[65, 92], [60, 95], [60, 108]],
+"inner": {"arm_l": [[53, 67], [52, 75], [50, 93], [-99, 101], [0, 109]], "arm_r": [[63, 67], [65, 81], [68, 93], [99, 100], [0, 108]]}
+```
+
+| Value | Meaning |
+|---|---|
+| `groin` | three dots: the upper end of the crease of the far thigh, the crotch, the place where the ground begins to show between the legs |
+| `inner` | for each arm a list of `[column, from this row on]`: the column of the arm's dot closest to the trunk. 99 (-99 for the left arm) where the whole arm is hidden; the last pair is `[0, first row after the arm]` |
+
+`fit` reads both and takes the thickness of a hidden thigh or arm from the near one. `match` also gives `hips_and_thighs_alike` and `arms_alike`: how much of hips and thighs, and of the arms, is the same part in figure and body. 0.8 is enough. Most of the yellow that remains lies along the crease of the hips and around the shoulders.
+
+| Body | Hips and thighs, before → after | Arms, before → after |
+|---|---|---|
+| `mage_f` | .83 → .89 | .73 → .93 |
+| `fighter_f` | .52 → .83 | .90 → .90 |
+| `swordman_m` | .70 → .88 | .78 → .87 |
+| `gunner_m` | .66 → .91 | .93 → .95 |
+| `priest_m` | .68 → .93 | .98 → .98 |
+
+Before means the old figure measured against the corrected borders. The borders were set by eye on enlarged pictures. They were not compared with material of the original artists.
+
+## 3. Fill gaps with the original dots
 
 > **Core: where the drawing is smaller than the figure there is a hole. Fill it with the original dots first.**
 
@@ -65,7 +108,7 @@ In the `match` picture grey is where both are, red is body only, blue is figure 
 
 `draw` fills gaps shut in by clothes in this order. A gap that reaches the outside is the outline and stays. So does a gap the body itself has, as between arm and waist, unless cloth covers it.
 
-## 3. Keep turned faces as drawings
+## 4. Keep turned faces as drawings
 
 > **Core: keep a turned face as a drawing of its own, a few dots away from the standing one.**
 
@@ -86,4 +129,5 @@ python3 SKILL_DIR/scripts/costume.py body my_hero --figure my_hero.json
 ```
 
 This draws a body picture from a JSON file with a `figure` and a `face` (the dots of the face). `bodies/mannequin.json` is the model. A body made this way can be published.
+The script also fills in `inner`. Write `groin` after looking at the finished picture and run it once more.
 The script fills in `also`: dots that are easily taken for another part, such as a thigh beside the hand. When a strip of skin stays beside the clothes on a game's body, write those dots here by hand: `"also": {"leg_r": [[78, 83]]}`.

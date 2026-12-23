@@ -155,7 +155,7 @@ Every rule has one core sentence and DO / DON'T. They were measured while copyin
 | Setting the outline before painting | [Silhouette](skills/pixel-dot-art/references/silhouette.en.md) | 10 | [`silhouette-data.en.md`](skills/pixel-dot-art/references/silhouette-data.en.md) |
 | Choosing colors and placing tones | [Colouring](skills/pixel-dot-art/references/coloring.en.md) | 11 | [`coloring-data.en.md`](skills/pixel-dot-art/references/coloring-data.en.md) |
 | Building a costume in 3D | [Costume model](skills/dot-costume/references/model.en.md) | 8 | |
-| Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 3 | |
+| Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 4 | |
 | Making a walk, an idle or an attack | [Motion](skills/dot-animation/references/motion.en.md) | 11 | [`motion-data.en.md`](skills/dot-animation/references/motion-data.en.md) |
 
 To hand a whole costume and its idle GIF to an agent that is new to this repository, give it the [handoff instructions](skills/dot-costume/references/handoff.en.md): the steps, a pass mark for each, a pass table and the designs of five costumes.

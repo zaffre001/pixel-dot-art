@@ -49,9 +49,59 @@ def centred(b, kind, s):
         u = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
         k = 0.18 if i == 0 else 0 if i == 1 else -0.12       # not at the very end, where trunk and foot begin
         q = across(dots, (P[i][0] + u[0] * L * k, P[i][1] + u[1] * L * k), u)
-        m = max(-2.5, min(2.5, q[0])) if q and i else 0
+        m = max(-2.5, min(2.5, q[0])) if q and i and not (kind == 'arm' and cut(b, s, b.joints[f'{j}_{s}'][1])) else 0
         out[j] = (P[i][0] - u[1] * m, P[i][1] + u[0] * m)
     return out
+
+
+def cut(b, s, y):
+    """Does the trunk hide a part of this arm in a row? Then only its outer edge is true."""
+    side, other = (1, 'l') if s == 'r' else (-1, 'r')
+    line, wide = b.edge('arm_' + s, y), lambda q: len({x for x, w in b.of('arm_' + q) if w == y})
+    return line is not None and (abs(line) > 90 or ((line - side, y) in b.dots and (line, y) in b.dots and wide(s) < wide(other)))
+
+
+def thighs(b):
+    """{side: (x of the hip joint, radius of the thigh at its top)}. The thigh in front shows its whole width. The one behind
+    does so only from the row where daylight begins; above it only its outer edge is true, and it is as thick as the other."""
+    if not b.groin:
+        return {}
+    (_, fork, day), out = b.groin, {}
+    far, (front, side) = b.far, ('l', 1) if b.far == 'r' else ('r', -1)
+    for s in (front, far):
+        hip, knee = b.joints['hip_' + s], b.joints['knee_' + s]
+        run = [(y, [x for x, q in b.of('leg_' + s) if q == y]) for y in range(round(fork[1]) + 1, round(fork[1]) + 6)]
+        run = [(y, min(xs), max(xs) + 1) for y, xs in run if xs]
+        true = [(c - a) / 2 for y, a, c in run if s == front or y >= day[1]]
+        half = sum(true) / len(true) if true else out[front][1]
+        mid = sum((a + c) / 2 if s == front or y >= day[1] else c - half if side > 0 else a + half for y, a, c in run) / len(run)
+        row = sum(y + 0.5 for y, _, _ in run) / len(run)
+        slope = (knee[0] + 0.5 - mid) / (knee[1] + 0.5 - row)       # columns a row, down the bone
+        out[s] = mid + slope * (hip[1] + 0.5 - row), half * math.cos(math.atan(slope))
+    return out
+
+
+def hips(b, trunk, origin, ground=0, pitch=18):
+    """The trunk with its low end where the drawing has it: as wide as the hips down to the hip joints, then round to the
+    crotch. Below it there are only thighs."""
+    if not b.groin:
+        return trunk
+    cp, sp, r1 = math.cos(math.radians(pitch)), math.sin(math.radians(pitch)), lambda v: round(v, 1)
+    (_, top), (_, fork), _ = b.groin
+
+    def at(y):
+        lo = max((r for r in trunk if r[0] <= y), key=lambda r: r[0], default=trunk[0])
+        hi = min((r for r in trunk if r[0] >= y), key=lambda r: r[0], default=trunk[-1])
+        t = (y - lo[0]) / (hi[0] - lo[0]) if hi[0] > lo[0] else 0
+        return [p + (q - p) * t for p, q in zip(lo, hi)]
+
+    level = lambda row, front: (origin[1] - row - 0.5 + front * sp) / cp - ground        # the front of the trunk hangs lower on the screen
+    wide = max((r for r in trunk if r[0] <= level(top, trunk[2][2])), key=lambda r: r[1], default=trunk[1])       # the hips
+    joint = (origin[1] - (b.joints['hip_l'][1] + b.joints['hip_r'][1]) / 2 - 0.5) / cp - ground
+    low = level(fork, wide[2] * 0.4)
+    joint = max(joint, low + 2)
+    out = [[r1(low)] + [r1(v * 0.4) for v in wide[1:4]], [r1((low + joint) / 2)] + [r1(v * 0.85) for v in wide[1:4]], [r1(joint)] + [r1(v) for v in wide[1:4]]]
+    return [r + [r1(v) for v in wide[4:]] for r in out] + [r for r in trunk if r[0] > joint + 1.5]
 
 
 def figure(b, yaw=40, pitch=18, flat=0.72):
@@ -62,6 +112,9 @@ def figure(b, yaw=40, pitch=18, flat=0.72):
         for s in 'lr':
             if f'{kind}_{s}' not in b.behind:
                 J.update({f'{j}_{s}': p for j, p in centred(b, kind, s).items()})
+    thigh = thighs(b)
+    for s, (x, _) in thigh.items():
+        J['hip_' + s] = x, J['hip_' + s][1]
     sole, out = {}, {}
     size = max(max(x for x, _ in b.of('foot_' + s)) - min(x for x, _ in b.of('foot_' + s)) + 1 for s in 'lr') / 13
     for s in 'lr':                          # the sole under the ankle tells how near the foot stands
@@ -78,6 +131,8 @@ def figure(b, yaw=40, pitch=18, flat=0.72):
         axis = {'shoulder': J['neck'][0] * 0.35 + (J['shoulder_l'][0] + J['shoulder_r'][0]) / 2 * 0.65, 'hip': ox}
         for k, j in (('sh', 'shoulder'), ('hi', 'hip')):
             near[k + s] = (axis[j] - J[f'{j}_{s}'][0]) * math.tan(math.radians(yaw))
+        if any(cut(b, s, y) for y in range(b.joints['shoulder_' + s][1], b.joints['wrist_' + s][1])):     # an arm the trunk hides stands behind it
+            near['sh' + s] = min(near['sh' + s], -5.0 * b.bulk)
         near['kn' + s] = near['hi' + s] * 0.55 + near['an' + s] * 0.45 + 1.5
         near['el' + s], near['wr' + s] = near['sh' + s] * 1.1, near['sh' + s] * 1.1 + 2
         near['ha' + s] = near['wr' + s] + 0.5
@@ -101,13 +156,23 @@ def figure(b, yaw=40, pitch=18, flat=0.72):
         lo, hi = sum(a for a, _ in near_rows) / len(near_rows), sum(c for _, c in near_rows) / len(near_rows)
         w, a = (hi - lo) / 2 / flatten, (lo + hi) / 2 - ox
         trunk.append([r1((oy - y) / cp), r1(w), r1(w * flat), r1(w * flat), 0, r1(a * ca), r1(a * sa)])
+    trunk = hips(b, trunk, (ox, oy), 0, pitch)
     build = {}
     for kind in LIMBS:                      # a limb behind the trunk shows less than it has: take the wider of the two
         l, r = limb(b, kind, 'l'), limb(b, kind, 'r')
+        if kind == 'arm':                   # across a bent elbow the drawing shows two bones at once: no part of an arm is that thick
+            sure = sorted([*l.values(), *r.values()])
+            l, r = ({t: min(v, 1.4 * sure[len(sure) // 2]) for t, v in q.items()} for q in (l, r))
         both = sorted(set(l) | set(r))
         for s, own, other in (('L', l, r), ('R', r, l)):
             keys = [[round(t, 3), r1(max(own.get(t, 0), other.get(t, 0) * 0.9))] for t in both]
-            build[kind + s] = [[0, keys[0][1]]] + keys + [[1, keys[-1][1]]]
+            top = keys[0][1]
+            if kind == 'leg' and thigh:     # a thigh shows its thickness where it is in front or beside daylight, else the other tells it
+                hip, knee = b.joints['hip_' + s.lower()][1], b.joints['knee_' + s.lower()][1]
+                shown = lambda t: s.lower() != b.far or hip + (knee - hip) * 2 * t >= b.groin[2][1]
+                keys = [[k, r1((own if shown(k) else other).get(q, v)) if k < 0.5 else v] for q, (k, v) in zip(both, keys)]
+                top = r1(thigh[s.lower()][1])
+            build[kind + s] = [[0, top]] + keys + [[1, keys[-1][1]]]
     head = [p for p, r in b.region.items() if r == 'head']
     hw, hh = max(x for x, _ in head) - min(x for x, _ in head) + 1, b.joints['chin'][1] - min(y for _, y in head) + 1
     build['head'] = [r1(min(1.1, hw / 13)), r1(min(1.1, hh / 15)), r1(min(1.1, hw / 13))]

@@ -2,7 +2,7 @@
 // Copy the folder, change "body" in costume.json, then add the loose parts: hat, hair, skirt, the thing in the hand.
 import * as THREE from 'three';
 import { V, cloth, decal, keyed, lerp, limb, newId, rad, shell, surface } from 'dot3d/kit';
-import { girth, sizeOf } from 'dot3d/doll';
+import { drape, girth, sizeOf } from 'dot3d/doll';
 
 export default function costume(rig) {
   const { J, RIGHT, trunk } = rig, P = {}, part = p => P[p] ||= new THREE.Group();
@@ -39,10 +39,11 @@ export default function costume(rig) {
   const grown = trunk.map(r => [r[0], r[1] + 0.8, r[2] + 0.8, r[3] + 0.8, ...r.slice(4)]), body = shell(grown), id = newId();
   const low = grown[0][0], top = grown[grown.length - 1][0], waist = low + (top - low) * 0.3;
   torso('coat', body.piece(waist, top, { nu: 60 }), 'main', { id, back: 'main' });
-  torso('pants', body.piece(low, waist, { nu: 60 }), 'second', { back: 'second' });
+  const near = s => J['hi' + s].z - J['hi' + s].x, front = near('L') > near('R') ? 'L' : 'R', seat = newId();      // the thigh in front hides part of the other
+  torso('pants', body.piece(low, waist, { nu: 60 }), 'second', { id: seat, back: 'second', shadow: false });
   for (const s of 'LR') {
     add('coat', limb([J['sh' + s], J['el' + s], J['wr' + s]], t => girth(rig, 'arm' + s)(t) + 0.8, { t1: 0.9, capStart: true, front: rig.front['arm' + s] }), 'main', { id, back: 'main' });
-    add('pants', limb([J['hi' + s], J['kn' + s], J['an' + s]], t => girth(rig, 'leg' + s)(t) + 0.8, { t1: 0.95, capStart: true, front: rig.front['leg' + s] }), 'second', { back: 'second' });
+    add('pants', limb([J['hi' + s], J['kn' + s], J['an' + s]], t => girth(rig, 'leg' + s)(t) + 0.8, { t1: 0.95, capStart: true, front: rig.front['leg' + s] }), 'second', { id: s === front ? seat : newId(), back: 'second' });      // a line only where the far thigh begins
   }
 
   // ==== a small thing set on dots of the picture: three by three dots, left of the middle of the chest

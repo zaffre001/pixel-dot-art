@@ -54,6 +54,9 @@ class Body:
         self.title = skeleton.get('title', name)
         self.joints = {k: tuple(v) for k, v in skeleton['joints'].items()}
         self.front, self.behind = set(skeleton.get('front', [])), set(skeleton.get('behind', []))
+        self.groin = [tuple(p) for p in skeleton.get('groin', [])]
+        self.far = self.groin and ('r' if self.groin[0][0] > self.groin[1][0] else 'l')         # the thigh behind the other
+        self.inner = {k: [tuple(p) for p in v] for k, v in skeleton.get('inner', {}).items()}
         ys = [y for _, y in dots]
         self.bulk = len(dots) / ((max(ys) - min(ys) + 1) * 22.0)
         self.light = {c: rgb_to_oklab(c)[0] for c in set(dots.values())}
@@ -99,6 +102,15 @@ class Body:
                              + ', '.join(f'{k}_l, {k}_r' for k in CHAINS))
         return [J[f'{j}_{side}'] for j in CHAINS[kind]]
 
+    def edge(self, arm, y):
+        """Column of the innermost dot of an arm in a row, None where nothing is noted. Off the picture where the trunk hides the
+        whole arm. inner: {arm: [[column, from this row on], ..., [0, first row without a rule]]}."""
+        steps = self.inner.get(arm, [])
+        for (x, a), (_, end) in zip(steps, steps[1:]):
+            if a <= y < end:
+                return x
+        return None
+
     def _region(self, p):
         J, q = self.joints, (p[0] + 0.5, p[1] + 0.5)
         near = {}
@@ -112,10 +124,40 @@ class Body:
                 r = f'{kind}_{side}'
                 path = self.path(r)
                 near[r] = min(seg_dist(q, a, b) for a, b in zip(path, path[1:])) / (thick * self.bulk)
+        for side in SIDES:                      # an arm ends at its inner line, however near the bone runs
+            line = self.edge('arm_' + side, p[1])
+            if line is None:
+                continue
+            if (p[0] - line) * (1 if side == 'r' else -1) >= 0:
+                near = {r: near[r] for r in ('arm_' + side, 'hand_' + side)}
+                break
+            near['arm_' + side] = near['hand_' + side] = 99.0
         best = min(near, key=near.get)
+        if self.groin and best in ('torso', 'leg_l', 'leg_r'):
+            best = self._below(p, near)
         if best[:3] == 'leg' and along(q, self.path(best)) > 1.02:     # the heel
             best = 'foot' + best[3:]
         return best
+
+    def _below(self, p, near):
+        """Trunk or which thigh. A body turned half away hides part of one thigh behind the other, so daylight between the
+        legs begins well below the crotch. groin: [top of the crease of the thigh behind, crotch, where daylight begins],
+        read along the inner line of the thigh in front. The thigh in front keeps every dot up to that line."""
+        (x, y), (top, fork, day) = p, self.groin
+        far = self.far
+        front, side = ('l', 1) if far == 'r' else ('r', -1)
+        if y >= day[1]:
+            return min(('leg_l', 'leg_r'), key=near.get)
+        if y >= fork[1]:                        # both thighs, one over the other
+            line = fork[0] + (day[0] - fork[0]) * (y - fork[1]) / (day[1] - fork[1])
+            return 'leg_' + (far if (x - line) * side > 0.5 else front)
+        if y < top[1] - 3:                      # the crease ends near the hip bone
+            return 'torso'
+        if (x - fork[0]) * side > 0:            # over the crotch: the crease of the thigh behind, and on the other side that of the thigh in front
+            return 'leg_' + far if (fork[1] - y) * (top[0] - fork[0]) * side < (fork[1] - top[1]) * (x - fork[0]) * side else 'torso'
+        hip = self.joints['hip_' + front]
+        out, up = abs(hip[0] - fork[0]) + 5.4 * self.bulk, fork[1] - hip[1]
+        return 'leg_' + front if (fork[1] - y) * out < up * abs(x - fork[0]) else 'torso'
 
     def of(self, region, start=None, end=None):
         """Dots of a region, or of the stretch of it between two places (0-1)."""

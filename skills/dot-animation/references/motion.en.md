@@ -99,7 +99,7 @@ On the left the default `walk`; on the right the step is twice as wide and the c
 ![A head turned by 33 degrees with the side hair left as it was, and one turned by 17 degrees with the side hair drawn back](motion/hair.png)
 
 On the left the head turned by 33 degrees and the side hair stayed. On the right it turned by only 17 and the side hair was drawn back.
-Section 3 of `references/figure.en.md` in the `dot-costume` skill tells how to make and store the turned faces. With a single drawing the face does not turn; only the hat and the hair do.
+Section 4 of `references/figure.en.md` in the `dot-costume` skill tells how to make and store the turned faces. With a single drawing the face does not turn; only the hat and the hair do.
 
 ## 6. Spend the attack on two or three frames
 

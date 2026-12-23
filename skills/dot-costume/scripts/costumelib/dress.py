@@ -165,6 +165,9 @@ class Dresser:
             ring = {q for p in ring for q in beside(p)} - near
             near |= ring
         near -= holes                           # snug cloth never closes the daylight between arm and waist
+        bare = {p for r in self.costume.get('show', ()) if r[:3] == 'arm' and not any(r in v for v in want.values()) for p in self.posed(r, marks, tilt)}
+        near -= bare                            # and a bare arm behind the trunk stays in sight beside the shirt
+        near -= {p for p in worn & near - body if sum(q in body or q in worn and q in near for q in beside(p)) < 2}      # nor does one dot stick out
         old_edge = {p for p in worn if any(q not in cloth for q in beside(p))}
         out = dict(cloth)
         for p in worn - near:                   # stands out too far: show what is behind it
@@ -199,7 +202,7 @@ class Dresser:
                     left |= set(grow)
                     miss -= set(grow)
         for p in left:                          # one outline, at the new edge
-            if out.get(p) in ramp and any(q not in out and q not in body for q in beside(p)):
+            if out.get(p) in ramp and any(q not in out and (q not in body or q in bare) for q in beside(p)):
                 m, i = ramp[out[p]]
                 out[p] = rgb(self.looks[look][m][0])
         return out

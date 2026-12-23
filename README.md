@@ -154,7 +154,7 @@ python3 scripts/dot.py render examples/traveler.json --out out/
 | 칠하기 전에 윤곽을 잡을 때 | [실루엣](skills/pixel-dot-art/references/silhouette.md) | 10개 | [`silhouette-data.md`](skills/pixel-dot-art/references/silhouette-data.md) |
 | 색을 고르고 톤을 놓을 때 | [색칠하기](skills/pixel-dot-art/references/coloring.md) | 11개 | [`coloring-data.md`](skills/pixel-dot-art/references/coloring-data.md) |
 | 의상을 3D로 만들 때 | [의상 모델](skills/dot-costume/references/model.md) | 8개 | |
-| 새 바디를 넣거나 돌린 얼굴을 만들 때 | [바디의 3D 자세](skills/dot-costume/references/figure.md) | 3개 | |
+| 새 바디를 넣거나 돌린 얼굴을 만들 때 | [바디의 3D 자세](skills/dot-costume/references/figure.md) | 4개 | |
 | 걷기, 대기, 공격을 만들 때 | [움직임](skills/dot-animation/references/motion.md) | 11개 | [`motion-data.md`](skills/dot-animation/references/motion-data.md) |
 
 이 저장소를 처음 보는 에이전트에게 의상 한 벌과 대기 GIF를 통째로 맡길 때는 [작업 지시서](skills/dot-costume/references/handoff.md)를 줍니다. 순서, 통과 기준, 합격표, 다섯 벌의 설계가 들어 있습니다.
