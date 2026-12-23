@@ -104,22 +104,22 @@
 
 **과일·아이템 아이콘(32도트)** — 몸통 polygon `form: sphere` + `contrast` 0.7 → 꼭지 capsule(brown, w=2) → 잎 polygon(green, 다른 group, 작으면 자동 평면) → 잎맥 `line`(forest) → 3–4도트 `pixels` 하이라이트(peach/white). 바닥 그림자 없음. 32도트에선 디더가 자동으로 꺼진다.
 
-**동그란 생물(슬라임·젤리)** — dome 다각형 1개 + `shiny` 0.8–1.0 + `pixels` 눈 + 바닥 shadow. `examples/slime.json`
+**동그란 생물(슬라임·젤리)** — dome 다각형 1개 + `shiny` 0.8–1.0 + `pixels` 눈 + 바닥 shadow. `examples/classic/slime.json`
 
-**병·물약** — glass(circle + 목 rect, cyan, shiny 1.0, 같은 group) → 액체 polygon(`line:false`, 다른 group) → 코르크 rect(brown, cylinder). `examples/potion.json`
+**병·물약** — glass(circle + 목 rect, cyan, shiny 1.0, 같은 group) → 액체 polygon(`line:false`, 다른 group) → 코르크 rect(brown, cylinder). `examples/classic/potion.json`
 
-**버섯** — 줄기 capsule(peach) → 갓 polygon dome(red, shiny 0.4) → 흰 점 circle들(`line:false`, 작으면 자동 평면). `examples/mushroom.json`
+**버섯** — 줄기 capsule(peach) → 갓 polygon dome(red, shiny 0.4) → 흰 점 circle들(`line:false`, 작으면 자동 평면). `examples/classic/mushroom.json`
 
-**상자·건물** — 앞면 rect `flat` + 약한 `tilt`, 뚜껑 polygon `cylinder axis:h`, 금속 띠 rect `cylinder` + `shiny`. `examples/chest.json`
+**상자·건물** — 앞면 rect `flat` + 약한 `tilt`, 뚜껑 polygon `cylinder axis:h`, 금속 띠 rect `cylinder` + `shiny`. `examples/classic/chest.json`
 
-**풍경** — 하늘 rect `gradient`(+ `dither_mode: bayer4`, `dither_width: 6`) → 해·달 `flat` → 먼 산(forest, dome) → 가까운 땅(green, flat: 자동 점묘). 모두 `role: background`. 도형끼리 1도트 이상 겹치게 둔다. `examples/hills.json`
+**풍경** — 하늘 rect `gradient`(+ `dither_mode: bayer4`, `dither_width: 6`) → 해·달 `flat` → 먼 산(forest, dome) → 가까운 땅(green, flat: 자동 점묘). 모두 `role: background`. 도형끼리 1도트 이상 겹치게 둔다. `examples/classic/hills.json`
 
-**캐릭터(48–64도트)** — `examples/knight.json`. 그리는 순서: 망토 → 뒤쪽 팔·다리 → 몸통 → 머리 → 앞쪽 팔·무기. 머리는 크게(2–3등신). 
+**캐릭터(48–64도트)** — `examples/classic/knight.json`. 그리는 순서: 망토 → 뒤쪽 팔·다리 → 몸통 → 머리 → 앞쪽 팔·무기. 머리는 크게(2–3등신). 
 머리 circle(peach) / 머리카락 polygon dome(다른 group, 머리보다 뒤에 오면 머리가 앞에 그려지므로 **머리카락을 머리 다음에**) / 몸통 rect r=2 또는 polygon / 팔다리 capsule w=3–4 / 눈 `pixels` 1×2 또는 2×2.
 
 **칼·무기** — 칼날 polygon(steel, `form: cylinder`, shiny 1.0 → 칼날을 따라 반사 줄이 생김) / 가드 rect(yellow, shiny) / 손잡이 capsule(brown). 손잡이를 가드보다 **먼저** 그려야 가드 아래에 홈이 안 생긴다. 칼날이 5도트보다 좁으면 평면 처리되므로 반사는 `line`(white)으로 직접 긋는다. DB16 `steel` 램프는 black > charcoal > steel > white로 고정돼 있다.
 
-**망토·큰 천(인물 뒤)** — polygon `form: flat`(+ 필요하면 `contrast` 0.8). dome은 보이는 가장자리가 전부 바깥을 향해 거의 다 그림자 톤이 된다. 주름은 `line`(material과 같은 재질, tone -1) 2–3개, 외곽선에서 2도트 이상 떨어뜨린다. 매끈한 천이면 `texture: none`. `examples/knight.json` 참고.
+**망토·큰 천(인물 뒤)** — polygon `form: flat`(+ 필요하면 `contrast` 0.8). dome은 보이는 가장자리가 전부 바깥을 향해 거의 다 그림자 톤이 된다. 주름은 `line`(material과 같은 재질, tone -1) 2–3개, 외곽선에서 2도트 이상 떨어뜨린다. 매끈한 천이면 `texture: none`. `examples/classic/knight.json` 참고.
 
 **나무** — 줄기 capsule(brown) → 잎 덩어리 circle 3–5개 같은 group(green, sphere). 위·왼쪽 덩어리를 크게.
 

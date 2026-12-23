@@ -1,20 +1,17 @@
-"""A street by the sea at noon: the reference picture of the lit style (dotlib/lit.py).
+"""A street by the sea: the reference picture of the lit style (dotlib/lit.py).
 
 Light in one sentence: a warm afternoon sun stands on the left in front of the houses, and the blue sky fills the shade.
 Planes, far to near: sky and clouds | sea and a pale hill town | wall, shop, stairs, people | broad leaves in the corner.
 Story: a girl walks into the wind holding her hat, two oranges have jumped out of her basket, the cat has seen it.
 
-  python3 street.py out            the picture (320 x 180)
-  python3 street.py out golden     the same picture before sunset: only the light is changed
-  python3 street.py out sprites    its people and things on their own, transparent, in the same colours
+  dot.py paint street.py                   the picture (320 x 180)
+  dot.py paint street.py draw golden       the same picture before sunset: only the light is changed
+  dot.py paint street.py sprites           its people and things on their own, transparent, in the same colours
 """
 import math
-import os
 import random
-import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
-from dotlib.lit import (BASE, DEEP, INK, LIGHT, SHADE, Day, Frame, Mat, Shape, blob, curve, ellipse, limb, palette_of, poly,  # noqa: E402
+from dotlib.lit import (BASE, DAYS, DEEP, INK, LIGHT, SHADE, UP, Frame, Mat, Shape, blob, curve, ellipse, limb, palette_of, poly,
                         rect, unit)
 
 W, H = 320, 180
@@ -30,14 +27,6 @@ LEAF, PINK, RED = Mat('#5f8a3c', .3), Mat('#c2557c', .3), Mat('#b9443c', .15)
 ORANGE, STRAW = Mat('#d17c2a', .3), Mat('#ceac58', .2)
 SKIN, HAIR, CAT = Mat('#cc9478', flesh=True), Mat('#8c4a30', .2), Mat('#454a68')
 
-DAYS = {
-    # afternoon: a warm sun against a blue sky; shade is lit by the sky alone, so it turns cool
-    'day': Day(key=(-.58, -.66, .48), sun=(1.50, 1.30, .96), sky=(.32, .43, .80), bounce=(.24, .17, .10), haze=(.56, .70, .82),
-               gamut=((25, .19), (60, .17), (95, .16), (135, .13), (245, .14), (290, .11), (350, .15))),
-    # the hour before sunset: a low orange sun, violet shade, dusty rose air
-    'golden': Day(key=(-.72, -.58, .46), sun=(1.72, 1.04, .50), sky=(.27, .25, .54), bounce=(.24, .12, .07), haze=(.82, .55, .44),
-                  gamut=((20, .19), (55, .17), (90, .15), (130, .08), (265, .10), (305, .11))),
-}
 # sky and sea show the light itself, so they belong to the hour: sky from the top down, sea from the horizon to the glints
 AIR = {'day': (('#4a8fcb', '#66a7d8', '#86bfe2', '#abd4e6', '#d3e6e4'), ('#3e7fb4', '#4a93bf', '#62abc6', '#7fbecb', '#cfe6e0')),
        'golden': (('#6f7fb4', '#9a8fb8', '#cb9fae', '#eeb596', '#fbd29a'), ('#77789f', '#8f84a4', '#ad92a3', '#cda49d', '#ffdc9f'))}
@@ -45,7 +34,6 @@ ACCENTS = ((STRAW, BASE), (STRAW, LIGHT), (RED, BASE), (RED, SHADE), (SKIN, BASE
            (ORANGE, BASE), (ORANGE, SHADE), (PINK, BASE), (HAIR, BASE), (HAIR, SHADE), (HAIR, INK), (LINEN, BASE), (LINEN, SHADE))
 
 SKYLINE, GROUND = 84, 132                       # the horizon; the row where the ground meets the walls
-UP = unit((0, -.78, .62))                       # a floor seen from standing height
 FAR = -400
 
 
@@ -489,7 +477,7 @@ def draw(hour='day'):
 
 def palette(hour='day'):
     """the few colours that this light really makes in the picture; the picture and every sprite snap to them"""
-    return palette_of(draw(hour).render(), keep=[DAYS[hour].tone(*a) for a in ACCENTS] + [c for band in AIR[hour] for c in band])
+    return palette_of([draw(hour).render()], keep=[DAYS[hour].tone(*a) for a in ACCENTS] + [c for band in AIR[hour] for c in band])
 
 
 def sprites(hour='day'):
@@ -506,15 +494,3 @@ def sprites(hour='day'):
         out[name] = Frame(32, 32, day)
         pot(out[name], random.Random(5), 16, 30, 6, flower, 22, 1.4)
     return out
-
-
-if __name__ == '__main__':
-    where = sys.argv[1] if len(sys.argv) > 1 else 'out'
-    now = 'golden' if 'golden' in sys.argv else 'day'
-    tail = '' if now == 'day' else '_' + now
-    colors = palette(now)
-    if 'sprites' in sys.argv:
-        for key, frame in sprites(now).items():
-            print(frame.save('street_' + key + tail, where, colors, base=512))
-    else:
-        print(draw(now).save('street' + tail, where, colors))

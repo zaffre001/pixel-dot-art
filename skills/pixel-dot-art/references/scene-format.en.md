@@ -104,22 +104,22 @@
 
 **Fruit and item icons (32 dots)** — body polygon `form: sphere` + `contrast` 0.7 → stem capsule (brown, w=2) → leaf polygon (green, another group, small so it is automatically flat) → leaf vein `line` (forest) → a 3–4 dot `pixels` highlight (peach/white). No ground shadow. Dithering switches off automatically at 32 dots.
 
-**Round creatures (slime, jelly)** — one dome polygon + `shiny` 0.8–1.0 + `pixels` eyes + a ground shadow. `examples/slime.json`
+**Round creatures (slime, jelly)** — one dome polygon + `shiny` 0.8–1.0 + `pixels` eyes + a ground shadow. `examples/classic/slime.json`
 
-**Bottles and potions** — glass (circle + neck rect, cyan, shiny 1.0, same group) → liquid polygon (`line:false`, another group) → cork rect (brown, cylinder). `examples/potion.json`
+**Bottles and potions** — glass (circle + neck rect, cyan, shiny 1.0, same group) → liquid polygon (`line:false`, another group) → cork rect (brown, cylinder). `examples/classic/potion.json`
 
-**Mushrooms** — stem capsule (peach) → cap polygon dome (red, shiny 0.4) → white spot circles (`line:false`, small so they go flat). `examples/mushroom.json`
+**Mushrooms** — stem capsule (peach) → cap polygon dome (red, shiny 0.4) → white spot circles (`line:false`, small so they go flat). `examples/classic/mushroom.json`
 
-**Boxes and buildings** — front rect `flat` + a slight `tilt`, lid polygon `cylinder axis:h`, metal band rect `cylinder` + `shiny`. `examples/chest.json`
+**Boxes and buildings** — front rect `flat` + a slight `tilt`, lid polygon `cylinder axis:h`, metal band rect `cylinder` + `shiny`. `examples/classic/chest.json`
 
-**Landscapes** — sky rect `gradient` (+ `dither_mode: bayer4`, `dither_width: 6`) → sun/moon `flat` → far hills (forest, dome) → near ground (green, flat: stippled automatically). All `role: background`. Overlap shapes by at least 1 dot. `examples/hills.json`
+**Landscapes** — sky rect `gradient` (+ `dither_mode: bayer4`, `dither_width: 6`) → sun/moon `flat` → far hills (forest, dome) → near ground (green, flat: stippled automatically). All `role: background`. Overlap shapes by at least 1 dot. `examples/classic/hills.json`
 
-**Characters (48–64 dots)** — `examples/knight.json`. Drawing order: cape → back arm and leg → body → head → front arm and weapon. Big heads (2–3 heads tall).
+**Characters (48–64 dots)** — `examples/classic/knight.json`. Drawing order: cape → back arm and leg → body → head → front arm and weapon. Big heads (2–3 heads tall).
 Head circle (peach) / hair polygon dome (another group; if it comes before the head, the head is drawn over it, so **put the hair after the head**) / body rect r=2 or polygon / limbs capsule w=3–4 / eyes `pixels` 1×2 or 2×2.
 
 **Swords and weapons** — blade polygon (steel, `form: cylinder`, shiny 1.0 → a glint runs along the blade) / guard rect (yellow, shiny) / grip capsule (brown). Draw the grip **before** the guard so no notch appears under the guard. A blade narrower than 5 dots is drawn flat, so draw its glint with a `line` (white). The DB16 `steel` ramp is pinned to black > charcoal > steel > white.
 
-**Capes and large cloth (behind a figure)** — polygon `form: flat` (+ `contrast` 0.8 if needed). With dome, every visible edge faces outward and nearly all of it turns to shadow tone. Folds are 2–3 `line`s (same material, tone -1), at least 2 dots from the outline. Smooth cloth gets `texture: none`. See `examples/knight.json`.
+**Capes and large cloth (behind a figure)** — polygon `form: flat` (+ `contrast` 0.8 if needed). With dome, every visible edge faces outward and nearly all of it turns to shadow tone. Folds are 2–3 `line`s (same material, tone -1), at least 2 dots from the outline. Smooth cloth gets `texture: none`. See `examples/classic/knight.json`.
 
 **Trees** — trunk capsule (brown) → 3–5 foliage circles in one group (green, sphere). Make the upper-left clumps bigger.
 

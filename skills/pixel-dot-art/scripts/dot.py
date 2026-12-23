@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Pixel 'dot' art generator -- fixed grid, fixed 16-color palette, clean dots.
+"""Pixel 'dot' art generator -- fixed grid, light computed from form, few colors, clean dots.
 
 Commands
-  render   SCENE.json          draw a scene description in the house style
+  paint    SCRIPT.py           run a drawing script (dotlib/lit.py) -- the house style
+  render   SCENE.json          draw a scene description with a fixed 16-color palette (classic, retro, pico8)
   pixelize IMAGE               convert any image (e.g. from an image model) to the grid/palette
   ramps                        show how the palette is grouped into light/shadow ramps
   lint     IMAGE.png           check a finished sprite for orphan/stuck dots and L-corners
@@ -26,7 +27,7 @@ from dotlib import imageio as IO                              # noqa: E402
 from dotlib.cleanup import lint                               # noqa: E402
 
 STYLE_DIR = os.path.join(SKILL_ROOT, 'styles')
-HOUSE_STYLE = 'classic'    # used when neither the command nor the scene names a style
+HOUSE_STYLE = 'classic'    # for scene json and pixelize, when neither the command nor the scene names a style
 
 
 def load_style(spec=None):
@@ -96,6 +97,65 @@ def save_outputs(out_dir, name, img, W, H, pal, unit, report):
     with open(p4, 'w') as f:
         json.dump(report, f, indent=1, ensure_ascii=False)
     return report
+
+
+class _Colors:
+    """what imageio.preview wants to know about a palette"""
+
+    def __init__(self, colors):
+        self.rgb = colors
+
+    def __len__(self):
+        return len(self.rgb)
+
+
+def cmd_paint(args):
+    """SCRIPT defines draw() -> Frame, or {name: Frame} for sprites that share their colors.
+    Colors: palette(*args) if the script has it, else PALETTE, else the few colors the light really makes
+    (KEEP = ((mat, step), ...) names small accents that must not be merged away)."""
+    import importlib.util
+    from dotlib import lit
+    stem = os.path.splitext(os.path.basename(args.script))[0]
+    if not os.path.exists(args.script):
+        raise SystemExit(f'{args.script} not found')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(args.script)))
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location('drawing_' + stem, args.script)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    if not callable(getattr(mod, args.function, None)):
+        raise SystemExit(f'{args.script} has no function {args.function}()')
+    made = getattr(mod, args.function)(*args.args)
+    frames = made if isinstance(made, dict) else {args.name or (stem if args.function == 'draw' else args.function): made}
+    if callable(getattr(mod, 'palette', None)):
+        colors = mod.palette(*args.args)
+    elif getattr(mod, 'PALETTE', None):
+        colors = mod.PALETTE
+    else:
+        days = {id(f.day): f.day for f in frames.values()}.values()
+        colors = lit.palette_of([f.render() for f in frames.values()], keep=[d.tone(*k) for d in days for k in getattr(mod, 'KEEP', ())])
+    os.makedirs(args.out, exist_ok=True)
+    bg = lit.rgb(args.bg) if args.bg else None
+    for key, f in frames.items():
+        pic = f.render(colors)
+        W, H, name = f.w, f.h, '_'.join([key, *(a for a in args.args if a != key)])
+        unit = args.unit or max(1, (args.base or (1280 if W >= 160 else 512)) // max(W, H if W < 160 else 0))
+        used = _Colors(sorted(set(pic.values()), key=lambda c: sum(c)))
+        no = {c: i for i, c in enumerate(used.rgb)}
+        img = [no[pic[x, y]] if (x, y) in pic else None for y in range(H) for x in range(W)]
+        rgba = [(0, 0, 0, 0) if v is None and not bg else (*(bg if v is None else used.rgb[v]), 255) for v in img]
+        files = {k: os.path.join(args.out, name + end) for k, end in
+                 (('sprite_1x', '.png'), ('upscaled', f'@{unit}x.png'), ('preview', '_preview.png'), ('report', '_report.json'))}
+        IO.write_png(files['sprite_1x'], W, H, rgba)
+        UW, UH, up = IO.upscale(W, H, rgba, unit)
+        IO.write_png(files['upscaled'], UW, UH, up)
+        IO.write_png(files['preview'], *IO.preview(W, H, img, used, unit, set(range(len(used)))))
+        lone = [p for p in lit.lone_dots(pic) if p not in f.meant]
+        report = {'name': name, 'grid': [W, H], 'unit': unit, 'output_resolution': [UW, UH], 'colors': len(used),
+                  'orphan_dots': len(lone), 'orphan_examples': lone[:12], 'palette': ['#%02x%02x%02x' % c for c in used.rgb], 'files': files}
+        with open(files['report'], 'w', encoding='utf-8') as fp:
+            json.dump(report, fp, indent=1, ensure_ascii=False)
+        print(json.dumps({k: v for k, v in report.items() if k not in ('palette', 'files')}, ensure_ascii=False), '->', files['upscaled'])
 
 
 def cmd_render(args):
@@ -275,7 +335,18 @@ def main():
         p.add_argument('--size', help='logical grid, e.g. 64 or 64x48 (overrides base/unit grid)')
         p.add_argument('--name', help='output file stem')
 
-    p = sub.add_parser('render', help='render a scene json')
+    p = sub.add_parser('paint', help='run a drawing script (dotlib/lit.py): the house style')
+    p.add_argument('script')
+    p.add_argument('function', nargs='?', default='draw', help='function of the script that returns a Frame or {name: Frame} (default: draw)')
+    p.add_argument('args', nargs='*', help='text arguments for that function, e.g. golden')
+    p.add_argument('--out', default='out', help='output directory (default: out)')
+    p.add_argument('--name', help='output file stem (default: the script\'s name)')
+    p.add_argument('--base', type=int, help='output resolution in px of the longer side (default: 512; pictures from 160 dots: width 1280)')
+    p.add_argument('--unit', type=int, help='screen px per dot')
+    p.add_argument('--bg', help='fill empty dots with this #hex color (default: transparent)')
+    p.set_defaults(fn=cmd_paint)
+
+    p = sub.add_parser('render', help='render a scene json (fixed 16-color palette)')
     p.add_argument('scene')
     common(p)
     p.set_defaults(fn=cmd_render)

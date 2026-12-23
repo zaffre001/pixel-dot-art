@@ -20,11 +20,8 @@ Colour is computed too (James Gurney, "Color and Light", and Pixelcore agree on 
   - tones move in whole steps (cel shading), and the picture is snapped to the 24-96 colours that the light really makes
 Change the Day and the same picture is drawn at another hour.
 """
-import json
 import math
-import os
 
-from . import imageio as IO
 from .color import rgb_to_oklab
 
 INK, DEEP, SHADE, BASE, LIGHT, COOL, WARM = range(7)       # COOL, WARM: shade that sees the sky, shade that sees a sunlit floor
@@ -124,6 +121,18 @@ class Day:
 def unit(v):
     n = math.sqrt(sum(x * x for x in v)) or 1.
     return tuple(x / n for x in v)
+
+
+UP = unit((0, -.78, .62))                       # a floor seen from standing height
+
+DAYS = {
+    # afternoon: a warm sun against a blue sky; shade is lit by the sky alone, so it turns cool
+    'day': Day(key=(-.58, -.66, .48), sun=(1.50, 1.30, .96), sky=(.32, .43, .80), bounce=(.24, .17, .10), haze=(.56, .70, .82),
+               gamut=((25, .19), (60, .17), (95, .16), (135, .13), (245, .14), (290, .11), (350, .15))),
+    # the hour before sunset: a low orange sun, violet shade, dusty rose air
+    'golden': Day(key=(-.72, -.58, .46), sun=(1.72, 1.04, .50), sky=(.27, .25, .54), bounce=(.24, .12, .07), haze=(.82, .55, .44),
+                  gamut=((20, .19), (55, .17), (90, .15), (130, .08), (265, .10), (305, .11))),
+}
 
 
 # ---- shapes ----------------------------------------------------------------
@@ -398,22 +407,6 @@ class Frame:
             out[x, y] = self.day.tone(self.mat[i], k)
         return tidy(snap(out, palette) if palette else out, self.meant)
 
-    def save(self, name, out='out', palette=None, bg=None, base=1280):
-        """writes <name>.png at 1 dot = 1 pixel, an enlarged copy and a small report"""
-        os.makedirs(out, exist_ok=True)
-        pic = self.render(palette)
-        px = [(*pic[x, y], 255) if (x, y) in pic else (*rgb(bg), 255) if bg else (0, 0, 0, 0)
-              for y in range(self.h) for x in range(self.w)]
-        k = max(1, base // self.w)
-        IO.write_png(os.path.join(out, f'{name}.png'), self.w, self.h, px)
-        IO.write_png(os.path.join(out, f'{name}@{k}x.png'), *IO.upscale(self.w, self.h, px, k))
-        lone = [p for p in lone_dots(pic) if p not in self.meant]
-        rep = {'name': name, 'grid': [self.w, self.h], 'colors': len(set(pic.values())), 'orphan_dots': len(lone),
-               'orphans_at': lone[:20], 'unit': k}
-        with open(os.path.join(out, f'{name}_report.json'), 'w', encoding='utf-8') as f:
-            json.dump(rep, f, indent=1, ensure_ascii=False)
-        return rep
-
 
 def _hue(c):
     """OKLab with hue counted double: when colours are few, a brown may turn a little darker but not green"""
@@ -427,17 +420,17 @@ def snap(pic, palette):
     return {p: to[c] for p, c in pic.items()}
 
 
-def palette_of(pic, near=.075, keep=()):
+def palette_of(pics, near=.075, keep=()):
     """Few colours: of tones that look alike the one that covers more stays, and rare tones give way sooner.
-    keep: accents that stay however small they are. Write the result into the picture's own file and snap to it, so that
-    every sprite and frame made with it has the same colours."""
+    pics: every picture that shall share the colours.   keep: accents that stay however small they are."""
     keep, cnt = {rgb(c) for c in keep}, {}
-    for c in pic.values():
-        cnt[c] = cnt.get(c, 0) + 1
-    kept = []
+    for pic in pics:
+        for c in pic.values():
+            cnt[c] = cnt.get(c, 0) + 1
+    all_dots, kept = sum(cnt.values()), []
     for c in sorted(cnt, key=lambda c: (-cnt[c], c)):
         lab = _hue(c)
-        wide = near * (1 if cnt[c] > 160 else 1.7 if cnt[c] > 40 else 3.2)
+        wide = near * (1 if cnt[c] > all_dots * .0028 else 1.7 if cnt[c] > all_dots * .0007 else 3.2)
         if c in keep or all(math.dist(lab, k[0]) >= wide for k in kept):
             kept.append((lab, c))
     return ['#%02x%02x%02x' % c for _, c in kept]
