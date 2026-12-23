@@ -151,7 +151,7 @@ The middle colours of the examples (`examples/things.py`, `forge.py`), fine to u
 
 ### Painting simply — `Cel`
 
-With `Cel` in place of `Frame` each material keeps only **one lit part and one shade**. Model, materials and the settings of `v.put` stay the same. Choose it when the user wants simple shading; it is not the default.
+With `Cel` in place of `Frame` each material keeps only **its own colour, one shade and one light part**. Model, materials and the settings of `v.put` stay the same. Choose it when the user wants simple shading; it is not the default.
 
 ```python
 from dotlib import ramps
@@ -160,11 +160,11 @@ f = Cel(v.w, v.h, DAYS['day'].front(1, ramps.RED))        # 1: a figure that loo
 v.put(f, M, {'head': dict(fold=0, calm=True), 'robe': dict(fold=.3, lines=10)})
 ```
 
-- The lit part takes the light tone, the shade the middle tone and the outline the darkest one. Only metal gets one more small glint.
+- What the light reaches takes the middle tone (the colour of the material itself), the shade is one tone darker and the outline the darkest one. A wide piece gets one part in the light tone where it faces the light, and metal a small glint.
 - Shade follows the large form only. An island of shade in the middle of a lit face is removed.
 - `day.front(side)` puts the light on the side the figure looks to. With the light behind the back, face and chest lie in shade and the figure is backlit.
 - `ramps.RED` is the place to adjust all colours of the simple way at once. As it stands it changes nothing: each material keeps its own hue (`coloring.en.md`, rule 11, the first way) and the distances in lightness follow the table of rule 9. Use it only to tie the mood closer together: `pull` turns the dark tones toward `hue`, `white` takes the cast out of the light tones of pale materials, `sat` and `reds` change the chroma, `dim` the lightness and contrast. To make a picture darker, lower the middle colours of the materials rather than `dim`: more contrast through `dim` leaves the table, and the light tones of skin and gold turn pure white.
-- `calm=True` is for a face: shade only at its rim and under the hair. `lines` keeps only creases longer than this as lines (hair 5, others none).
+- `calm=True` is for a face: shade only at its rim and under the hair. `sheen=True` is for the hair of a head: one band of light runs round it. `lines` keeps only creases longer than this as lines (hair 5, others none).
 - It departs from rule 6 of `coloring.en.md` (small surfaces use every tone evenly) on purpose.
 - Examples: `dot.py paint things.py draw all cel`, `dot.py paint forge.py draw day lift cel`
 

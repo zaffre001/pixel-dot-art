@@ -31,13 +31,13 @@ LOOK = {'apron': dict(soft=5, fold=.3, least=12, wide=True, thick=4), 'shirt': C
         'handR': dict(fold=0), 'handL': dict(fold=0), 'armR': dict(fold=.3), 'smith/armL': dict(fold=.3, **FAR), 'smith/sleeveL': FAR, 'rollL': FAR, 'beard': dict(fold=.2), 'tash': dict(fold=0, off=1, join='beard', line=False),
         'brows': dict(fold=0, line=False, thick=0), 'cap': dict(soft=1, fold=.5), 'rim': dict(fold=0), 'log': dict(soft=1, fold=.4, lines=7), 'body': dict(fold=.5), 'hammer': dict(thick=3), 'haft': dict(thick=3),
         'tongs': dict(thick=2), 'iron': dict(thick=1, line=False), 'tie': dict(line=False),
-        'cape': dict(soft=3, fold=.45, least=12, far=1, thick=3), 'skirt': dict(soft=1, fold=.3, least=6), 'hair': dict(fold=.3, least=4), 'knight/rim': dict(fold=0), 'shield': dict(fold=0, thick=3),
+        'cape': dict(soft=3, fold=.45, least=12, far=1, thick=3), 'skirt': dict(soft=1, fold=.3, least=6), 'hair': dict(fold=.3, least=4, sheen=True), 'knight/rim': dict(fold=0), 'shield': dict(fold=0, thick=3),
         **{'knight/' + k + 'R': FAR for k in ('sleeve', 'fore', 'elbow', 'cuff', 'hose', 'thigh', 'knee', 'shin', 'foot')}}
 
 
-def ink(hair, simple=False):
+def ink(hair):
     """letters for a face, all from the materials the figure already has"""
-    return {'e': (hair, INK), 'w': (M['WHITE'], BASE), 'b': (hair, DEEP), 'L': (M['SKIN'], BRIGHT), 'n': (M['SKIN'], LIGHT), 's': (M['SKIN'], BASE if simple else SHADE), 'd': (M['SKIN'], DEEP), 'm': (hair, DEEP)}
+    return {'e': (hair, INK), 'w': (M['WHITE'], BASE), 'b': (hair, DEEP), 'L': (M['SKIN'], BRIGHT), 'n': (M['SKIN'], LIGHT), 's': (M['SKIN'], SHADE), 'd': (M['SKIN'], DEEP), 'm': (hair, DEEP)}
 
 
 def hands(f, v, who, dx=0, dy=0):
@@ -47,7 +47,7 @@ def hands(f, v, who, dx=0, dy=0):
 
 def smith_face(f, v, dx=0, dy=0):
     """a frown over two dark eyes; the beard leaves only the cheeks and the nose"""
-    k = ink(M['BEARD'], f.simple)
+    k = ink(M['BEARD'])
     (x1, y1), (x2, y2), (xn, yn), (x, y) = ((a + dx, b + dy) for a, b in (*v.at('smith/eyes'), v.at('smith/nose'), v.at('smith/mouth')))
     f.dots(x1 - 1, y1, ['we', 'we'], k)
     f.dots(x2, y2, ['e', 'e'], k)
@@ -67,7 +67,7 @@ def knight(f, v):
     off = v.side('knight/ridge', f.day)                                    # the blade is split along its ridge; brightest right inside the lit edge
     v.put(f, M, {**LOOK, 'blade': dict(thick=2, tone=lambda x, y: BRIGHT if off(x, y) > 1.1 else LIGHT if off(x, y) > 0 else SHADE if off(x, y) > -1.6 else DEEP)})
     hands(f, v, 'knight')
-    k = ink(M['HAIR'], f.simple)
+    k = ink(M['HAIR'])
     (x1, y1), (x2, y2), (xn, yn), (x, y) = *v.at('knight/eyes'), v.at('knight/nose'), v.at('knight/mouth')
     f.dots(x1, y1 - 1, ['e', 'e'], k)
     f.dots(x2, y2 - 1, ['ew', 'ew'], k)
