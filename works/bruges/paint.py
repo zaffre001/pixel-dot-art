@@ -1,0 +1,261 @@
+"""An afternoon in Bruges: 464 x 261 dots, a loop of 32 pictures in which only the water moves.
+Painted on the block-out in canal.js / people.js by the skill's references/coloring.md: every material in the five tones of its own ramp, shade first,
+planes with clean edges, no dither, no lone dot. Needs numpy and Pillow, unlike the skill itself.
+
+    python3 ../../skills/pixel-dot-art/scripts/dot.py model canal.js --out /tmp/clay      after a change of the model (writes canal.ref)
+    python3 paint.py                                                                       writes bruges.png and bruges.gif here, three screen dots to a dot
+"""
+import math, os, sys, time; import numpy as np; from PIL import Image
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.dont_write_bytecode=True; sys.path.insert(0,os.path.join(HERE,'..','..','skills','pixel-dot-art','scripts'))
+from dotlib import ramps; from dotlib.color import oklch_to_rgb; from dotlib.model import Reference
+W,H=480,270; U=320/W; EYE,FAR=94.,460.; HOR=H-(EYE+12)/U; TO_SUN=np.array([-.80,.46,.38]); TO_SUN/=np.linalg.norm(TO_SUN)
+XX,YY=np.meshgrid(np.arange(W),np.arange(H)); SX=-160+(XX+.5)*U; SY=-12+(H-YY-.5)*U; _T=np.random.default_rng(7).random((256,256))
+# ---- what the block-out tells about every dot ----
+def vn(x,y):
+    i,j=np.floor(x).astype(int),np.floor(y).astype(int); f,g=x-i,y-j; f=f*f*(3-2*f); g=g*g*(3-2*g); t=lambda a,b:_T[a&255,b&255]
+    return (t(i,j)*(1-f)+t(i+1,j)*f)*(1-g)+(t(i,j+1)*(1-f)+t(i+1,j+1)*f)*g
+def fbm(x,y,o=4): return sum(vn(x*2.03**k+17*k,y*2.03**k+9*k)*.5**(k+1) for k in range(o))/(1-.5**o)
+def blur(a,r):
+    k=np.exp(-np.arange(-2*r,2*r+1)**2/(2*r*r)); k/=k.sum(); p=np.pad(a,2*r,mode='edge'); p=np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),0,p); return np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),1,p)
+class View:
+    def __init__(s,name,lo=None,flip=False):
+        v=Reference(os.path.join(HERE,'canal'))[name]; s.name,s.v=name,v; s.part=np.full((H,W),-1); s.n=np.zeros((H,W,3)); s.near=np.full((H,W),-1e4); s.fold=np.zeros((H,W)); s.names=list(v.px); s.mats=dict((p[0],p[1]) for p in v.info)
+        for k,p in enumerate(s.names):
+            for (x,y),(n,z,f) in v.px[p].items():
+                if flip: y=H-1-y; n=(n[0],-n[1],n[2])
+                s.part[y,x]=k; s.n[y,x]=(n[0],-n[1],n[2]); s.near[y,x]=z; s.fold[y,x]=f
+        s.on=s.part>=0; s.flip=flip
+        if lo is None: w=s.part==s.names.index('water'); lo=np.median((-FAR*EYE/np.maximum(EYE-SY,1)-s.near)[w])
+        s.lo=lo; dist=np.where(s.on,-(s.near+lo),2400.); s.dist=dist; k=dist/FAR; s.X=SX*k
+        s.Y=(-(EYE-SY)*k+EYE) if not flip else None
+        if flip: yy=-12+(YY+.5)*U; s.Y=-(EYE-(EYE-yy)*k)          # the real height of what the water mirrors
+        s.Z=FAR-dist
+    def where(s,*w): return np.isin(s.part,[k for k,n in enumerate(s.names) if any(n==q or n.startswith(q+'*') or (q.endswith('*') and n.startswith(q[:-1])) or n.endswith('/'+q) for q in w)])
+    def of(s,*m): return np.isin(s.part,[k for k,n in enumerate(s.names) if s.mats[n] in m])
+def shadow(v,steps=90,reach=150):
+    """walk from every dot toward the sun and see whether something stands in the way"""
+    hit=np.zeros((H,W)); top=np.where(v.on,v.dist,9e3); fat=np.where(v.of('FOLIAGE'),46.,np.where(v.of('BARK'),14.,np.where(v.of('ROSE','CREAM','BRICK','OCHRE','TOWER','STONE'),30.,13.))); up=1
+    for i in range(1,steps+1):
+        t=1.6+reach*(i/steps)**1.5; x,y,z=v.X+TO_SUN[0]*t,v.Y+TO_SUN[1]*t,v.Z+TO_SUN[2]*t; k=FAR/np.maximum(FAR-z,60); px=np.round((x*k+160)/U-.5).astype(int)
+        sy=EYE-(EYE-(y if not v.flip else -y))*k if not v.flip else EYE-(EYE+y)*k; py=np.round(H-(sy+12)/U-.5).astype(int)
+        if v.flip: py=H-1-py
+        ok=(px>=0)&(px<W)&(py>=0)&(py<H); d=np.where(ok,top[np.clip(py,0,H-1),np.clip(px,0,W-1)],9e3); fa=fat[np.clip(py,0,H-1),np.clip(px,0,W-1)]; q=(FAR-z)-d; hit=np.maximum(hit,((q>1.2)&(q<fa))*1.)
+    return hit
+def hollow(v):
+    z=np.where(v.on,v.near,-60.); o=np.zeros((H,W))
+    for r,w in ((1,.22),(3,.34),(7,.42)):
+        a=0
+        for i in range(12): c,s_=math.cos(i*.5236)*r,math.sin(i*.5236)*r; q=np.roll(z,(round(s_),round(c)),(0,1)); a=a+np.clip((q-z)/(r*1.3),0,1)*((q-z)<r*9)
+        o+=w*a/12
+    return np.clip(o,0,1)
+def pools(X,Z):
+    """the shade that trees outside the picture and the row on the bank throw on the grass"""
+    n=fbm(X*.045+3,Z*.09,3); front=1/(1+np.exp(-(Z+24+(n-.5)*70+ (X-60)*.05)/4)); s=front
+    for cx,cz,rx,rz in ((214,-196,98,26),(236,-306,96,26),(250,-430,130,24)): s=np.maximum(s,1/(1+np.exp((np.hypot((X-cx)/rx,(Z-cz)/rz)-1+(n-.5)*.9).clip(-9,9)/.07)))
+    fleck=np.clip((fbm(X*.10,Z*.21,3)-.56)*9,0,1)*np.clip(1-abs(Z-10)/110,0,1); return np.clip(s-fleck*.85,0,1)
+# ---- colours and tones ----
+LOW,DEEP,SHADE,BASE,LIGHT,BRIGHT=range(6); SUN2=np.array([-.80,-.60]); SUN2/=np.linalg.norm(SUN2)
+MID={'ROSE':(.68,.10,36),'CREAM':(.86,.055,86),'BRICK':(.55,.125,36),'OCHRE':(.76,.115,78),'LIME':(.88,.03,88),'PANE':(.40,.045,262),'TILE':(.58,.13,42),'STONE':(.70,.035,78),'TOWER':(.76,.06,78),'FOLIAGE':(.55,.12,130),'LEAVES':(.46,.105,134),'BARK':(.40,.04,48),
+ 'GRASS':(.70,.145,121),'EARTH':(.50,.055,76),'PLUM':(.42,.13,345),'CORAL':(.67,.15,36),'PARASOL':(.68,.195,43),'NIGHT':(.36,.12,288),'ROBE':(.72,.085,308),'COAT':(.27,.03,275),'GREY':(.55,.025,290),'LINEN':(.90,.025,88),'BLUE':(.52,.13,254),'STRAW':(.82,.105,88),'RED':(.52,.19,27),
+ 'SWAN':(.93,.015,95),'ORANGE':(.68,.18,48),'BOOT':(.33,.045,42),'WOOD':(.50,.09,58),'SKIN':(.80,.085,58),'HAIR':(.34,.055,45),'AUBURN':(.45,.115,40),'DOG':(.33,.045,45),'WATER':(.5,.05,230)}
+AFTERNOON=ramps.Path([(.15,285,.075),(.45,278,.06),(.66,200,.005),(.80,92,.055),(1.,92,.05)],pull=(.0,.22,.40))      # darks lean to blue-violet, lights to yellow; the middle keeps its own hue
+def ramp(m):
+    L,C,h=MID[m]; t=ramps.tones_of(L,C,h); hold=.4 if m in('SKIN','HAIR','AUBURN') else 1.; low=ramps.tones_of(*t[1])
+    if m in('GRASS','FOLIAGE','LEAVES'):                                      # leaves and grass let the sun through: the light tones turn to yellow and stay strong
+        out=[oklch_to_rgb(*AFTERNOON.lead(low,1.)[0])]+[oklch_to_rgb(*q) for q in AFTERNOON.lead(t,.8)[:2]]; return out+[oklch_to_rgb(L,C,h),oklch_to_rgb(t[3][0]-.01,C*1.12,h-9),oklch_to_rgb(t[4][0]-.02,C*1.02,h-16)]
+    return [oklch_to_rgb(*AFTERNOON.lead(low,hold)[0])]+[oklch_to_rgb(*q) for q in AFTERNOON.lead(t,hold)]
+NAMES=list(MID); PAL=[c for m in NAMES for c in ramp(m)]; KEY=lambda m,t:NAMES.index(m)*6+t
+def more(*c): PAL.append(oklch_to_rgb(*c)); return len(PAL)-1
+AIRS=[more(*c) for c in((.62,.085,252),(.685,.078,248),(.75,.066,242),(.81,.052,232),(.865,.040,205),(.905,.045,110),(.925,.062,86),(.90,.075,70))]; CLOUD=[more(*c) for c in((.77,.035,295),(.86,.035,45),(.955,.035,88))]
+POND=[more(*c) for c in((.44,.05,222),(.51,.058,228),(.575,.062,232),(.64,.06,232),(.71,.05,225),(.775,.04,190),(.82,.045,100),(.85,.055,84))]; INKC=more(.17,.035,290); GLINT=CLOUD[2]
+_N8=[(a,b) for a in(-1,0,1) for b in(-1,0,1) if a or b]
+sh=lambda a,dx,dy:np.roll(a,(dy,dx),(0,1))
+def soften(v,part,times):
+    for _ in range(times):
+        s=v.copy(); 
+        for a,b in _N8: s+=np.where((sh(part,a,b)==part)[...,None],sh(v,a,b),v)
+        v=s/np.maximum(np.linalg.norm(s,axis=2,keepdims=True),1e-6)
+    return v
+def vote(t,key,times=1):
+    """every dot takes the tone most of its neighbours of the same piece have"""
+    for _ in range(times):
+        n=np.stack([sum(((sh(t,a,b)==k)&(sh(key,a,b)==key)).astype(int) for a,b in _N8)+(t==k)*2 for k in range(6)]); t=n.argmax(0)
+    return t
+def tidy(t,key,least):
+    """patches smaller than `least` go to the tone around them"""
+    lab=np.zeros((H,W),int); q=0
+    T,K=t.tolist(),key.tolist(); seen=[[0]*W for _ in range(H)]; lst=least.tolist() if hasattr(least,'tolist') else None
+    for y in range(H):
+        for x in range(W):
+            if seen[y][x] or K[y][x]<0: continue
+            k,c=K[y][x],T[y][x]; st=[(x,y)]; seen[y][x]=1; pc=[]; rim={}
+            while st:
+                i,j=st.pop(); pc.append((i,j))
+                for a,b in((1,0),(-1,0),(0,1),(0,-1)):
+                    u,v=i+a,j+b
+                    if 0<=u<W and 0<=v<H and K[v][u]==k:
+                        if T[v][u]==c:
+                            if not seen[v][u]: seen[v][u]=1; st.append((u,v))
+                        else: rim[T[v][u]]=rim.get(T[v][u],0)+1
+            if rim and len(pc)<(lst[y][x] if lst else least):
+                n=max(rim,key=rim.get)
+                for i,j in pc: T[j][i]=n
+    return np.array(T)
+TUFT=[[(0,0),(0,-1),(1,0)],[(0,0),(1,0),(1,-1),(2,0)],[(0,0),(-1,0),(0,-1),(1,-1)],[(0,0),(1,0),(0,1)],[(0,0),(1,0),(2,0),(1,1)],[(0,0),(1,-1),(1,0),(2,-1)]]
+def paint(v,seed=7):
+    """-> index of the colour of every dot (-1: empty)"""
+    rng=np.random.default_rng(seed); X,Y,Z=v.X,v.Y,v.Z; nm=np.array(v.names+['']); mats=[('DOG' if n.startswith('dog') else 'LEAVES' if n=='leaves' else v.mats[n]) for n in v.names]; p=v.part
+    fig=np.array([n.split('/')[0] if '/' in n and not n.startswith('m/') else '' for n in v.names]+['']); body=fig[p]; folk=body!=''; obj={}; key=np.full((H,W),-1)
+    for k,(n,m) in enumerate(zip(v.names,mats)): key[p==k]=obj.setdefault((fig[k],m) if fig[k] else ('',n),len(obj))
+    is_=lambda *m:np.isin(p,[k for k,q in enumerate(mats) if q in m]); g=is_('GRASS')
+    n=soften(v.n,p,4); s=shadow(v); s=blur(s,1)>.5; ao=hollow(v); f=n@TO_SUN; t=np.full((H,W),BASE)
+    # 1. shade first, as one connected shape; 2. the light only on what is left (rule 1)
+    dark=(f<.16)|s|(ao>.42); t=np.where(dark,SHADE,BASE); t=np.where(~dark&(f>.80),LIGHT,t); t=np.where((ao>.60)|(dark&(f<-.35)),DEEP,t); t=np.where(~dark&(f>.93)&(n[...,2]>.2),BRIGHT,t)
+    size=np.bincount(key[key>=0],minlength=len(obj)); skin={}
+    for (w,m),i in obj.items():
+        if m=='SKIN': skin[w]=skin.get(w,0)+size[i]
+    for (w,m),i in obj.items():
+        if not w: continue
+        r=key==i; lo,hi=(SHADE,BASE) if m=='SKIN' else (SHADE,LIGHT) if size[i]>=skin.get(w,300) else (DEEP,BRIGHT); t[r]=np.clip(t[r],lo,hi)
+        if hi==LIGHT and (t[r]==LIGHT).mean()>.22: c=np.quantile(f[r],.82); t[r&(t==LIGHT)&(f<c)]=BASE
+    t=np.where(folk,vote(t,key,2),t)
+    # places: walls in the sun, courses of stone and brick as short runs of a darker or lighter tone
+    wall=is_('ROSE','CREAM','BRICK','OCHRE','TILE'); stone=is_('STONE','TOWER'); w=wall|stone
+    side=(n[...,0]>.35)|s; t[w]=np.where(side,SHADE,BASE)[w]; 
+    def courses(ch,cw,lo,hi,seed):
+        row=np.floor(Y/ch).astype(int); cell=np.floor((X+row%2*cw/2+_T[row&255,seed]*cw*.6)/cw).astype(int); return _T[(cell*7+seed)&255,(row*13+cell//9)&255],row,cell
+    r,_,_=courses(5.4,13,0,0,3); t[wall&(r<.10)&~side]=SHADE; r,row,cell=courses(8.2,14,0,0,9); t[stone&(r<.17)]-=1; t[stone&(r>.90)&~side]+=1
+    stain=(fbm(X*.06+3,Y*.03,3)+np.clip(1-Y/22,0,1)*.45)>.80; t[w&stain&~side&(Y<60)]=SHADE; t[w&stain&side&(Y<14)]=DEEP; t[w]=np.clip(t[w],DEEP,LIGHT)
+    b=is_('BARK')&~folk; r=fbm(X*.42+fbm(X*.1,Y*.03)*3,Y*.055,3)+f*.30; t[b]=np.select([r<.42,r<.62,r<.80],[DEEP,SHADE,BASE],LIGHT)[b]; t[b&s]=np.minimum(t,SHADE)[b&s]; t[is_('PANE')]=np.where(_T[(X/16).astype(int)&255,(Y/18).astype(int)&255]>.72,LIGHT,BASE)[is_('PANE')]; t[is_('LIME')&~folk]=np.where(side,SHADE,np.where(n[...,1]>.4,LIGHT,BASE))[is_('LIME')&~folk]
+    # grass: the shade of the trees first, then tufts
+    pool=pools(X,Z)>.5; gs=pool|(s&g); t[g]=np.where(gs,SHADE,BASE)[g]; deep=g&gs&((pools(X+6,Z-9)>.5)&(fbm(X*.03+9,Z*.07,3)>.55)|(ao>.35)); t[deep]=DEEP
+    warm=g&~gs&(fbm(X*.022+2,Z*.06,3)>.53); t[warm]=LIGHT; t=np.where(g,vote(t,np.where(g,1,0),2),t)
+    ys,xs=np.nonzero(g&(((XX*7+YY*3)%5==0)|(YY%3==0))); o=rng.permutation(len(ys))[:int(g.sum()*.075)]
+    for x,y in zip(xs[o],ys[o]):
+        q=t[y,x]; near=FAR/v.dist[y,x]; hh=max(1,round(near*2.2+rng.random()-.2)); up=q+(1 if rng.random()<.62 else -1); up=min(max(up,DEEP),LIGHT); lean=int(rng.integers(-1,2)); wide=1+int(rng.random()*2.6/near+.6)
+        cells=[(x+i,y) for i in range(wide+1)]+[(x+(lean if j>1 else 0),y-j) for j in range(1,hh+1)]
+        if near>.8: cells+=[(x+wide+(1 if j>1 else 0),y-j) for j in range(1,hh)]
+        for a,c in cells:
+            if 0<=a<W and 0<=c<H and g[c,a]: t[c,a]=up
+    idx=np.full((H,W),-1); 
+    # crowns: tufts of leaves laid from the dark ones inside to the light ones on top
+    lay=np.zeros((H,W),bool); K=np.array([KEY(m,0) for m in mats]+[-1])
+    order=[('m/grove*','grove*'),('m/crown*','crown*'),('leaves',)]; crowns=[]
+    for names in order:
+        c=v.where(*names)
+        if not c.any(): continue
+        big=names[0]!='m/grove*'; k=1.3 if names[0]=='leaves' else 1. ; clump=np.clip((fbm(X*.070*k+4,Y*.095*k+Z*.01,3)-.5)*1.9+.5,0,1); val=np.where(s,.0,np.clip(f,0,1)*.75)+(clump-.5)*1.15+np.clip(n[...,1],-1,1)*.22+(ao<.2)*.05
+        c0=np.where(val<.13,SHADE,BASE); c0=np.where(val<-.22,DEEP,c0) if big else c0; c0=np.where(val>.62,LIGHT,c0); t[c]=c0[c]; t=np.where(c,vote(t,np.where(c,1,0),1),t); ys,xs=np.nonzero(c); n_=int(len(ys)*(.17 if big else .13)); o=rng.choice(len(ys),n_,replace=False); o=o[np.argsort(val[ys[o],xs[o]])]; mat='LEAVES' if names[0]=='leaves' else 'FOLIAGE'; crowns.append((names,mat,c,val,[(xs[i],ys[i],val[ys[i],xs[i]],int(rng.integers(0,len(TUFT))),rng.random()) for i in o]))
+    idx=np.where(p>=0,K[p]+t,-1); LK=np.array([KEY('FOLIAGE',0)]); own=np.where(p>=0,v.dist,9e3)
+    for names,mat,c,val,tufts in crowns:
+        far=np.median(v.dist[c]); base=KEY(mat,0); top=LIGHT; edge=c&~(sh(c,1,0)&sh(c,-1,0)&sh(c,0,1)&sh(c,0,-1))
+        for x,y,a,sp,r in tufts:
+            q=int(np.select([a<-.30,a<.10,a<.56],[DEEP,SHADE,BASE],LIGHT)); q=min(top,max(DEEP,q+(1 if r<.30 else -1 if r>.86 else 0))); q=max(q,SHADE) if names[0]=='m/grove*' else q
+            for a_,b_ in TUFT[sp]:
+                i,j=x+a_,y+b_
+                if 0<=i<W and 0<=j<H and own[j,i]>v.dist[y,x]-30 and (own[j,i]>v.dist[y,x]+30 or c[j,i]): idx[j,i]=base+q
+        ys,xs=np.nonzero(edge)
+        for x,y in zip(xs,ys):                                               # leaves that break the rim
+            if rng.random()<.42:
+                a=val[y,x]; q=int(np.select([a<.05,a<.55],[SHADE,BASE],LIGHT)); 
+                for a_,b_ in TUFT[int(rng.integers(0,len(TUFT)))]:
+                    i,j=x+a_*(1 if x%2 else -1),y+b_
+                    if 0<=i<W and 0<=j<H and own[j,i]>v.dist[y,x]-30: idx[j,i]=base+q
+    # figures and swans: clean patches, then the outline in the dark tones of what it runs along, by the way it faces (rule 7)
+    ff=folk; t=np.where(ff,tidy(t,np.where(ff,key,-1),7),t); idx=np.where(ff,K[p]+t,idx); line={}
+    ys,xs=np.nonzero(ff); bl,pl,tl=body.tolist(),p.tolist(),t.tolist()
+    for x,y in zip(xs.tolist(),ys.tolist()):
+        me=bl[y][x]; out=[(a,b) for a,b in((1,0),(-1,0),(0,1),(0,-1)) if not(0<=x+a<W and 0<=y+b<H) or bl[y+b][x+a]!=me]
+        if not out: continue
+        nx=ny=0.
+        for a in range(-2,3):
+            for b in range(-2,3):
+                if (a or b) and 0<=x+a<W and 0<=y+b<H and bl[y+b][x+a]!=me: r=a*a+b*b; nx+=a/r; ny+=b/r
+        r=math.hypot(nx,ny) or 1; c=(nx*SUN2[0]+ny*SUN2[1])/r; small=size[key[y,x]]<24; q=(DEEP if small else SHADE) if c>.75 else DEEP if c>-.1 else LOW; line[x,y]=LOW if tl[y][x]<=SHADE and c<.3 else q
+    tiny={w for w in set(fig) if w and (body==w).sum()<700}
+    for (x,y),q in line.items():
+        if bl[y][x] in tiny: q=max(q,DEEP)
+        idx[y,x]=K[p[y,x]]+q
+    under=np.zeros((H,W),bool)
+    for a,b in((-1,0),(0,-1),(-1,-1)): under|=ff&(sh(body,-a,-b)==body)&(sh(p,-a,-b)!=p)&(sh(v.near,-a,-b)>v.near+1.4)          # a piece on top throws its shade on the one below (rule 4)
+    for y,x in zip(*np.nonzero(under)):
+        if (x,y) not in line: idx[y,x]=K[p[y,x]]+max(DEEP,tl[y][x]-1)
+    return idx,p
+def faces(v,idx):
+    S=lambda t:KEY('SKIN',t)
+    for who in('madam','sir','sitter','rower','angler','mother'):
+        try: e,nn,mo=v.v.at(who+'/eyes'),v.v.at(who+'/nose'),v.v.at(who+'/mouth')
+        except Exception: continue
+        x,y=e[-1]
+        if who in('angler','mother'): idx[y,x]=INKC; continue
+        if idx[y,x]//6!=NAMES.index('SKIN'): continue
+        idx[y,x]=INKC; idx[y+1,x]=INKC if who!='madam' else S(DEEP); idx[y,x+1]=S(SHADE); idx[y-2,x:x+3]=np.where(idx[y-2,x:x+3]//6==NAMES.index('SKIN'),KEY('HAIR',BASE),idx[y-2,x:x+3]); 
+        if idx[mo[1],mo[0]]//6==NAMES.index('SKIN'): idx[mo[1],mo[0]:mo[0]+2]=KEY('RED',SHADE) if who!='rower' else S(DEEP)
+    return idx
+def heaven():
+    """-> index and the same one step darker for the water; rows count up from the horizon"""
+    h=np.arange(175)[:,None]*1.+0*np.arange(W)[None]; x=np.arange(W)[None]*1.+0*h; u,w=x*.010,np.sqrt(h+10)*.60; q=fbm(u*.8+9,w*.8,3)*.8; f=fbm(u+q+4.3,w*1.25+1.7,4); up=fbm(u+q+4.3-.05,w*1.25+1.7+.16,4)
+    b=np.clip(np.maximum((165-h)/165,0)**1.15*8+(fbm(x*.006,h*.11,2)-.5)*1.5,0,7.99).astype(int); a=b.copy(); c=(f>.545)&(h>16); lit=(f-up)>-.012; thick=f>.60; k=np.where(c,np.where(lit&thick,2,np.where(lit|thick,1,0)),-1)
+    kk=np.where(np.ones_like(k,bool),k+1,0); 
+    for _ in range(3):
+        n=np.stack([sum((sh(kk,i,j)==m).astype(int) for i in(-2,-1,0,1,2) for j in(-1,0,1)) for m in range(4)]); kk=n.argmax(0)
+    k=kk-1; A=np.array(AIRS); P=np.array(POND); return np.where(k>=0,np.array(CLOUD)[np.maximum(k,0)],A[a]),np.where(k>=0,np.array([POND[3],POND[5],POND[7]])[np.maximum(k,0)],P[np.minimum(a,7)])
+def job(name):
+    t=time.time()
+    if name=='sky': return heaven()
+    c=View('canal') if name in('canal','mirror') else View('swans')
+    if name in('canal','swans'): v=c
+    else:
+        r=Reference(os.path.join(HERE,'canal'))[name]; pick=('wall 1','wall 2','wall 3') if name=='mirror' else('swan/body','mate/body'); z=[q for p in pick for _,q,_ in c.v.px[p].values()]; q=[q for p in pick for _,q,_ in r.px[p if p in r.px else 'm/'+p].values()]; v=View(name,lo=c.lo+np.median(z)-np.median(q),flip=True)
+    i,p=paint(v); wet=p==v.names.index('water') if 'water' in v.names else np.zeros((H,W),bool); 
+    if name=='mirror': b=np.isin(p,[k for k,n in enumerate(v.names) if n.startswith('m/bars')]); i=np.where(b,KEY('PANE',BASE),i); i=np.where(i//6==NAMES.index('PANE'),KEY('PANE',LIGHT),i)
+    if name=='canal': i=faces(v,i); TIP=v.v.at('angler/tip')
+    if name in('swans','below'): i=np.where(np.isin(p,[k for k,n in enumerate(v.names) if '/' in n]),i,-1)
+    if name=='swans':
+        for w in('swan','mate'): x,y=v.v.at(w+'/eye'); i[y,x]=INKC
+    i=np.where(wet,-1,i); i=i[::-1] if v.flip else i; return i,wet,v.X,v.Z,v.dist,(TIP if name=='canal' else None)
+def painted():
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as P: return dict(zip(('canal','mirror','swans','below','sky'),P.map(job,('canal','mirror','swans','below','sky'))))
+def darker(i):                                                                # what the water shows of a thing: the next tone down of its own ramp (rule 5: no new colour)
+    k=len(NAMES)*6; return np.where((i>=0)&(i<k),np.where(i%6>DEEP,i-1,i),i)
+def frame(d,t):
+    img,wet,X,Z,dist,tip=d['canal']; mi,sw,be=d['mirror'][0],d['swans'][0],d['below'][0]; sky,pond=d['sky']; r=np.random.default_rng(3); step=dist**2/(FAR*EYE)*U; sz=np.zeros((H,W)); sx=sz.copy()
+    for lam in(92,66,47,34,25,18,13,9.5):
+        for _ in range(2):
+            th=.18+r.normal(0,.34); ph=r.random()*6.283; n=1 if lam>24 else int(r.integers(1,3)); kz,kx=math.cos(th)*6.283/lam,math.sin(th)*6.283/lam*.5; w=np.cos(kx*X+kz*Z+ph+6.283*n*t)*np.exp(-(2.2*step/lam)**2)*(lam/40)**.15; sz+=w; sx+=w*math.sin(th)*2
+    calm=.55+.75*fbm(X*.012+5,Z*.02,3); sz=sz*.088*calm; sx=sx*.06; row=YY-HOR; K=3.+row*.12; dy=sz*K*1.7; dx=sx*K; bob,mob=round(math.sin(6.283*t)*.8),round(math.sin(6.283*t+2.)*.8)
+    lift=lambda q:np.where(XX<150,np.roll(q,bob,0),np.roll(q,mob,0)); sw,be=lift(sw),lift(be); yy=np.clip(np.round(YY+dy),0,H-1).astype(int); xx=np.clip(np.round(XX+dx),0,W-1).astype(int); h=np.clip(np.round(row*1.02+dy*1.5),0,174).astype(int)
+    a=pond[h,xx]; m=mi[yy,xx]; a=np.where(m>=0,darker(m),a); b=be[yy,xx]; a=np.where(b>=0,darker(b),a); a=np.where(sz>.25,np.where(row<34,POND[7],POND[5]),a); a=np.where(sz<-.28,np.where(m>=0,darker(darker(m)),POND[2]),a)
+    top=wet&~sh(wet,0,1); a=np.where(top,POND[0],np.where(wet&sh(top,0,1),darker(a),a))
+    for _ in range(3): l,q=sh(a,1,0),sh(a,-1,0); a=np.where((l==q)&(a!=l),l,a)                      # waves lie in long flat dashes
+    for _ in range(2): same=sum((sh(a,i,0)==a).astype(int) for i in(-1,1)); a=np.where(same==0,sh(a,1,0),a)
+    o=np.where(img>=0,img,sky[np.clip(np.round(HOR-YY),0,174).astype(int),XX]); o=np.where(wet,a,o); o=np.where((sw>=0)&wet,sw,o)
+    x,y=tip; wood=[KEY('WOOD',k) for k in range(6)]; j=next(q for q in range(x,x+12) if np.isin(o[y-1:y+3,q],wood).any()); o[y,x-1:j+1]=KEY('WOOD',DEEP)     # the thin end of the rod
+    foot=y+44+round(math.sin(6.283*t+1))                                            # the line, and the ring where it enters the water
+    for j in range(y+1,foot): o[j,x-1]=KEY('LINEN',LIGHT) if wet[j,x-1] else KEY('LINEN',SHADE)
+    ring=2+int(t*2%1*5)
+    if wet[foot,x-1]: o[foot,x-1-ring:x+ring]=np.where(np.abs(np.arange(-ring,ring+1))>ring-3,POND[6],o[foot,x-1-ring:x+ring])
+    return o[0:261,16:480]
+RGB=np.array(PAL,int).astype(np.uint8)
+def crumbs(i):
+    """dots that match none of their eight neighbours take the colour most of them have (hand-laid ones, eyes, stay)"""
+    c=RGB[i].astype(int)@[65536,256,1]; lone=np.ones(c.shape,bool); 
+    for a,b in _N8: lone&=sh(c,a,b)!=c
+    lone&=(i!=INKC); i=i.copy()
+    for y,x in zip(*np.nonzero(lone)): q=[i[min(max(y+b,0),i.shape[0]-1),min(max(x+a,0),i.shape[1]-1)] for a,b in((1,0),(-1,0),(0,1),(0,-1))]; i[y,x]=max(q,key=q.count)
+    return i,int(lone.sum())
+def done(a):
+    i,n=crumbs(a); m=n
+    for _ in range(8):
+        if m: i,m=crumbs(i)
+    return i,m
+def picture(a): return done(frame(*a))
+N,MS=32,110
+if __name__=='__main__':
+    from concurrent.futures import ProcessPoolExecutor; t0=time.time(); d=painted()
+    with ProcessPoolExecutor(4) as P: got=list(P.map(picture,[(d,k/N) for k in range(N)],chunksize=4))
+    st=np.stack([i for i,_ in got]); used=np.unique(st); to=np.zeros(len(PAL),np.uint8); to[used]=np.arange(len(used)); pal=RGB[used].reshape(-1).tolist(); L=[]
+    for i,_ in got: im=Image.fromarray(to[i].repeat(3,0).repeat(3,1),'P'); im.putpalette(pal+[0]*(768-len(pal))); L.append(im)
+    L[0].convert('RGB').save(os.path.join(HERE,'bruges.png')); L[0].save(os.path.join(HERE,'bruges.gif'),save_all=True,append_images=L[1:],duration=MS,loop=0,optimize=False,disposal=1)
+    step=(st!=np.roll(st,1,0)).mean((1,2)); print('lone dots',sum(m for _,m in got),'| colours',len(used),'| dots that change from picture to picture: %.3f-%.3f, over the seam %.3f'%(step.min(),step.max(),step[0]),'|',round(time.time()-t0,1),'s')
