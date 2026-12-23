@@ -1,0 +1,6 @@
+{
+    "name": "DotRuns.Benchmark",
+    "references": ["DotRuns", "Unity.Burst"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

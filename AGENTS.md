@@ -10,6 +10,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 - `docs/` — GitHub Pages site, Korean (`docs/index.html`) and English (`docs/en/index.html`) sharing
   `docs/assets/site.css` and `site.js`. `tools/build_site.py` regenerates `docs/assets/` and the generated
   blocks of both pages from the examples.
+- `unity/DotRuns/` — Unity package (C#, separate from the skill): anchor-relative run-length sprites decoded by a
+  Burst job, plus an on-device benchmark in `Samples~/Benchmark`. Docs: `README.md` / `README.en.md` in that folder.
 - `install.sh` — installs the skill into `~/.claude/skills` and/or `~/.agents/skills`.
 
 ## Rules

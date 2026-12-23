@@ -1,0 +1,19 @@
+{
+  "name": "com.pixeldotart.dotruns",
+  "version": "0.1.0",
+  "displayName": "Dot Runs",
+  "description": "Anchor-relative run-length sprites that a Burst job decodes straight into one picture per character, with an on-device benchmark.",
+  "unity": "2021.3",
+  "dependencies": {
+    "com.unity.burst": "1.8.4",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Benchmark",
+      "description": "폰에서 캔버스 복원 방식과 비교합니다. / Compares against the canvas-restore pipeline on a device.",
+      "path": "Samples~/Benchmark"
+    }
+  ]
+}
