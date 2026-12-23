@@ -28,6 +28,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   python3 tools/build_gallery.py && git diff --exit-code --stat assets/forge.png
   ```
 - It has no fixed view, proportions or faces; do not write such rules into it.
+- `references/design.md` (costume and composition) is taken from Pixelcore at the maintainer's request. Its numbers are for comparison, not limits, and the confirmed forge is not to be
+  changed to suit them. Its four listings are not in `examples/`; run them from the document again when drawing or model code changes.
 - One number of tones over a whole figure, the same five for face and clothes: the maintainer rejected a knight whose face alone was painted finer ("only the face is realistic").
 - The hints for each material and the lone-dot shares in `references/lit-style.md` (sections 6 and 7) come from the maintainer. The shares are for
   comparison: never scatter dots to reach them. `orphan_dots` counts only dust and must stay 0.

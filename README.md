@@ -144,6 +144,7 @@ def draw():
 
 - 색칠하는 규칙: [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md)
 - 모형 만드는 법: [`references/model.md`](skills/pixel-dot-art/references/model.md)
+- 의상과 구도 짜기: [`references/design.md`](skills/pixel-dot-art/references/design.md)
 - 화풍 안내와 함수: [`references/lit-style.md`](skills/pixel-dot-art/references/lit-style.md)
 - 16색·레트로·PICO-8 방식과 이미지 변환: [`references/classic-style.md`](skills/pixel-dot-art/references/classic-style.md),
   장면 JSON 형식 [`scene-format.md`](skills/pixel-dot-art/references/scene-format.md), 디더링 조사 [`dithering.md`](skills/pixel-dot-art/references/dithering.md)

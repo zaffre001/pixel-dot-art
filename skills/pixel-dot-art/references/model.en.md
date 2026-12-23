@@ -107,6 +107,7 @@ part('armR', 'SKIN', armForm(b, 'R')); part('handR', 'SKIN', b.hand.R.S, { step:
 - `hold` (a closed hand) and `open` (an open one) solve the arm too. `pole` is the way the elbow points.
 - The body: `trunkForm`, `legForm`, `armForm`, `bootForm`, `neckForm`, `headForm` (→ `{ S, marks }`: places of eyes, nose, brows, mouth, crown). Clothes are `new Solid().over(body, by).relief(folds([...]))`.
 - Places on the body: `b.P(forward, left, up)` is measured from the pelvis, `b.C(...)` from the chest, `b.H(...)` from the head. Belts, straps and hats are fixed there.
+- An example that builds an outfit from one row of a table, and how to block out a scene, are in [`design.en.md`](design.en.md).
 
 ## 5. Place and eye — `import { ... } from 'scene'`
 

@@ -145,6 +145,7 @@ You can also draw from flat shapes without a model ([`lit-style.en.md`](skills/p
 
 - Colouring rules: [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md)
 - Building models: [`references/model.en.md`](skills/pixel-dot-art/references/model.en.md)
+- Planning costume and composition: [`references/design.en.md`](skills/pixel-dot-art/references/design.en.md)
 - Style guide and functions: [`references/lit-style.en.md`](skills/pixel-dot-art/references/lit-style.en.md)
 - 16-color, retro and PICO-8 mode, image conversion: [`references/classic-style.en.md`](skills/pixel-dot-art/references/classic-style.en.md),
   scene JSON format [`scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md), dithering research [`dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md)

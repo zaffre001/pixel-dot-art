@@ -107,6 +107,7 @@ part('armR', 'SKIN', armForm(b, 'R')); part('handR', 'SKIN', b.hand.R.S, { step:
 - `hold`(쥔 손)와 `open`(편 손)이 팔까지 푼다. `pole`은 팔꿈치가 향하는 쪽이다.
 - 몸: `trunkForm`, `legForm`, `armForm`, `bootForm`, `neckForm`, `headForm`(→ `{ S, marks }`: 눈·코·눈썹·입·정수리 자리). 옷은 `new Solid().over(몸, 두께).relief(folds([...]))`.
 - 몸 위의 좌표: `b.P(앞, 왼쪽, 위)`는 골반, `b.C(...)`는 가슴, `b.H(...)`는 머리에서 잰 자리다. 벨트, 어깨끈, 모자를 여기에 붙인다.
+- 옷 한 벌을 표 한 줄로 짓는 예제와 장면의 초안을 짜는 법은 [`design.md`](design.md)에 있다.
 
 ## 5. 자리와 눈 — `import { ... } from 'scene'`
 
