@@ -231,7 +231,8 @@ def frame(d,t):
     for _ in range(3): l,q=sh(a,1,0),sh(a,-1,0); a=np.where((l==q)&(a!=l),l,a)                      # waves lie in long flat dashes
     for _ in range(2): same=sum((sh(a,i,0)==a).astype(int) for i in(-1,1)); a=np.where(same==0,sh(a,1,0),a)
     o=np.where(img>=0,img,sky[np.clip(np.round(HOR-YY),0,174).astype(int),XX]); o=np.where(wet,a,o); o=np.where((sw>=0)&wet,sw,o)
-    x,y=tip; wood=[KEY('WOOD',k) for k in range(6)]; j=next(q for q in range(x,x+12) if np.isin(o[y-1:y+3,q],wood).any()); o[y,x-1:j+1]=KEY('WOOD',DEEP)     # the thin end of the rod
+    x,y=tip; wood=[KEY('WOOD',k) for k in range(6)]; e=x+14; r=y+int(np.nonzero(np.isin(o[y:y+12,e],wood))[0][0])
+    for q in range(x-1,e): o[y+round((r-y)*(q-x+1)/(e-x+1)),q]=KEY('WOOD',DEEP)                    # the thin end of the rod, up to where the model shows it whole
     foot=y+44+round(math.sin(6.283*t+1))                                            # the line, and the ring where it enters the water
     for j in range(y+1,foot): o[j,x-1]=KEY('LINEN',LIGHT) if wet[j,x-1] else KEY('LINEN',SHADE)
     ring=2+int(t*2%1*5)
