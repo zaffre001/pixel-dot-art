@@ -160,7 +160,20 @@ f = Cel(v.w, v.h, DAYS['day'].front(1, ramps.RED))        # 1: a figure that loo
 v.put(f, M, {'head': dict(fold=0, calm=True), 'robe': dict(fold=.3, lines=10)})
 ```
 
-- What the light reaches takes the middle tone (the colour of the material itself), the shade is one tone darker and the outline the darkest one. A wide piece gets one part in the light tone where it faces the light, and metal a small glint.
+- What the light reaches takes the middle tone (the colour of the material itself), the shade is one tone darker. A wide piece gets one part in the light tone where it faces the light, and metal a small glint.
+- **An object has two or three colours.** An object is one material worn by one figure (clothes, hair) or one thing of the place. Its size is compared with the dots that the skin of that figure covers. The outline is counted apart.
+
+  | Object | Colours |
+  |---|---|
+  | skin | 2: its own colour (middle and light at once) + shade |
+  | covers more than the skin | up to 3: light, middle, shade |
+  | covers less than the skin | up to 5: the darkest and the brightest tone are added |
+
+- **The outline is one line round a figure, and the way each place faces decides its colour.** It takes the two dark tones of the material it touches (`coloring.en.md`, rule 7): one tone lighter toward the light, darkest where it turns away and beside a face in shade.
+  Where it looks straight into the light it may fade to the shade tone. So the outline of an object has two or three colours. Light, middle, shade and the two tones of the line are the five steps of one ramp.
+  Where a piece on top keeps the light off, the piece below gets one line of shade. The darkest colour of all is only for gaps where materials meet.
+- `too_many_colors` in the result of `paint` is `[]` when every object keeps to these numbers; otherwise it names the ones that do not.
+- In a scene `f.planes = depth.split(f, ('smith', 'anvil'))` tells near, middle and far apart. The far plane is painted in middle and shade only, the near one a tone darker. No new colour is made. More in section 7 of [`design.en.md`](design.en.md#7-composition-planes-and-their-share).
 - Shade follows the large form only. An island of shade in the middle of a lit face is removed.
 - `day.front(side)` puts the light on the side the figure looks to. With the light behind the back, face and chest lie in shade and the figure is backlit.
 - `ramps.RED` is the place to adjust all colours of the simple way at once. As it stands it changes nothing: each material keeps its own hue (`coloring.en.md`, rule 11, the first way) and the distances in lightness follow the table of rule 9. Use it only to tie the mood closer together: `pull` turns the dark tones toward `hue`, `white` takes the cast out of the light tones of pale materials, `sat` and `reds` change the chroma, `dim` the lightness and contrast. To make a picture darker, lower the middle colours of the materials rather than `dim`: more contrast through `dim` leaves the table, and the light tones of skin and gold turn pure white.

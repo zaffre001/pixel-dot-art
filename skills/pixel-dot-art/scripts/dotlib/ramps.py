@@ -36,11 +36,14 @@ def spacing(L):
 def five_tones(color):
     """[(L, C, h)] * 5 from dark to light; the middle one is the colour itself"""
     lab = rgb_to_oklab(hex_to_rgb(color) if isinstance(color, str) else color)
-    C0, h0 = chroma(lab), hue_deg(lab)
-    turn, below, above = SHIFT[family(lab[0], C0, h0)]
+    return tones_of(lab[0], chroma(lab), hue_deg(lab))
+
+
+def tones_of(L0, C0, h0):
+    turn, below, above = SHIFT[family(L0, C0, h0)]
     out = []
-    for L in spacing(lab[0]):
-        d = L - lab[0]
+    for L in spacing(L0):
+        d = L - L0
         out.append((L, C0 * max(.2, min(1.6, 1 + (above if d > 0 else below) * d)), h0 + turn * d))
     return out
 
@@ -110,6 +113,13 @@ def colors(color, path=None, hold=1.):
     if not path:
         out[2] = mid
     return out
+
+
+def outline(color, path=None, hold=1.):
+    """(r, g, b): the darkest colour of an outline in the simple way (cel.py), the lowest tone of the ramp that has the shade of the colour as its middle.
+    The next one of that ramp is the deep tone of the colour itself, so light, middle, shade and the two of the line are five tones of one ramp."""
+    tones = tones_of(*five_tones(color)[1])
+    return oklch_to_rgb(*(path.lead(tones, hold) if path else tones)[0])
 
 
 # violet to yellow and violet to pale blue, measured on the two examples of such costumes in references/coloring/hue-path.png

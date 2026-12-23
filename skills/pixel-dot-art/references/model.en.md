@@ -140,6 +140,9 @@ By hand:
 - `v.side('knight/ridge', f.day)` — the distance from a long axis (+ on the side of the light). With `tone` it splits blades, feathers and leaves into a light and a shaded side.
 - `v.facing(part)` — the direction of the surface at each dot, for tones you decide yourself.
 
+Two views over each other: nearness is measured from the farthest dot of its own view, so even two views with the same eye (a room and a door frame in front of it) do not agree about distance. Give both a mark at the same place and line up `base`:
+`door.put(f, M, FRONT, base=v.base + v.marks['lamp'][2] - door.marks['lamp'][2])`. The example is `examples/forge.py`.
+
 Worked examples: `examples/things.js` + `things.py` (two people, a creature, items), `examples/forge.js` + `forge.py` (a room, two poses, three hours).
 
 ## 7. Looking at the clay

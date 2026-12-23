@@ -9,17 +9,27 @@ The way of thinking comes from a cel shader that the maintainer gave as an examp
   4. A face stays open: shade only where it turns away at its outline, and under hair and hat.
   5. What tells the build of a thing stays as a line one tone darker: the partings between large locks of hair, the seam where one plate lies on another.
      The hair of a head has one band of light round it, made of strokes of unequal length; metal has a small hard glint.
+     The outline of a figure is a line of its own in the two dark tones of what it runs along (coloring.md, rule 7), darker than any face: one tone lighter
+     where it faces the light, darkest where it turns away or runs along shade; where it looks straight into the light it may fade to the shade of the face.
+     So a small object has two colours in its outline and a larger one three. Inside, only the gaps between materials get the one darkest colour.
   6. The light comes from the side the figure looks to (Day.front), so that face and chest are not in their own shade.
   7. The colours are those of references/coloring.md; ramps.RED can turn all of them together: Cel(w, h, DAY.front(1, ramps.RED)).
+  8. Few colours for each object (what one figure wears of one material, or one thing of the place), its outline not counted: two for skin, its own colour and a shade;
+     three for what covers more dots than the skin of the figure (light, middle, shade); two more for what covers fewer (the darkest and the brightest tone).
+  9. With f.planes = depth.split(f) what is far and what is near keep to fewer tones than the middle, where the subject acts (depth.py).
 """
-from .lit import BASE, BRIGHT, DEEP, LIGHT, N4, N8, SHADE, Frame, _distance, math, noise, settle, unit
+from .depth import FAR, NEAR
+from .lit import BASE, BRIGHT, DEEP, INK, LIGHT, LOW, N4, N8, SHADE, Frame, _distance, math, noise, settle, unit
 
+LINE = (.75, -.1)                                      # cosine between the way the outline faces and the light: where the line takes its next darker tone
 TURN, SHINE, COVER = .28, .76, .45                     # cosine of the angle where shade begins, where light begins; how far covered a dot is when it lies in shade
+SKIN = 330                                             # dots of skin that a figure of 80 dots shows: the measure where a picture has no person
 LOOSE = 1.5                                            # a patch of shade with less rim than this (times the root of its size) hangs loose in a lit face
 
 
 class Cel(Frame):
     simple = True
+    planes = None                                      # depth.split(f)
 
     def put(self, shape, mat, *args, calm=False, sheen=False, **settings):
         """as Frame.put.   calm=True: a face (4).   sheen=True: the hair of a head (5)."""
@@ -34,7 +44,46 @@ class Cel(Frame):
             size[p] = size.get(p, 0) + 1
         for p, n in size.items():                                             # no crumbs of shade on walls and floors either
             self.least[p] = max(self.least.get(p, 4), 6 if p in self.figure else min(30, n * .02))
-        return super().light(reach)
+        self.limits()
+        return {(x, y): self.fit(y * self.w + x, k) for (x, y), k in super().light(reach).items()}
+
+    def thing(self, i):
+        """the object that a dot belongs to: (figure or part of the place, colour of its material)"""
+        return self.figure.get(self.part[i], self.part[i]), self.mat[i].color
+
+    def limits(self):
+        """-> {object: (darkest, lightest tone it may use)}   (8)"""
+        size, skin = {}, {}
+        for i, m in enumerate(self.mat):
+            if m and not m.flat and (i % self.w, i // self.w) not in self.meant:
+                k = self.thing(i)
+                size[k] = size.get(k, 0) + 1
+                if m.kind == 'skin':
+                    skin[k[0]] = skin.get(k[0], 0) + 1
+        usual, flesh = max(skin.values(), default=SKIN), {m.color for m in self.mat if m and m.kind == 'skin'}
+        self.span = {k: (SHADE, BASE) if k[1] in flesh else (SHADE, LIGHT) if n >= skin.get(k[0], usual) else (DEEP, BRIGHT) for k, n in size.items()}
+        return self.span
+
+    def fit(self, i, k):
+        """the tone that dot number i shows for the tone k: within the limits of its object, then in the tones of its plane"""
+        if k <= INK or self.mat[i].flat:
+            return k
+        low, high = self.span.get(self.thing(i), (DEEP, BRIGHT))
+        k = max(low, min(high, k))
+        return self.planes.tone(self.plane(i), k) if self.planes else k
+
+    def plane(self, i):
+        """FAR, MID or NEAR; None on a ground that runs through all of them"""
+        return self.planes.of.get(self.figure.get(self.part[i], self.part[i])) if self.planes else None
+
+    def objects(self):
+        """after render(): {object: (how many colours its faces show, how many they may, how many its outline shows)}; at night they are counted by their tones"""
+        used, line = {}, {}
+        for (x, y), k in self.tones.items():
+            i = y * self.w + x
+            if k > INK and not self.mat[i].flat:
+                (line if (x, y) in self.line else used).setdefault(self.thing(i), set()).add(k)
+        return {n: (len(used.get(n, ())), self.span[n][1] - self.span[n][0] + 1 if n in self.span else 5, len(line.get(n, ()))) for n in {**used, **line}}
 
     def _tones(self, p, dots, step, cast, form, key):
         W, look, all_ = self.w, self.set.get(p, {}), set(dots)
@@ -81,16 +130,59 @@ class Cel(Frame):
             step[q] = max(DEEP, min(look.get('top', BRIGHT), BRIGHT - far, k + self.off[i]))
 
     def _edges(self, step):
-        """One dark line round a figure, and in the gaps where its materials meet, if they are longer than two dots."""
+        """The outline by the way it faces, and the darkest colour in the gaps where materials meet, if they are longer than two dots."""
         edge, gaps = self._outline(step)
         for g in groups(gaps):
             if len(g) > 2:
-                edge.update(dict.fromkeys(g, DEEP))
-        step.update(dict.fromkeys(edge, DEEP))
+                step.update(dict.fromkeys(g, INK))
+        W, H, who, light = self.w, self.h, self.figure, unit((*self.day.key[:2], 0))
+        size, turn, under = {}, {}, {}
+        for x, y in edge:
+            n, i = [0., 0.], y * W + x
+            for a in range(-2, 3):                                            # from the figure to what is not the figure
+                for b in range(-2, 3):
+                    X, Y = x + a, y + b
+                    if (a or b) and (not (0 <= X < W and 0 <= Y < H) or who.get(self.part[Y * W + X]) != who[self.part[i]]):
+                        d = a * a + b * b
+                        n[0], n[1] = n[0] + a / d, n[1] + b / d
+            size[self.thing(i)] = size.get(self.thing(i), 0) + 1
+            turn[x, y] = sum(a * b for a, b in zip(unit((*n, 0)), light))
+        for x, y in set(step) - edge.keys():                                  # a piece on top throws a line of shade on the one below, on the side away from the light
+            i = y * W + x
+            if self.part[i] not in who or step[x, y] == INK or (x, y) in self.meant:
+                continue
+            n = [sum(v) for v in zip((0, 0), *((-a, -b) for a, b in N8 if self._over(x + a, y + b, i)))]
+            if any(n):
+                t = sum(a * b for a, b in zip(unit((*n, 0)), light))
+                if t < LINE[1]:
+                    under[x, y] = t
+        under = {q for g in groups(under) if len(g) > 2 for q in g}
+        self.line = {}
+        for (x, y), t in turn.items():
+            i = y * W + x
+            tones = (SHADE if size[self.thing(i)] >= 24 else DEEP, DEEP, LOW)
+            shady = 2 * sum(k <= SHADE for k in edge[x, y]) > len(edge[x, y])
+            self.line[x, y] = LOW if shady else tones[sum(t < c for c in LINE)]
+        for x, y in under:
+            self.line[x, y] = max(self.fit(y * W + x, DEEP), min(SHADE, step[x, y] - 1))
+        settle({(x, y): self.thing(y * W + x) for x, y in self.line}, self.line, lambda who: 3)
+        for (x, y), k in self.line.items():
+            plane = self.plane(y * W + x)
+            self.line[x, y] = step[x, y] = max(k, DEEP) if plane == FAR else min(k, DEEP) if plane == NEAR else k
+
+    def _over(self, x, y, i):
+        """does another piece of the same figure lie on dot number i from here?"""
+        if not (0 <= x < self.w and 0 <= y < self.h):
+            return False
+        j = y * self.w + x
+        return self.part[j] != self.part[i] and self.figure.get(self.part[j]) == self.figure[self.part[i]] and self.near[j] > self.near[i] + .8 and (x, y) not in self.meant
 
     def lamplight(self):
-        """The rings of light keep even edges. By day a flame lights floors and what is lit for the most part; it does not pick out single bricks."""
-        W, out = self.w, []
+        """The rings of light keep even edges. By day a flame lights floors and what is lit for the most part; it does not pick out single bricks,
+        and it leaves skin and the near and far planes in their few tones."""
+        W, out, few = self.w, [], set()
+        if not self.day.lamps:
+            few = {k for k, (low, high) in self.span.items() if high < LIGHT or self.planes and self.planes.of.get(k[0]) in (FAR, NEAR)}
         for level in super().lamplight():
             size, near = {}, {}
             for (x, y), k in level.items():
@@ -99,7 +191,7 @@ class Cel(Frame):
             if not self.day.lamps:
                 for x, y in level:
                     p = self.part[y * W + x]
-                    if near[p] < size[p] * .5 and self.face[y * W + x][1] > -.7:
+                    if near[p] < size[p] * .5 and self.face[y * W + x][1] > -.7 or self.thing(y * W + x) in few:
                         level[x, y] = 0
             same = {(x, y): self.figure.get(self.part[y * W + x], self.part[y * W + x]) for x, y in level}
             settle(same, level, lambda who: 24)

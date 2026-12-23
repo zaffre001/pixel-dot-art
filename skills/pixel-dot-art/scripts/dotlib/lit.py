@@ -19,6 +19,7 @@ from . import ramps
 from .color import rgb_to_oklab
 
 INK, DEEP, SHADE, BASE, LIGHT, BRIGHT = range(6)       # INK: the one darkest colour of a picture, for eyes and for the gaps between materials
+LOW = .5                                                # darker than any face, for outlines only (cel.py)
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 N8 = N4 + ((1, 1), (-1, 1), (1, -1), (-1, -1))
 
@@ -73,6 +74,11 @@ class Day:
             return self.ink
         own = m.kind in ('skin', 'hair')
         k = (color, own, id(path))
+        if step < DEEP:
+            k = (*k, step)
+            if k not in self.seen:
+                self.seen[k] = ramps.outline(color, path, .4 if own else 1.)
+            return self.seen[k]
         if k not in self.seen:
             self.seen[k] = ramps.colors(color, path, .4 if own else 1.)
         return self.seen[k][step - DEEP]

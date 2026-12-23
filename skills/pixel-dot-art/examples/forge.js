@@ -67,6 +67,39 @@ export function room() {
   return G;
 }
 
+/** The near plane, for the simple way only: the doorway through which we look in. It stands at the edges and leaves the work free. */
+export function front() {
+  const G = group(), { part } = G, z = 118;                                                 // so near, a dot of the picture is three quarters of one here
+  G.marks.lamp = [61, 127, 18];                                                              // the lantern of the room: by this point the two views are laid over each other
+  // an old post and beam, hewn with the axe: no edge of them is ruled
+  const post = new Solid(1).box([-122.5, 80, z], ROUND, [8, 78, 7], 1.2), beam = new Solid(1).box([0, 151, z+4], ROUND, [170, 10.5, 7], 1.2);
+  for (let i = 0, y = 2; y < 128; i++) { const l = 4+rnd(i, 3)*9; post.cut(new Solid().egg([-114+rnd(i, 4)*1.6, y+l, z+3], [2.6, l, 9], ROUND), 1); y += 2*l+3+rnd(i, 5)*16; }
+  for (let i = 0, x = -96; x < 130; i++) { const l = 3+rnd(i, 6)*13; beam.cut(new Solid().egg([x+l, 140.6-rnd(i, 7)*1.8, z+4], [l, 1.6+rnd(i, 8)*2.4, 10], ROUND), 1); x += 2*l+4+rnd(i, 9)*34; }
+  // splits along the grain, and iron straps
+  const split = (list) => (u, v) => { for (const [a, b, at, bend] of list) if (u > a && u < b && Math.abs(v-at-Math.sin(u*.09+at)*bend) < .55) return .9; return 0; };
+  const along = split([[-88, -30, 147, .9], [6, 64, 144.6, .8], [30, 52, 150.5, .5], [88, 130, 148, .8]]), up = split([[6, 34, -122, .7], [48, 92, -118.6, .6], [70, 84, -125, .4]]);
+  beam.relief((x, y, zz) => (zz > z+9 ? along(x, y) : 0)); post.relief((x, y, zz) => (zz > z+5 ? up(y, x) : 0));
+  part('front post', 'TIMBER', post, { step: 1 }); part('front beam', 'TIMBER', beam, { step: 1 });
+  part('front brace', 'TIMBER', new Solid(.8).box([-104, 130, z+1], [[.72, .69, 0], [-.69, .72, 0], [0, 0, 1]], [21, 3.8, 4], 1), { step: .8 });
+  part('front iron', 'IRON', new Solid(.3).box([-122.5, 103, z+7], ROUND, [9.4, 2.4, 1.6], .4).box([-122.5, 40, z+7], ROUND, [9.4, 2.4, 1.6], .4).box([-22, 151, z+11], ROUND, [3, 11.6, 1.6], .4).box([76, 151, z+11], ROUND, [3, 11.6, 1.6], .4), { step: .7 });
+  // what hangs there: a bunch of horseshoes and a long chain with its hook
+  const shoe = (S, x, y, r, tilt, d) => S.path([...Array(9)].map((_, i) => { const a = Math.PI*(1.28-i*.195)+tilt; return [x+Math.cos(a)*r, y+Math.sin(a)*r*1.12, d]; }), 1.4);
+  const shoes = new Solid(.3); shoe(shoes, -103, 101, 6.4, .1, z+4); shoe(shoes, -99, 94, 6.4, -.45, z+7); shoe(shoes, -106, 90, 5.8, .55, z+9);
+  part('front shoes', 'IRON', shoes, { step: .6, weight: 1.6 }); part('front thong', 'DARK', new Solid(.2).path([[-104, 131, z+5], [-103, 118, z+5], [-102.6, 106, z+6]], 1), { step: .5, weight: 1.5 });
+  const chain = new Solid(.15), cx = 98; for (let i = 0; i < 6; i++) chain.path(i % 2 ? [[cx, 141-i*4.6, z+4], [cx, 136-i*4.6, z+4]] : [[cx-1.4, 141-i*4.6, z+4], [cx, 142-i*4.6, z+4], [cx+1.4, 141-i*4.6, z+4], [cx+1.4, 137-i*4.6, z+4], [cx, 136-i*4.6, z+4], [cx-1.4, 137-i*4.6, z+4], [cx-1.4, 141-i*4.6, z+4]], .85);
+  chain.path([[cx, 112, z+4], [cx, 107, z+4], [cx+3.6, 103, z+4], [cx+2.4, 98.4, z+4], [cx-2, 98, z+4], [cx-4.2, 101.4, z+4]], 1.5, .8); part('front chain', 'IRON', chain, { step: .5, weight: 1.5 });
+  // a keg in the corner with bars of iron and a finished sword standing in it
+  const kx = 105, kz = 112, stave = (y) => 16.4+2.4*(1-(y/24)**2), keg = new Solid(.3).drum([kx, 20, kz], UP, stave, 24, .8).cut(new Solid().drum([kx, 43, kz], UP, 14.8, 5, .3), .3);
+  keg.relief((x, y, z) => { const a = Math.atan2(z-kz, x-kx)/(2*Math.PI)*16; return Math.hypot(x-kx, z-kz) > 15 && Math.abs(a-Math.round(a)) < .07 ? .8 : 0; });
+  part('front keg', 'TIMBER', keg, { step: .8 }); part('front hoops', 'IRON', new Solid(.3).drum([kx, 36, kz], UP, 19, 1.9, .4).drum([kx, 14, kz], UP, 20.2, 1.9, .4), { step: .7 });
+  const bars = new Solid(.2); for (const [x, d, tx, ty, r] of [[-10, 3, -13, 60, 1.3], [-3, -6, -1, 74, 1.1], [7, -4, 9, 66, 1.4]]) bars.bone([kx+x, 38, kz+d], [kx+tx, ty, kz+d-4], r);
+  part('front bars', 'IRON', bars, { step: .5, weight: 1.6 });
+  const T = [[.98, .2, 0], [-.2, .98, 0], [0, 0, 1]];
+  part('front blade', 'STEEL', new Solid(.2).box([kx-3, 56, kz+7], T, [2.4, 18, .7], .3), { step: .5, weight: 1.6 }); part('front guard', 'IRON', new Solid(.3).box([kx-7, 74, kz+7], T, [6.4, 1.3, 1.4], .4).bone([kx-7, 74, kz+7], [kx-9, 83, kz+7], 1.3).egg([kx-9.4, 85, kz+7], [2, 2, 2], ROUND), { step: .5, weight: 1.5 });
+  return G;
+}
+
 let built;
-const scene = (what) => () => ({ size: [320, 180], eye: deep(320, 180, { left: -160, bottom: -24, eye: 122, far: 460, x: -10 }), groups: [built ??= room(), place(smith(what), [-22, 0, 0], 40), place(anvil(), [-22, 0, 0], 40)] });
-export const views = { lift: scene('lift'), blow: scene('blow') };
+const eye = () => deep(320, 180, { left: -160, bottom: -24, eye: 122, far: 460, x: -10 });
+const scene = (what) => () => ({ size: [320, 180], eye: eye(), groups: [built ??= room(), place(smith(what), [-22, 0, 0], 40), place(anvil(), [-22, 0, 0], 40)] });
+export const views = { lift: scene('lift'), blow: scene('blow'), front: () => ({ size: [320, 180], eye: eye(), groups: [front()] }) };

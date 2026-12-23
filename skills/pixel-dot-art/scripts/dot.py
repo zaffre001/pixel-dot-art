@@ -115,7 +115,7 @@ def cmd_paint(args):
     Colors: palette(*args) if the script has it, else PALETTE, else the tones that the picture really uses
     (KEEP = ((mat, step), ...) names small accents that must not be merged away; the simple way merges nothing)."""
     import importlib.util
-    from dotlib import lit
+    from dotlib import depth, lit
     stem = os.path.splitext(os.path.basename(args.script))[0]
     if not os.path.exists(args.script):
         raise SystemExit(f'{args.script} not found')
@@ -157,7 +157,19 @@ def cmd_paint(args):
                   'lone_share': round(100 * len(lit.lone_dots(pic, 0)) / max(1, len(pic)), 1), 'palette': ['#%02x%02x%02x' % c for c in used.rgb], 'files': files}
         with open(files['report'], 'w', encoding='utf-8') as fp:
             json.dump(report, fp, indent=1, ensure_ascii=False)
-        print(json.dumps({k: v for k, v in report.items() if k not in ('palette', 'files')}, ensure_ascii=False), '->', files['upscaled'])
+        shown = {k: v for k, v in report.items() if k not in ('palette', 'files')}
+        if f.simple:                                                         # an object that shows more colours than it may
+            shown['too_many_colors'] = sorted(f'{n}: {a} of {b}, outline {c}' for (n, _), (a, b, c) in f.objects().items() if a > b or c > 3)
+        print(json.dumps(shown, ensure_ascii=False), '->', files['upscaled'])
+        if args.planes:
+            planes = getattr(f, 'planes', None) or depth.split(f)
+            table, meet = depth.measure(f, pic, planes)
+            for plane, row in table.items():
+                print(f"  {plane:5}{row['share']:5.1f} %   lightness {' '.join('%.2f' % v for v in row['lightness'])}   chroma {row['chroma']:.3f}   "
+                      + ', '.join(sorted(str(n) for n, p in planes.of.items() if p is not None and depth.NAMES[p] == plane)))
+            print('  ground: ' + (', '.join(sorted(str(n) for n, p in planes.of.items() if p is None)) or '-') + ''.join(f'   {k} {v:.2f}' for k, v in meet.items()))
+            w, h, two = depth.picture(f, pic, planes)
+            IO.write_png(os.path.join(args.out, name + '_planes.png'), *IO.upscale(w, h, two, max(1, unit // 2)))
 
 
 def cmd_model(args):
@@ -351,6 +363,7 @@ def main():
     p.add_argument('--base', type=int, help='output resolution in px of the longer side (default: 512; pictures from 160 dots: width 1280)')
     p.add_argument('--unit', type=int, help='screen px per dot')
     p.add_argument('--bg', help='fill empty dots with this #hex color (default: transparent)')
+    p.add_argument('--planes', action='store_true', help='measure what lies near, in the middle and far off, and save a picture of these planes')
     p.set_defaults(fn=cmd_paint)
 
     p = sub.add_parser('model', help='build a 3D reference model (MODEL.js) and save what each dot of it shows as MODEL.ref; needs Chrome')

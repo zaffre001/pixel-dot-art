@@ -88,7 +88,7 @@ python3 SKILL_DIR/scripts/dot.py paint mug.py --out out/      # out/mug.png 외
 - `draw()`는 `Frame` 하나, 또는 색을 함께 쓸 스프라이트 묶음 `{이름: Frame}`을 돌려준다.
 - 다른 함수나 인자도 부를 수 있다: `paint forge.py draw golden`, `paint forge.py draw night`, `paint things.py draw knight`.
 - `model`의 옵션: `--view 이름`(한 장면만 보기, `.ref`는 안 쓴다), `--viewer`(돌려 볼 수 있는 HTML 한 장 — 사용자가 모형을 보고 싶어 할 때).
-- `paint`의 옵션: `--name`, `--base 512`(긴 변의 출력 px), `--unit 8`(도트 1개의 px), `--bg "#d6e2e8"`(기본은 투명).
+- `paint`의 옵션: `--name`, `--base 512`(긴 변의 출력 px), `--unit 8`(도트 1개의 px), `--bg "#d6e2e8"`(기본은 투명), `--planes`(근경·중경·원경의 몫과 명도를 재고 층 그림을 함께 저장).
 
 출력 (`out/`): `이름.png`(1배 원본, 게임에 넣는 파일), `이름@8x.png`(정수배 확대), `이름_preview.png`(격자·쓴 색·실제 크기 썸네일),
 `이름_report.json`(`colors` 쓴 색 수, `orphan_dots` 뜻 없는 외톨이 점(먼지) 수, `lone_share` 외딴 점 전체의 비율 %, `palette`).

@@ -140,6 +140,9 @@ part('armR', 'SKIN', armForm(b, 'R')); part('handR', 'SKIN', b.hand.R.S, { step:
 - `v.side('knight/ridge', f.day)` — 긴 축에서 떨어진 거리(빛 쪽이 +). 칼날, 깃털, 잎을 밝은 쪽과 그늘 쪽으로 가를 때 `tone`과 함께 쓴다.
 - `v.facing(부분)` — 도트마다 면의 방향. 톤을 직접 정할 때.
 
+두 장면을 겹치기: 가까움은 그 장면에서 가장 먼 도트부터 잰 값이라, 눈이 같은 두 장면(방과 앞쪽 문틀)도 그대로 겹치면 거리가 어긋난다. 두 장면에 같은 자리의 이름표를 두고 `base`를 맞춘다:
+`door.put(f, M, FRONT, base=v.base + v.marks['lamp'][2] - door.marks['lamp'][2])`. 견본은 `examples/forge.py`다.
+
 견본: `examples/things.js` + `things.py`(인물 둘, 생물, 아이템), `examples/forge.js` + `forge.py`(방 하나, 두 자세, 세 시간대).
 
 ## 7. 찰흙을 볼 때

@@ -4,6 +4,7 @@ Light in one sentence: an afternoon sun comes over our left shoulder, and the he
 The hours keep nearly the same tones and swap the ramps (references/coloring.md, rules 10 and 11): by day each material keeps its own hue,
 before sunset all go from violet to yellow, at night from violet to pale blue, and the lamps bring the warm ramps back.
 Planes, far to near: hills and sky in the window | the wall and its tools | hearth and bench | the smith at the anvil | water butt, lantern, beam.
+The simple way also shows the doorway through which we look in (the view `front` of the model) and paints by plane (dotlib/depth.py).
 
   dot.py model forge.js              build the model again after a change of forge.js or things.js (needs Chrome)
   dot.py paint forge.py              afternoon, the hammer lifted
@@ -12,6 +13,7 @@ Planes, far to near: hills and sky in the window | the wall and its tools | hear
   dot.py paint forge.py draw day lift cel     in the simple way (dotlib/cel.py), the light in front of the smith
 """
 import things
+from dotlib import depth
 from dotlib.cel import Cel
 from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Lamp, Mat, palette_of, rgb
 from dotlib.model import Reference
@@ -30,6 +32,8 @@ WALL = {k: dict(top=BASE) for k in ('plaster', 'timbers', 'mortar', 'foot', 'rai
 LOOK = {**things.LOOK, **WALL, **{k: {**WALL.get(k, {}), 'thick': v, 'line': k in LINED} for k, v in DEEP_THINGS.items()}, 'jug': dict(line=True), 'crate': dict(line=True), 'ingots': dict(line=True), 'lantern': dict(line=True, thick=0), 'chain': dict(thick=0), 'glass': dict(thick=0)}
 LOOK['butt'] = dict(thick=30, line=True, fold=.5, lines=8)
 LOOK['bricks']['least'] = 24
+# the doorway: near things have an outline and throw no shadow into the room
+FRONT = {'*': dict(line=True, thick=0), **{'front ' + k: dict(line=True, thick=0, fold=.4, lines=6) for k in ('keg', 'beam', 'post')}}
 
 
 def air(hour):
@@ -53,10 +57,15 @@ def draw(hour='day', what='lift', way=''):
     for x, y in v.px['arch']:
         arch.setdefault(y, []).append(x)
     hole = {y: max(zip(sorted(row), sorted(row)[1:]), key=lambda g: g[1] - g[0]) for y, row in arch.items() if len(row) > 1}
-    core = dict(fix=lambda x, y: DEEP, mat=lambda x, y: M['SOOT'] if y in hole and hole[y][0] < x < hole[y][1] and hole[y][1] - hole[y][0] > 8 else M['BRICK'])
+    soot = {(x, y) for x, y in v.px['core'] if y in hole and hole[y][0] < x < hole[y][1] and hole[y][1] - hole[y][0] > 8}
+    core = dict(fix=lambda x, y: INK if way == 'cel' and (x, y) in soot else DEEP, mat=lambda x, y: M['SOOT'] if (x, y) in soot else M['BRICK'])
     v.put(f, mats, {**LOOK, 'core': {**LOOK['core'], **core}, 'flags': dict(face=(0, -1, .02), flat=True, top=BASE, off=lambda x, y: -1 * ((x, y) in front))})
     things.hands(f, v, 'smith')
     things.smith_face(f, v)
+    if way == 'cel':
+        door = Reference(__file__)['front']
+        door.put(f, mats, FRONT, base=v.base + v.marks['lamp'][2] - door.marks['lamp'][2])
+        f.planes = depth.split(f, ('smith', 'anvil'))
     hearth, lantern = LAMPS[hour]
     x, y, z = v.marks['fire']
     f.lamps.append(Lamp(x, y, z + v.base + 8, hearth, halo=0, free=20))

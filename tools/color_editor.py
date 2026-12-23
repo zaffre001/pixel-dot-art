@@ -41,7 +41,7 @@ def everything():
 
 
 def dots(f):
-    """{(x, y): (name, tone)} of a painted frame; tone 0 = a color that no light changes, 1-5 = dark to light"""
+    """{(x, y): (name, tone)} of a painted frame; tone 0 = a color that no light changes, 1-5 = dark to light, .5 = the darkest of outlines"""
     names = {m.color: n for n, m in reversed(list(everything().items()))}                                # two materials of one color count as one
     seen, tone = [], f.day.tone
 

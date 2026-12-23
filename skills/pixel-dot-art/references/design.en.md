@@ -218,6 +218,23 @@ Choosing the size:
 - The reference picture (the forge) has near 6 %, action 23 % (figure 5, anvil 2, floor 17), wall and hearth 68 %, outside the window 3 %. It is a room with a close wall, so the far plane is small and the back one large.
   It is a confirmed picture; do not change it to suit the table.
 
+**Measure distance, do not guess it.** With `--planes`, `paint` sorts the things of the picture into planes by the nearness the model gives them, prints a table and saves a picture of the planes in three greys (`name_planes.png`). It changes no colour.
+
+```bash
+python3 SKILL_DIR/scripts/dot.py paint SKILL_DIR/examples/forge.py draw day lift cel --planes --out out/
+```
+
+| What to read | Meaning |
+|---|---|
+| share (%) | compare with 10–20 % for the near plane and 8 % or more for the far one |
+| lightness (5, 50, 95 %) | the middle values of the planes should stand apart; the far plane has a narrow range, the middle one the widest |
+| `near\|mid`, `mid\|far` | the difference in colour where two planes meet. Under .10 they run together |
+
+- The middle plane is the distance at which the figure stands. Near is what lies wholly in front of the figure, far what lies behind the widest gap behind it. What runs through several distances, such as the floor, is split dot by dot.
+- In the simple way (`Cel`), `f.planes = depth.split(f, ('smith', 'anvil'))` chooses the tones by plane. The names are the figure and what it handles. Put right what was sorted wrongly: `depth.split(f, 'smith', lantern=depth.FAR)`.
+- With nothing in the near plane there are only two planes and little depth. Add something that hangs in front to the model: a door frame, a beam, a keg in the corner (`front` in `examples/forge.js`).
+- Part wall and figure by hue as well. The example forge has a pale green-grey wall, the complement of the red cap, the beard and the brown apron. The wall must be darker than a white shirt for the shirt to show.
+
 ## 8. Composition: where the eye goes
 
 - **There is one place to look at.** Gather the strongest contrast, the crispest outline and the finest detail there. Scatter the three and the eye scatters too.

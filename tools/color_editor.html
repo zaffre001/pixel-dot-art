@@ -129,8 +129,8 @@ function toRgb(L, C, h) {
   if (!inside(C)) { let lo = 0, hi = C; for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (inside(mid)) lo = mid; else hi = mid; } C = lo; }
   return at(C).map(v => clamp(v)).map(v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)));
 }
-function fiveTones(hex) {
-  const [L0, C0, h0] = lch(hex);
+const fiveTones = hex => tonesOf(lch(hex));
+function tonesOf([L0, C0, h0]) {
   const kind = C0 < .03 ? 'plain' : h0 >= 345 || h0 < 30 ? (L0 < .6 ? 'red' : 'pink') : h0 < 110 ? 'warm' : 'plain', [turn, below, above] = D.shift[kind];
   let i = 0; const S = D.spacing; while (!(L0 <= S[i + 1][2] || S[i + 1][2] === 1)) i++;
   const f = (L0 - S[i][2]) / (S[i + 1][2] - S[i][2]);
@@ -148,7 +148,9 @@ function lead(tones, hold, c) {
     return toRgb(L + (c.top - L) * .6 * pale, C * (1 - pale) * c.sat * (1 + (c.reds - 1) * red), h);
   });
 }
-const five = (name, hex, c) => lead(fiveTones(hex), /skin|hair/.test(D.mats[name].kind) ? .4 : 1, c);
+const holdOf = name => /skin|hair/.test(D.mats[name].kind) ? .4 : 1;
+const five = (name, hex, c) => lead(fiveTones(hex), holdOf(name), c);
+const line = (name, hex, c) => lead(tonesOf(fiveTones(hex)[1]), holdOf(name), c)[0];                     /* tone .5: the darkest of an outline (ramps.outline) */
 
 /* ---- state: what the sliders say ---- */
 const FULL = [.75, .6, .42, .08, .04], r3 = v => Math.round(v * 1000) / 1000;
@@ -165,7 +167,7 @@ const SLIDERS = [
   ['흰색과 색온도', '회벽, 셔츠, 돌처럼 옅은 재질의 밝은 면에 듣습니다. 색온도는 전체에 듣습니다.', [
     ['white', '흰색을 희게', 0, 100, 1, '%', 'linear-gradient(90deg,#ecd9ae,#f4f4f2)'], ['top', '흰색의 밝기', 80, 100, 1, '%', 'linear-gradient(90deg,#bdbdbb,#fff)'], ['cool', '노란 기 ↔ 푸른 기', -4, 4, .1, '', 'linear-gradient(90deg,#d9bd7c,#b5b5b2,#8ea6cf)']]],
   ['채도', '', [['sat', '전체 채도', 0, 150, 1, '%', 'linear-gradient(90deg,#8d8d8b,#c2703a)']]]];
-const PRESETS = [['색칠 규칙대로', {}], ['12월 23일에 직접 맞춘 색', {red: 65, reds: 46, hue: -15, green: -1.5, light: -5.5, contrast: 135, white: 68, top: 86, cool: 1.1, sat: 73, mats: {RED: '#93132c', BRICK: '#9a402e', STONE: '#6d6b6e', WOOD: '#843300', SKIN: '#ff815d', PLASTER: '#a8a8a8', INK: '#5e5769'}}],
+const PRESETS = [['지금 색', {}], ['벽을 연보라로', {mats: {...D.now, PLASTER: '#c7c8d5'}}], ['벽을 크림색으로', {mats: {...D.now, PLASTER: '#daccb4'}}], ['12월 23일에 직접 맞춘 색', {red: 65, reds: 46, hue: -15, green: -1.5, light: -5.5, contrast: 135, white: 68, top: 86, cool: 1.1, sat: 73, mats: {RED: '#93132c', BRICK: '#9a402e', STONE: '#6d6b6e', WOOD: '#843300', SKIN: '#ff815d', PLASTER: '#a8a8a8', INK: '#5e5769'}}],
   ['그늘을 조금 붉게', {red: 25}], ['더 선명하게', {sat: 125}], ['더 차분하게', {sat: 80}], ['색온도 따뜻하게', {cool: -1.2}]];
 let S = {...START, mats: {...START.mats}}, past = [], next = [], view = 'forge', mat = 'RED', old = false;
 const copyOf = s => ({...s, mats: {...s.mats}}), hexOf = (n, s = S) => s.mats[n] || D.mats[n].hex;
@@ -175,7 +177,7 @@ for (const p of D.pics) { p.map = new Int16Array(p.w * p.h); let i = 0; for (let
 const cv = $('cv'), small = document.createElement('canvas');
 function palette(s) {
   const c = curve(s), tones = {};
-  return D.codes.map(([n, t]) => t ? (tones[n] ??= five(n, hexOf(n, s), c))[t - 1] : hexRgb(hexOf(n, s)));
+  return D.codes.map(([n, t]) => t === .5 ? line(n, hexOf(n, s), c) : t ? (tones[n] ??= five(n, hexOf(n, s), c))[t - 1] : hexRgb(hexOf(n, s)));
 }
 let flash = 0;
 function paint() {
@@ -322,7 +324,7 @@ function start(d) {
 window.claude?.hot?.snapshot?.(() => ({S, view, mat, memo: $('memo').value}));
 draw();
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
-window.editor = {five, curve, palette, START, D, text};
+window.editor = {five, line, curve, palette, START, D, text};
 }
 </script>
 </body>
