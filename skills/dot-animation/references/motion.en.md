@@ -2,19 +2,21 @@
 
 [한국어](motion.md) | **English** — same content. Read only one of the two.
 
-Measured while copying the ten rough frames of a thrust that TDF published, and confirmed while making a figure in a dress walk.
-The originals belong to Neople and TDF and are not included.
+Measured while copying a rough thrust and a slash that TDF published and a walk from the costume contest, and confirmed while making a figure in a dress walk.
+The originals belong to Neople, TDF and the entrants and are not included.
 
-## Eight core sentences
+## Ten core sentences
 
 1. Read the motion in a rough before putting clothes on it.
 2. Force comes from differences in time, not from more drawings.
-3. The body is not redrawn; it is pushed by whole dots.
-4. A foot on the floor moves only as fast as the ground.
-5. A leg moves row by row, a tilted foot column by column.
-6. Cloth and hair arrive one frame late.
-7. A small ornament keeps its shape and moves as one piece.
-8. Check the finished picture, not the plan.
+3. For each motion, first split what to keep from what to draw anew, and move the kept parts only by whole dots.
+4. The chest makes the walk, not the legs.
+5. In an attack, draw only the two or three swing frames entirely anew.
+6. A foot on the floor moves only as fast as the ground.
+7. In a small step a leg moves row by row, a tilted foot column by column.
+8. Cloth and hair arrive one frame late.
+9. A small ornament keeps its shape and moves as one piece.
+10. Check the finished picture, not the plan.
 
 ## 1. The rough first
 
@@ -44,18 +46,62 @@ In a walk every frame has the same time, because the ground runs evenly.
 | DO | DON'T |
 |---|---|
 | Write a pose that comes back with the same `pose`. It is drawn once | Add drawings in between to make it smooth |
-| In an idle, hold two poses and pass quickly between them | Give every frame of an idle the same time |
+| In an idle, move one dot every 100 ms, or hold two poses and pass quickly between them | Move the body of an idle by several dots at once |
 
-## 3. Push the body as a whole
+## 3. What to keep and what to draw anew
 
-> **Core: moved only by whole dots, no dot changes.**
+> **Core: for each motion, split the parts in two, and move the kept ones only by whole dots.**
+
+Counted by matching each frame of real game motions with the frame before. A dot that was kept but moved counts as kept.
+
+| Motion | Dots kept | Parts kept | Parts drawn anew |
+|---|---|---|---|
+| Idle (4 clips) | 63-95 % | Face, trunk, gear, shoes | Joints, ends of cloth |
+| Walk (8 clips) | 5-89 % | Head, carried weapon, shoulder gear | Chest, arms, legs, cloth |
+| Wind-up of an attack | 75 % | Nearly everything | Cloth |
+| The swing itself (3 clips) | 0-8 % | Nothing | Everything |
+| Hold and settle | 36-99 % | Head, shoulders, weapon, legs | Cloth |
 
 | DO | DON'T |
 |---|---|
 | Write `pelvis`, `head`, `hand_l` as whole numbers | Move by half a dot. The shading is worked out again and shimmers |
-| One dot up and down is enough for a walk | Shake the head and the body separately |
+| Hide the joint that gives way under a shoe top, a belt or a cuff | Cut across the middle of bare skin |
+| Look again at frames where cloth covers a kept drawing | Miss a kept knee that sticks out of the cape |
 
-## 4. The foot on the floor is the ground
+## 4. The chest makes the walk
+
+> **Core: a step of at least a third of the height, a chest that turns, arms that go against the legs.**
+
+| Measured in walks | Real game | The default `walk` of this skill |
+|---|---|---|
+| Widest step (7 clips) | 33-50 % of the height | 17-19 % |
+| Dots kept in the chest (6 clips) | 19-38 %. It turns in every frame. Only the one with a spear on the shoulder keeps 80 % | It does not turn |
+| When the body is lowest | When the feet are farthest apart (6 of 7) | One frame later |
+| Head | One drawing moved by one or two dots. Some characters use three in turn | One drawing |
+
+The defaults are a small step for clothes that show only the feet under a skirt. For clothes that show the legs, raise `speed` to 8 and write these values by hand.
+They were checked on the mannequin: `twist` −14 at one contact and +14 at the other. `pelvis` 2 at contact, 1 at down, 0 at passing, 1 at up. The hands go 17 dots forward and back from the middle of the body and rise by 7 dots at both ends.
+
+| DO | DON'T |
+|---|---|
+| Settle the pose with the feet farthest apart first | Move only the legs under a standing trunk. It looks like sliding |
+| Lock a held weapon, its arm and its shoulder into one piece | Shake the held weapon in every frame |
+
+The chest of the walk with the spear seems to keep so much because its arm cannot swing.
+
+## 5. Spend the attack on two or three frames
+
+> **Core: push existing drawings in the wind-up and the settle, and draw only the two or three swing frames entirely anew.**
+
+In the slash that was copied, the dots kept from the frame before were 75 % in the wind-up, 3, 3 and 8 % in the swing, and 36, 51, 55 and 55 % in the settle. What was drawn anew in the settle was almost only the cape.
+
+| DO | DON'T |
+|---|---|
+| Shrink the moves while settling. The head moved by 6, 3, 2 and 2 dots | Keep pushing by the same distance after the stop |
+| Leave the back foot that takes the weight in one place | Push both feet along with the body |
+| For a spin, run three drawings twice | Draw every turn anew |
+
+## 6. The foot on the floor is the ground
 
 > **Core: while it touches the ground, the foot goes back by the same dots in every frame.**
 
@@ -67,15 +113,18 @@ One foot over a walk of eight frames (`speed` 4):
 | Lifted | 0 | 0 | 0 | 0 | 0 | 4 | 3 | 2 |
 
 The other foot is four frames behind. In the game, move the character by `speed` dots a frame.
+In the walk that was copied the planted foot moved unevenly, by 2 to 17 dots a frame. This skill keeps it even so that slips can be checked.
 
 | DO | DON'T |
 |---|---|
 | Bring the middle of both feet under the body | Swing from the spread feet of the standing pose. One step comes out larger |
 | List the feet on the ground in `floor`. Slips are checked | Match the feet by eye only |
 
-## 5. Move the original leg
+## 7. Move the original leg
 
-> **Core: a row pushed as a whole keeps its width and its colors.**
+> **Core: a row pushed as a whole keeps its width and its colors. Use it only for small steps and idles.**
+
+Real walks draw the legs anew in nearly every frame. In the walk that was copied, the legs kept 4-16 % of their dots. Legs covered by 3D clothes are drawn anew by the engine. For a wide step on bare legs, draw them anew by hand.
 
 | DO | DON'T |
 |---|---|
@@ -84,7 +133,7 @@ The other foot is four frames behind. In the game, move the character by `speed`
 | Tilt a foot that points at the viewer less | Tilt every foot by one angle. It looks like a blade |
 | Where the legs cross, put a dark line on the far leg | Simply overlap two shoes of one color |
 
-## 6. Cloth comes late
+## 8. Cloth comes late
 
 > **Core: in the frame where the body has dropped, the hem is still up.**
 
@@ -95,7 +144,7 @@ The other foot is four frames behind. In the game, move the character by `speed`
 
 A knee that goes forward pushes the hem on its side. The engine does this.
 
-## 7. Ornaments keep their shape
+## 9. Ornaments keep their shape
 
 > **Core: on a swinging skirt too, the bow is the same drawing in every frame.**
 
@@ -103,7 +152,7 @@ A knee that goes forward pushes the hem on its side. The engine does this.
 |---|---|
 | Attach bows, buttons and emblems with `whole: true` | Bend them with the cloth. They become a different stain in every frame |
 
-## 8. Check the picture
+## 10. Check the picture
 
 > **Core: the numbers can be right and the picture wrong.**
 
@@ -128,5 +177,5 @@ That is why `foot_slips` is measured where the foot was drawn.
 | `floor` | feet on the ground |
 | `drag` | dots that the hem, the ends of the hair and the tips of wings stay behind |
 | `weapon` | dots to move the end of the thing in the hand |
-| `lean`, `twist`, `look` | degrees to lean and twist the body and to turn the head. The cloth is drawn anew, so use them only when needed |
+| `lean`, `twist`, `look` | degrees to lean and twist the body and to turn the head. The cloth is drawn anew. A wide step needs `twist`; an idle does not |
 | `order` | the leg drawn first. `rl` puts the right leg behind |

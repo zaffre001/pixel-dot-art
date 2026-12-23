@@ -5,8 +5,8 @@ description: 도트 캐릭터의 애니메이션 프레임과 스프라이트 �
 
 # 도트 애니메이션 시트 (Dot Animation)
 
-**천은 3D로 움직이고, 몸은 그려진 도트를 옮긴다.** 매 프레임을 새로 그리면 얼굴과 다리가 프레임마다 달라져 자글거린다.
-옮기기만 한 도트는 그대로 남는다.
+**천은 3D로 움직이고, 몸은 그려진 도트를 옮긴다.** 매 프레임을 새로 그리면 얼굴이 프레임마다 달라져 자글거린다.
+옮기기만 한 도트는 그대로 남는다. 어디를 남기고 어디를 새로 그릴지는 동작마다 다르다([`references/motion.md`](references/motion.md) 3장).
 
 필요한 것: 옆 폴더의 `dot-costume`과 `pixel-dot-art` 스킬. 의상은 `dot-costume` 형식의 폴더(`costume.json`, `costume.js`)로 준비한다.
 `SKILL_DIR`은 이 파일이 있는 폴더다. 결과물은 사용자의 작업 폴더에 둔다.
@@ -30,6 +30,8 @@ python3 SKILL_DIR/scripts/anim.py new walk --costume my_costume/ --out walk.json
 | `arms` | 3 | 팔이 앞뒤로 흔들리는 도트 |
 | `gap` | 6 | 두 발바닥의 높이 차이 |
 | `held` | [0, 0] | 손에 든 물건의 끝을 옮길 도트. 발을 가리면 뒤로 눕힌다 |
+
+기본 걷기는 긴 치마에 맞춘 작은 걸음이다. 실제 게임 걷기는 보폭이 두 배쯤 넓고 가슴이 돌며 팔을 크게 젓는다. 다리가 보이는 옷이면 `motion.md` 4장의 값을 쓴다.
 
 다른 동작은 나온 JSON을 고쳐서 만든다. 적는 법과 요령은 [`references/motion.md`](references/motion.md)에 있다.
 
@@ -71,6 +73,7 @@ python3 SKILL_DIR/scripts/anim.py draw walk.json --costume my_costume/ --out out
 - 한 방향, 한 자세의 바디에서 출발한다. 몸을 돌리거나 눕히는 동작은 그 자세의 원본 바디가 있어야 한다.
 - 빠른 공격의 잔상은 아직 그리지 않는다. 필요하면 시트에 직접 찍는다.
 - 무릎 위까지 드러난 다리는 줄 단위로 민 흔적이 보일 수 있다.
+- 큰 걸음은 옷을 입은 마네킹에서만 확인했다. 가슴이 드러난 옷은 원본 가슴 도트를 돌릴 수 없어 새로 그려야 한다.
 
 게임의 바디가 들어간 시트는 저장소에 넣거나 공개하지 않는다. 공개할 예시는 `--body mannequin`으로 만든다.
 
