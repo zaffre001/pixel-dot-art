@@ -356,7 +356,7 @@ class Canvas:
     def __init__(self, w, h, bg=None, light=(-.30, -.46, .84), outline=True, share=.045):
         self.w, self.h, self.bg = w, h, bg      # bg: None (transparent) | '#hex' | fn(x, y) -> '#hex' or None
         self.light, self.outline, self.share = unit(light), outline, share
-        self.layers, self.marks = [], {}
+        self.layers, self.marks, self.meant = [], {}, set()      # meant: dots() on purpose, not linted
 
     def add(self, shape, mat, group=None, cast=3, light=0., line=True, part=None):
         """Later shapes are in front. Shapes of one group are one part: no line and no shadow between them.
@@ -374,7 +374,24 @@ class Canvas:
             r = r[::-1] if flip else r
             for i, ch in enumerate(r):
                 if ch not in '. ':
-                    self.marks[int(round(x)) + i, int(round(y)) + j] = rgb(legend[ch])
+                    p = (int(round(x)) + i, int(round(y)) + j)
+                    self.marks[p] = rgb(legend[ch])
+                    self.meant.add(p)
+
+    def runs(self, text, legend):
+        """Place a whole picture by hand, one line per row: 'y x run run ...'. A run is a colour letter of the legend and
+        how many dots of it follow ('B4'; 'K' is one dot); '.' leaves dots empty. Later calls draw over earlier ones."""
+        for line in text.split('\n'):
+            t = line.split()
+            if not t:
+                continue
+            y, x = int(t[0]), int(t[1])
+            for r in t[2:]:
+                n = int(r[1:] or 1)
+                if r[0] != '.':
+                    for i in range(n):
+                        self.marks[x + i, y] = rgb(legend[r[0]])
+                x += n
 
     def _render(self):
         W, H, L, layers = self.w, self.h, self.light, self.layers
@@ -544,7 +561,7 @@ class Canvas:
         for y in range(H):
             for x in range(W):
                 c = px[y * W + x]
-                if not c[3] or (x, y) in self.marks:
+                if not c[3] or (x, y) in self.meant:
                     continue
                 near = [px[(y + b) * W + x + a] for a, b in N8 if 0 <= x + a < W and 0 <= y + b < H]
                 if all(not q[3] or math.dist(lab[c], lab[q]) > .08 for q in near):
