@@ -149,6 +149,25 @@ The middle colours of the examples (`examples/things.py`, `forge.py`), fine to u
   `key` is the direction of the light and `path` the way of the hues: `ramps.Path([(lightness, hue angle, chroma), ...], pull)`. `pull` tells how far a material gives up its own colour for that way.
 - For a colour variant change only the colours of the `Mat`s and draw again; the tones stay. Flip the trim to the opposite lightness of the cloth (`coloring.en.md`, rule 10).
 
+### Painting simply — `Cel`
+
+With `Cel` in place of `Frame` each material keeps only **one lit part and one shade**. Model, materials and the settings of `v.put` stay the same. Choose it when the user wants simple shading; it is not the default.
+
+```python
+from dotlib import ramps
+from dotlib.cel import Cel
+f = Cel(v.w, v.h, DAYS['day'].front(1, ramps.RED))        # 1: a figure that looks to the right, -1: to the left
+v.put(f, M, {'head': dict(fold=0, calm=True), 'robe': dict(fold=.3, lines=10)})
+```
+
+- The lit part takes the light tone, the shade the middle tone and the outline the darkest one. Only metal gets one more small glint.
+- Shade follows the large form only. An island of shade in the middle of a lit face is removed.
+- `day.front(side)` puts the light on the side the figure looks to. With the light behind the back, face and chest lie in shade and the figure is backlit.
+- `ramps.RED` lifts the lightness of everything and turns the hue toward red as the tones get darker: all materials on one way (`coloring.en.md`, rule 11). Two per cent of green on everything keeps it from getting too red (`green=.02`). Without it each material keeps its own hue.
+- `calm=True` is for a face: shade only at its rim and under the hair. `lines` keeps only creases longer than this as lines (hair 5, others none).
+- It departs from rule 6 of `coloring.en.md` (small surfaces use every tone evenly) on purpose.
+- Examples: `dot.py paint things.py draw all cel`, `dot.py paint forge.py draw day lift cel`
+
 ### Night and lamps
 
 `DAYS['night']` puts every material on a dark ramp from violet to sky blue. Only the dots that a lamp reaches go back to warm ramps.

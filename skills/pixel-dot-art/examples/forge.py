@@ -9,8 +9,11 @@ Planes, far to near: hills and sky in the window | the wall and its tools | hear
   dot.py paint forge.py              afternoon, the hammer lifted
   dot.py paint forge.py draw golden  the hour before sunset;  draw night: hearth and lantern lit
   dot.py paint forge.py draw day blow     the same place at the moment of the blow
+  dot.py paint forge.py draw day lift cel     in the simple way (dotlib/cel.py), the light in front of the smith
 """
 import things
+from dotlib import ramps
+from dotlib.cel import Cel
 from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Lamp, Mat, palette_of, rgb
 from dotlib.model import Reference
 
@@ -26,13 +29,18 @@ LINED = ('butt', 'jug', 'crate', 'bench', 'ingots', 'lantern', 'hood', 'hoodrim'
 # the back wall and what hangs on it are farther off: the same tones without the light ones
 WALL = {k: dict(top=BASE) for k in ('plaster', 'timbers', 'mortar', 'foot', 'rail', 'chimney', 'bricks', 'core', 'flue')}
 LOOK = {**things.LOOK, **WALL, **{k: {**WALL.get(k, {}), 'thick': v, 'line': k in LINED} for k, v in DEEP_THINGS.items()}, 'jug': dict(line=True), 'crate': dict(line=True), 'ingots': dict(line=True), 'lantern': dict(line=True, thick=0), 'chain': dict(thick=0), 'glass': dict(thick=0)}
-LOOK['butt'] = dict(thick=30, line=True, fold=.5)
+LOOK['butt'] = dict(thick=30, line=True, fold=.5, lines=8)
 LOOK['bricks']['least'] = 24
 
 
-def draw(hour='day', what='lift'):
+def light(hour, way):
+    """in the simple way the light stands in front of the smith, and by day the colours follow the red curve"""
+    return DAYS[hour].front(1, ramps.RED if hour == 'day' else None) if way == 'cel' else DAYS[hour]
+
+
+def draw(hour='day', what='lift', way=''):
     v, mats = Reference(__file__)[what], {**M, **{n: Mat(c, flat=True) for n, c in AIR[hour].items()}}
-    f = Frame(v.w, v.h, DAYS[hour])
+    f = (Cel if way == 'cel' else Frame)(v.w, v.h, light(hour, way))
     # a joint in the floor is the front edge of the next stone: it stays dark, and all the rest lies flat
     front = {q for q, p in v.px['flags'].items() if p[0][2] > .45}
     # behind the bricks lies mortar in their own darkest tone, and only the open hearth is black with soot
@@ -53,8 +61,8 @@ def draw(hour='day', what='lift'):
     return f
 
 
-def palette(hour='day', what='lift'):
+def palette(hour='day', what='lift', way=''):
     """the tones that this picture really uses; both poses and every hour have their own set"""
-    day, level = DAYS[hour], 0
-    keep = [rgb(c) for c in AIR[hour].values()] + [rgb(M[n].color) for n in ('FIRE', 'FIRE2', 'HOT')] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN') for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
-    return palette_of([draw(hour, what).render()], .04, keep + [day.tone(M['SKIN'], INK)])
+    day, level = light(hour, way), 0
+    keep = [rgb(c) for c in AIR[hour].values()] + [rgb(M[n].color) for n in ('FIRE', 'FIRE2', 'HOT')] + [day.tone(M[n], s, level) for n in ('SKIN', 'RED', 'BEARD', 'STEEL', 'HIDE', 'LINEN', *(('WOOD', 'CLAY', 'DENIM') if way == 'cel' else ())) for s in (BRIGHT, LIGHT, BASE, SHADE, DEEP)]
+    return palette_of([draw(hour, what, way).render()], .04, keep + [day.tone(M['SKIN'], INK)])

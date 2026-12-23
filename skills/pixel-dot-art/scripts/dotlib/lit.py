@@ -52,6 +52,11 @@ class Day:
         self.form = unit((self.key[0] * .72, self.key[1] * .76, self.key[2] * 1.62))        # round things are seen in a light from farther in front, so that both of their edges turn dark
         self.seen = {}
 
+    def front(self, side, path=None):
+        """The same hour with the light in front of a figure that looks to the right (side=1) or to the left (-1): face and chest are lit, the back is in shade.
+        path: another way of hues for the materials, such as ramps.RED."""
+        return Day((.42 * side, -.60, .68), self.ink, path or self.path, self.lamps)
+
     def tone(self, m, step, level=0):
         """The colour of a tone. level: 0..4, how strongly a lamp lights this dot."""
         if m.flat:
@@ -333,6 +338,7 @@ class Lamp:
 
 class Frame:
     """The dots of a picture, each with its material, facing, nearness and part. Put surfaces from the farthest to the nearest."""
+    simple = False                                      # cel.py has a Frame that shades in the simple way
 
     def __init__(self, w, h, day):
         self.w, self.h, self.day = w, h, day
@@ -459,6 +465,19 @@ class Frame:
             self._tones(p, dots, step, cast, (gx, gy, gz), (lx, ly, lz))
         return step
 
+    def _flat(self, p, dots):
+        """is it made of flat faces, or round?"""
+        W, set_, inside, bends = self.w, self.set.get(p, {}), set(dots), []
+        if set_.get('flat') is not None:
+            return set_['flat']
+        for x, y in dots:
+            n = self.face[y * W + x]
+            for q in ((x + 3, y), (x, y + 3)):
+                if q in inside:
+                    m = self.face[q[1] * W + q[0]]
+                    bends.append(1 - n[0] * m[0] - n[1] * m[1] - n[2] * m[2])
+        return not bends or sorted(bends)[len(bends) // 2] < .0015
+
     def _tones(self, p, dots, step, cast, form, key):
         """The tones of one part."""
         W, set_ = self.w, self.set.get(p, {})
@@ -467,14 +486,7 @@ class Frame:
         for x, y in dots:
             n = self.face[y * W + x]
             f[x, y] = (n[0] * form[0] + n[1] * form[1] + n[2] * form[2], n[0] * key[0] + n[1] * key[1] + n[2] * key[2])
-        bends = []                                                           # is it made of flat faces, or round?
-        for x, y in dots:
-            n = self.face[y * W + x]
-            for q in ((x + 3, y), (x, y + 3)):
-                if q in f:
-                    m = self.face[q[1] * W + q[0]]
-                    bends.append(1 - n[0] * m[0] - n[1] * m[1] - n[2] * m[2])
-        flat = set_['flat'] if set_.get('flat') is not None else not bends or sorted(bends)[len(bends) // 2] < .0015
+        flat = self._flat(p, dots)
         if kind == 'hair':
             ns = sorted(self.near[y * W + x] for x, y in dots)
             lo, hi = ns[len(ns) // 20], ns[-1 - len(ns) // 20]
@@ -539,9 +551,9 @@ class Frame:
                     step[q] = k + 1
                     todo.append(q)
 
-    def _edges(self, step):
-        """The outline of a figure in the dark tones of what it runs along, and INK in the gaps where its materials meet."""
-        W, H, new = self.w, self.h, {}
+    def _outline(self, step):
+        """-> {dot on the outline of a figure: the tones beside it}, {dots in the gaps where its materials meet}"""
+        W, H, edges, gaps = self.w, self.h, {}, set()
         for x, y in step:
             i = y * W + x
             p = self.part[i]
@@ -558,10 +570,16 @@ class Frame:
                 elif self.part[j] == p and (X, Y) in step:
                     inner.append(step[X, Y])
             if edge:
-                new[x, y] = SHADE if inner and max(inner) >= LIGHT else DEEP
+                edges[x, y] = inner
             elif self.shut.get((x, y), 0) > .74:
-                new[x, y] = INK
-        step.update(new)
+                gaps.add((x, y))
+        return edges, gaps
+
+    def _edges(self, step):
+        """The outline of a figure in the dark tones of what it runs along, and INK in the gaps where its materials meet."""
+        edges, gaps = self._outline(step)
+        step.update({q: SHADE if inner and max(inner) >= LIGHT else DEEP for q, inner in edges.items()})
+        step.update(dict.fromkeys(gaps, INK))
 
     def lamplight(self):
         """-> [{(x, y): level 0..4} for each lamp]. A dot is lit by how near the lamp is, how the surface faces it, and whether

@@ -27,7 +27,9 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   ```bash
   python3 tools/build_gallery.py && git diff --exit-code --stat assets/forge.png
   ```
-- It has no fixed view, proportions or faces; do not write such rules into it.
+- `scripts/dotlib/cel.py` is a simpler way to shade (`paint ... cel`), made from a cel shader the maintainer gave: one lit part and one shade per material, light on the side a figure looks to,
+  colours high in lightness that bend to red in the dark (`ramps.RED`). It is an option until the maintainer makes it the default; the reference picture stays in the five-tone way.
+- The base style has no fixed view, proportions or faces; do not write such rules into it.
 - `references/design.md` (costume and composition) is taken from Pixelcore at the maintainer's request. Its numbers are for comparison, not limits, and the confirmed forge is not to be
   changed to suit them. Its four listings are not in `examples/`; run them from the document again when drawing or model code changes.
 - One number of tones over a whole figure, the same five for face and clothes: the maintainer rejected a knight whose face alone was painted finer ("only the face is realistic").
@@ -45,6 +47,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
     python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/$f.py --out out/ | grep -o '"orphan_dots": [0-9]*'
   done
   python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/forge.py draw night --out out/ | grep -o '"orphan_dots": [0-9]*'   # lamps
+  python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/things.py draw all cel --out out/ | grep -o '"orphan_dots": [0-9]*'
+  python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/forge.py draw day lift cel --out out/ | grep -o '"orphan_dots": [0-9]*'
   for f in skills/pixel-dot-art/examples/classic/*.json; do
     python3 skills/pixel-dot-art/scripts/dot.py render "$f" --out out/ | grep -E '"(orphan_dots|stuck_dots|l_corners)"'
   done

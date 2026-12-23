@@ -74,6 +74,25 @@ class Path:
         return out
 
 
+class Curve:
+    """All materials bend toward one hue as they get darker, and the whole ramp is lifted (rule 11, the second way; made for a red curve on the maintainer's word).
+    A hue is turned, not mixed, so that nothing gets muddy on the way: blue passes through violet, green through olive, skin through coral.
+    hue: where the dark end goes.   pull: how far each of the five tones turns, dark to light.   tint: chroma that grey and white things take on.
+    dim: (a, b): lightness becomes a + b x lightness.   green: a step from red toward green for everything, on OKLab's a axis (.02 = 2 %); skin and hair take less."""
+
+    def __init__(self, hue, pull, tint=.03, dim=(0., 1.), green=0.):
+        self.hue, self.pull, self.tint, self.dim, self.green = hue, pull, tint, dim, green
+
+    def lead(self, tones, hold=1.):
+        out = []
+        for (L, C, h), w in zip(tones, self.pull):
+            turn = (self.hue - h + 180) % 360 - 180
+            C, h = C + max(0., self.tint * (1 - C / .1)) * w, math.radians(h + turn * w)
+            a, b = C * math.cos(h) - self.green * (.5 + .5 * hold), C * math.sin(h)
+            out.append((self.dim[0] + self.dim[1] * L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360))
+        return out
+
+
 def colors(color, path=None, hold=1.):
     """five (r, g, b), dark to light"""
     tones = five_tones(color)
@@ -87,3 +106,6 @@ def colors(color, path=None, hold=1.):
 # violet to yellow and violet to pale blue, measured on the two examples of such costumes in references/coloring/hue-path.png
 DUSK = ((.20, 320, .06), (.27, 350, .09), (.36, 354, .105), (.46, 16, .13), (.60, 40, .13), (.75, 62, .125), (.86, 84, .13), (.96, 96, .07))
 MOON = ((.20, 297, .06), (.27, 296, .086), (.36, 287, .10), (.46, 277, .11), (.52, 269, .13), (.60, 258, .12), (.66, 250, .13), (.80, 232, .11), (.95, 212, .05))
+
+
+RED = Curve(18, (.75, .6, .42, .08, .04), dim=(.12, .89), green=.02)          # high in lightness: the light tones keep nearly their own hue, the dark ones go to red; the green holds the red down

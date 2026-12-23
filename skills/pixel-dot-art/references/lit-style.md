@@ -149,6 +149,25 @@ def draw():
   `key`는 빛이 오는 방향, `path`는 색상의 길이다: `ramps.Path([(명도, 색상각, 채도), ...], pull)`. `pull`은 재질이 자기 색을 버리고 그 길을 따라가는 정도다.
 - 색 변형은 `Mat`의 색만 바꿔 다시 그린다. 톤은 그대로다. 테두리는 옷과 반대 명도로 뒤집는다 (`coloring.md` 10번).
 
+### 단순하게 칠하기 — `Cel`
+
+`Frame` 대신 `Cel`을 쓰면 재질마다 **밝은 면 하나와 그늘 하나**만 남는다. 모형과 재질, `v.put` 설정은 그대로다. 사용자가 단순한 명암을 원할 때 고른다. 기본은 아니다.
+
+```python
+from dotlib import ramps
+from dotlib.cel import Cel
+f = Cel(v.w, v.h, DAYS['day'].front(1, ramps.RED))        # 1: 오른쪽을 보는 인물, -1: 왼쪽을 보는 인물
+v.put(f, M, {'head': dict(fold=0, calm=True), 'robe': dict(fold=.3, lines=10)})
+```
+
+- 밝은 면은 밝은 톤, 그늘은 중간 톤, 윤곽은 가장 어두운 톤이다. 금속에만 작은 반사가 하나 더 붙는다.
+- 그늘은 큰 형태만 따라간다. 밝은 면 한가운데에 떠 있는 그늘 섬은 지워진다.
+- `day.front(보는 쪽)`은 빛을 인물이 보는 쪽에 둔다. 빛이 등 뒤에 있으면 얼굴과 가슴이 그늘에 들어가 역광이 된다.
+- `ramps.RED`는 전체 명도를 올리고, 어두운 톤일수록 색상을 붉은 쪽으로 돌린다. 모든 재질이 한 길을 가는 방법이다 (`coloring.md` 11번). 너무 붉어지지 않게 전체에 초록기를 2 % 더한다 (`green=.02`). 빼면 재질마다 자기 색상을 지킨다.
+- `calm=True`는 얼굴이다. 가장자리와 머리카락 아래에만 그늘이 진다. `lines`는 이 길이보다 긴 주름만 선으로 남긴다 (머리카락 5, 나머지는 없음).
+- `coloring.md` 6번(작은 면은 모든 톤을 고르게)과는 일부러 다르다.
+- 견본: `dot.py paint things.py draw all cel`, `dot.py paint forge.py draw day lift cel`
+
 ### 밤과 등불
 
 `DAYS['night']`는 모든 재질을 어두운 보라 → 하늘색 램프로 바꾼다. 등불이 닿은 도트만 따뜻한 램프로 돌아온다.

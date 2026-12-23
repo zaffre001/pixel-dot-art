@@ -21,6 +21,7 @@ import tempfile
 import threading
 import zlib
 
+from .cel import groups
 from .lit import BASE, SHADE, Shape, unit
 
 KIT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'model')
@@ -71,6 +72,7 @@ class View:
           crease  how many tones darker that line is (1)          soft   how often the form is smoothed first (cloth 1-6)
           join    a part it belongs to: no shadow between them    line   draw an outline (figures yes, places no)
           far    1-3: a far arm or leg, a layer behind (Frame.put)  top, wide, flat as in Frame.put
+          calm   a face      lines  how long a crease must be to be drawn (hair 5, others none): these two only in the simple way (cel.py)
           and off, thick, least, face, texture, fix, tone, mat as in Frame.put; off may be a number or fn(x, y)"""
         look, self.base = look or {}, base
         for name, mat, figure in self.info:
@@ -79,8 +81,13 @@ class View:
             k = {**look.get('*', {}), **look.get(name.split('/')[-1], {}), **look.get(name, {})}
             got = self.px[name]
             fold = k.pop('fold', .55 if figure else 0)
-            cut = _thin(got, fold) if fold else ()
-            form = _smooth(got, k.pop('soft', 0))
+            cut, soft = _thin(got, fold) if fold else (), k.pop('soft', 0)
+            calm, lines = k.pop('calm', False), k.pop('lines', None)
+            if f.simple:                                                                # cel.py finds the large form by itself and draws only long creases
+                lines = (5 if getattr(k.get('mat') or mats[mat], 'kind', '') == 'hair' else 0) if lines is None else lines
+                cut, soft = {q for g in groups(cut) if lines and len(g) >= lines for q in g}, 0
+                k['calm'] = calm
+            form = _smooth(got, soft)
             crease, off, line, m = k.pop('crease', 1), k.pop('off', 0), k.pop('line', figure), k.pop('mat', None) or mats[mat]
             join = k.pop('join', name)
             if join != name and '/' in name and '/' not in join:
