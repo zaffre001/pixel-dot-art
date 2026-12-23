@@ -106,7 +106,8 @@ Scene JSON example (`examples/slime.json`):
 ```
 
 The full format is in [`references/scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md),
-the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md).
+the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md),
+and the colouring rules for splitting surfaces into tones in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md).
 
 ## Repository layout
 

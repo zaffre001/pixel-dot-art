@@ -105,7 +105,8 @@ python3 scripts/dot.py dither-demo --out dither.png                # 디더 방�
 ```
 
 형식 전체는 [`references/scene-format.md`](skills/pixel-dot-art/references/scene-format.md),
-디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md)에 있습니다.
+디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md),
+면을 톤으로 나누는 색칠 규칙은 [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md)에 있습니다.
 
 ## 저장소 구조
 

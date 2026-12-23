@@ -1,0 +1,189 @@
+# Colouring rules: splitting a surface into tones
+
+[한국어](coloring.md) | **English** — same content; read either one.
+
+**Colouring rules** worked out by copying large sprites in the Dungeon & Fighter tradition. This is not about
+what to draw. It is about how many tones a surface you have already drawn is split into, and which tones may touch.
+Every picture here was drawn for this document. Where the measured numbers come from, and their limits, is at the end.
+
+A **ramp** is one material's tones lined up from dark to light. A **step** is the distance along that ramp.
+
+## In short
+
+1. **Start with one tone per surface.** If it does not read like that, more tones will not save it.
+2. **Place the shadow shape first; light only goes where the shadow is not.**
+3. **On cloth, skin and feathers only neighbouring tones touch.** Metal alone skips steps.
+4. **A lighter tone is a small island inside the previous one,** pushed towards the light, not centred.
+5. **The order of the bands makes the material, not the colour.**
+6. **Separate overlapping pieces with shade, not with a line.**
+7. **Things further away use the lower part of the same ramp.** No new colours.
+8. **Do not fill the gap between tones with dithering.** End the border as a solid shape.
+
+## 1. Order of work
+
+![Four stages: flat, shadow, light tone, both extremes](coloring/order.png)
+
+| Stage | What to do | Keep to |
+|---|---|---|
+| 1. Base | Fill the whole surface with one middle tone | Check that it differs in lightness from the parts beside it |
+| 2. Shadow | Place the shadow **shape** one step darker | One large connected shape, not fragments |
+| 3. Light | Place an island one step lighter inside the base | Never on top of the shadow |
+| 4. Extremes | Darkest tone inside the shadow, lightest inside the light island | Each smaller than the tone it sits in |
+
+Measuring the original dragon's belly stage by stage gives exactly this order.
+
+- The tones go from 2 to 6 to 7. The first two are the middle tone (lightness 0.49) and the shadow (0.26); there is no light tone yet.
+- In the first step that adds tones, 60 % of the dots got lighter and **0 % got darker**, because the shadow was already settled.
+- The lightest 15 % landed on **base-tone dots**, 100 % after rounding. It stays out of the shadow.
+- Finishing does not add tones, it **spreads the extremes**: the darkest goes from 0.25 to 0.21, the lightest from 0.65 to 0.69.
+
+## 2. Round surfaces: which tones may touch
+
+![Shading gathered in the middle, shading that skips steps, shading pushed towards the light](coloring/form.png)
+
+- Left (×): it gets lighter by the same width all along the outline. With no light direction it looks like a cushion.
+- Middle (×): the lightest tone sits right against the darkest. The surface looks cut out and pasted on instead of curved.
+- Right (○): one step at a time, with the light islands nested and pushed towards the light. Bands are narrow on the lit side and wide on the shaded side.
+
+I counted every border between tones in the originals and took the share that touches the neighbouring step.
+"Chance" is the value if the same amounts of each tone were placed at random.
+
+| Material | Borders with the next step | Chance | Light/dark reversals (per 10 dots) |
+|---|---|---|---|
+| Cape | 97 % | 78 % | 0.6 |
+| Feathers (near wing / far wing) | 83 % / 88 % | 64 % / 67 % | 0.8 / 0.9 |
+| Dark scales | 88 % | 62 % | 1.4 |
+| Belly skin | 82 % | 39 % | 1.5 |
+| Rock | 79 % | 31 % | 2.2 |
+| Gold scales | 74 % | 46 % | 1.9 |
+| Shoulder plate | 56 % | 44 % | 3.0 |
+| Blue plate armour | 35 % | 23 % | 2.9 |
+
+- The softer the material, the more it changes one step at a time; the harder and shinier, the more it skips.
+- On soft materials, skips of two steps or more have fixed places. Marking them on the near wing showed 67 % on the **outline**
+  and nearly all the rest **where pieces overlap**. Inside the surface of one piece there are almost none.
+
+## 3. Materials: the order of the bands
+
+![Cloth and metal painted with the same shape and the same five colours](coloring/material.png)
+
+Both pictures have the same shape and the same five colours. Only the order of the bands differs. The left reads as cloth, the right as metal.
+
+| Material | How to place the bands |
+|---|---|
+| Cloth | Long dark valleys and light ridges. They start as a point where the cloth hangs and widen downwards. Neighbouring steps only |
+| Plate | Light → middle → dark → **back to light**. The darkest band lies inside, not at the edge. Add one weaker light band at the shaded end |
+| Plate seams | A light line directly under the dark line. This gives thickness |
+| Feathers, scales | Split each piece in two along its length: light tone by the lit edge, shade on the other side |
+| Muscle, skin | Two or three nested oval islands. Separate muscles with a tone one or two steps darker, not with black |
+| Hair, fur | Lay the masses at the back dark, then add strands that get lighter as they come forward |
+| Rock | Two-tone chunks per plane. A dent is a pair: a light dot above, a dark dot below |
+| Chain mail | The only place that uses a checker. It is a pattern, not shading |
+
+Where the lightest tone goes also depends on the material.
+
+- **Round things and folds**: inside the light island, never along the edge.
+- **Thin pieces (feathers, blades)**: just inside the one-dot outline on the lit edge.
+- **Plate**: two places, a round spot on the bulge and a thin line beside a seam.
+
+## 4. Overlapping pieces
+
+![Scales separated by black lines and scales separated by shade](coloring/overlap.png)
+
+On the left every piece has a black line around it; on the right only tones separate them. This style is the right one.
+
+- Leave the edge of the upper piece light and **drop shade on the piece below**. The border is where light meets dark.
+- The shade is a **wedge**, not an even band: thick at the root where the piece goes under, gone towards the tip.
+- Keep the darkest tone for the gaps at the root. On the near wing it was 1 % of the area.
+
+## 5. Near and far
+
+![A far wing painted with the same tones and one painted lower on the ramp](coloring/depth.png)
+
+On the left both wings are painted alike and merge into one mass. On the right the far wing has lost the two lightest tones.
+
+The original angel uses **no new colour** for the far wing. It takes only the three darker of the near wing's five tones.
+
+| Tone (dark → light) | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Near wing | 1 % | 22 % | 33 % | 37 % | 8 % |
+| Far wing | 29 % | 34 % | 37 % | none | none |
+
+The near side's base tone becomes the far side's lightest. That makes distance without adding colours. It should also work for the far arm, the far leg and the inside of a cape.
+
+## 6. How much of each tone
+
+| Material | Area per tone (dark → light) |
+|---|---|
+| Cape | 38 · 46 · 15 · 1 % |
+| Dark scales | 35 · 38 · 18 · 4 · 4 % |
+| Shoulder plate | 42 · 24 · 15 · 9 · 7 · 2 % |
+| Gold scales | 14 · 27 · 26 · 21 · 8 · 4 % |
+| Belly skin | 13 · 24 · 24 · 15 · 13 · 11 % |
+| Near wing | 1 · 22 · 33 · 37 · 8 % |
+
+- **The two largest tones set the impression.** Dark materials have 66–84 % in their two darkest tones; the light wing has 70 % in tones 3 and 4.
+- The lightest tone is **1–11 %** in the table above. With more, it stops glinting and just looks washed out.
+- Four tones are enough for cloth, about six for skin and metal. Fix the areas before adding another tone.
+
+## 7. Building a ramp
+
+Measured from the originals, as OKLCH lightness/chroma/hue.
+
+| Material | Dark → light | How to read it |
+|---|---|---|
+| Gold | .20/.07/26 → .32/.07/35 → .45/.10/59 → .63/.13/65 → .73/.14/74 → .84/.16/86 | Turns 60° from red-brown to yellow. Chroma rises with lightness |
+| Blond hair | .51/.09/51 → .59/.10/60 → .66/.12/66 → .75/.13/72 → .85/.13/83 | Same direction as gold, with a shallower dark end |
+| Cream feathers | .66/.11/56 → .77/.11/71 → .87/.10/85 → .96/.07/96 → .99/.01/95 | The shadow is orange. No grey mixed in |
+| White fur | .65/.03/11 → .80/.03/52 → .93/.02/56 → .99/.00 | **The shadow of white is a reddish grey-violet, not a neutral grey** |
+| Blue plate | .42/.03/282 → .54/.05/282 → .65/.08/280 → .71/.09/279 → .84/.05/288 → .91/.04/296 | Chroma peaks in the middle-light tone and drops in the highlight |
+| Navy cloth | .18/.01/261 → .23/.02/264 → .31/.03/260 → .37/.03/260 | Hue stays, only lightness moves, in small steps |
+| Rock | .39/.01/107 → .58/.02/107 → .68/.03/96 → .76/.04/85 → .82/.02/56 → .89/.01/51 | Shadow is greenish grey, light is pinkish white |
+
+- **Do not make tones by mixing in black or white.** Move the hue as well: towards yellow as it gets lighter, towards red or violet as it gets darker.
+- Blue plate and cream feathers lose chroma in the highlight. Gold and blond hair keep it to the end.
+- This table is an observation, not a proposal to change the skill's default palette. With a fixed palette, pick the nearest neighbouring colours.
+
+## 8. Light and outline
+
+- Light comes from above. In **all** 9 pictures I checked, the upper third was lighter than the lower third. Left or right varies, so only keep it consistent within one picture.
+- The outline follows the tone of the **surface it touches**, not a direction: a middle tone beside a light surface, the darkest tone beside a dark one.
+  Darkening everything on the right and below puts black dots into a light top plane.
+- There is almost no dithering between tones. Continuous checker patterns were 0.15 % of the dots or less, and the cape had none.
+- Isolated dots were 0.3 % on cloth, 9.7 % on plate and 13.8 % on the head. Only place dots that have a name: an eye, a rivet, a glint.
+
+## Checklist
+
+Check at 1× size after painting.
+
+- [ ] Does the shape still read with only the base and shadow tones?
+- [ ] Is the shadow one connected shape rather than scattered pieces?
+- [ ] Is the light island on the lit side rather than in the middle of the surface?
+- [ ] On cloth and skin, is the lightest tone kept away from the darkest?
+- [ ] Does the lightest tone stay at around 10 % of the material or less?
+- [ ] On metal, does it get light again after the dark band?
+- [ ] Are overlaps shaded rather than patched with a line?
+- [ ] Is the lightest tone absent from the far parts?
+
+## Extra: what the animation taught
+
+- In a rough, tones are not light. They **mark parts and near/far**. Three skin tones are enough.
+- Impact comes from the difference in timing. The thrust had 380 ms of wind-up, 60 ms of release and a 120 ms hold at full reach.
+- The trail is a one-dot line along the weapon's path. No blur and no transparency.
+- You can reuse body drawings, but draw the in-between pose at the moment of release separately.
+
+## If this moves into the skill (not done yet)
+
+- Give materials a band order: one step at a time for cloth, returning to light for metal.
+- Give shapes a "far" flag that paints them without the two lightest tones.
+- Offer wedge shade between overlapping groups as an alternative to the inner line.
+- Allow `orphan_dots` per material instead of requiring zero everywhere.
+
+## Sources and limits
+
+- Material: TDF's public [academy course examples](https://www.designfrontier.co.kr/class) and
+  [Dungeon & Fighter work](https://www.designfrontier.co.kr/project/199). The artwork belongs to Neople and TDF and is not included in this repository.
+- Each material was measured on a single picture. Read the numbers as tendencies, not as targets. GIF conversion may have shifted colours slightly.
+- The × in sections 2, 4 and 5 means "does not fit this style". Styles that outline in black exist too.
+- The example pictures were measured the same way: next-step borders are 100 % for the round form, 100 % for cloth, 91 % for scales and 51 % for metal, in line with the originals.
+- I actually copied only the rock, the knight and the thrust rough. Feathers, gold, blue plate and skin were measured, and tried only as the examples here.
