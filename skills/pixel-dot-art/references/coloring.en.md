@@ -18,8 +18,9 @@ A **ramp** is one material's tones lined up from dark to light. A **step** is th
 6. **Separate overlapping pieces with shade, not with a line.**
 7. **Things further away use the lower part of the same ramp.** No new colours.
 8. **Do not fill the gap between tones with dithering.** End the border as a solid shape.
-9. **One character shares one hue path.** Do not lighten and darken each material on its own.
-10. **The smaller the part, the more freely you use both extremes.** Crowding the middle tone makes it dull.
+9. **The smaller the part, the more freely you use both extremes.** Crowding one tone makes it dull.
+10. **Keep dark cloth narrow and white cloth wide.** The lightness range of black, red and navy cloth is a little over half that of white cloth.
+11. **To recolour, keep the tones and swap only the ramps.** The trim alone flips to the opposite of the cloth.
 
 ## 1. Order of work
 
@@ -142,18 +143,68 @@ Measured from the originals, as OKLCH lightness/chroma/hue.
 | Navy cloth | .18/.01/261 → .23/.02/264 → .31/.03/260 → .37/.03/260 | Hue stays, only lightness moves, in small steps |
 | Rock | .39/.01/107 → .58/.02/107 → .68/.03/96 → .76/.04/85 → .82/.02/56 → .89/.01/51 | Shadow is greenish grey, light is pinkish white |
 
-- **Do not make tones by mixing in black or white.** Move the hue as well: towards yellow as it gets lighter, towards red or violet as it gets darker.
+- **For gold, hair and skin, do not change lightness alone.** Move the hue as well: towards yellow as it gets lighter, towards red as it gets darker. Some materials, such as navy cloth, keep nearly the same hue.
 - Blue plate and cream feathers lose chroma in the highlight. Gold and blond hair keep it to the end.
 - This table is an observation, not a proposal to change the skill's default palette. With a fixed palette, pick the nearest neighbouring colours.
 
-### One hue path per character
+### One set of tones, several ramps
 
-![Ramps made separately per material, ramps from violet to yellow, ramps from violet to sky blue](coloring/hue-path.png)
+![The same tones in black, white, red and navy ramps](coloring/recolor.png)
 
-All three pictures have the same tone number on every dot. On the left (×) each material keeps one hue and only its lightness changes.
-In the middle and on the right (○) every material **starts at the same dark hue and ends at the same light hue**. On the left the parts drift apart; the other two hold together as one outfit.
+All four pictures have the same tone number on every dot. Only the ramps change. For the cloak, clothes, trim and boots I picked one middle colour each and built the other four tones with the rules below.
 
-I measured the mean hue per lightness band in 19 costumes.
+One sheet shows 9 costume designs in four colourings each, so the same costume could be laid over itself. The dots of each design fell into 42–91 groups,
+and a group always changed together in all four colourings. A colour variant is not repainted; **only its ramps are swapped**.
+
+| Cloth | Lightness (dark → light) | Range | Hue | Chroma |
+|---|---|---|---|---|
+| Black | .13 · .18 · .24 · .32 · .42 | .29 | 310–325° | About .015, a slight violet tint |
+| Red | .22 · .26 · .32 · .39 · .47 | .25 | 16° → 20° | .06 → .12, stronger as it gets lighter |
+| Navy | .14 · .18 · .21 · .31 · .44 | .30 | 272–282° | About .035 |
+| Pink | .51 · .60 · .72 · .82 · .91 | .40 | 1° → 19° | .09 → .05 |
+| Gold, cream | .48 · .57 · .70 · .81 · .90 | .42 | 30° → 82° | About .05 |
+| White | .52 · .63 · .74 · .87 · .98 | .47 | 292–305° | .02 → .01, the shadow is a grey-violet |
+
+![A black cloak with a wide lightness range and one with a narrow range, a white cloak whose trim is lost and one with dark trim](coloring/range.png)
+
+- **Do not give black cloth the lightness range of white cloth.** The first picture (×) lightens the black cloak up to white and it turns into grey silk. The second (○) stops at .43 and stays black.
+- **Give the trim the opposite lightness of the cloth.** The third (×) has cream trim on a white cloak and the line disappears. The fourth (○) flips it to navy.
+  Across 4 men's designs I counted 805 trim and pattern dots that are light on black, red and navy cloth; on the white version 95 % of them became darker than the cloth.
+- Leave the skin mostly unchanged in colour variants. Of the two costumes I copied, only the gold dress got a slightly tanned skin.
+
+### Building a ramp from one middle colour
+
+Once the middle tone's lightness is set, the other four usually land here. For values in between, read between two rows.
+
+| Middle tone | Darkest | Dark | Light | Lightest |
+|---|---|---|---|---|
+| .24 | .15 | .19 | .32 | .42 |
+| .33 | .22 | .26 | .43 | .54 |
+| .45 | .31 | .36 | .56 | .68 |
+| .60 | .42 | .49 | .72 | .83 |
+| .74 | .52 | .62 | .86 | .95 |
+| .82 | .57 | .69 | .93 | .99 |
+
+How far the hue turns depends on the material. These are degrees per 0.1 of lightness.
+
+| Material | Turn | Chroma |
+|---|---|---|
+| Black, navy, white cloth | 0–1° | Constant. White drops it only in the lightest tone |
+| Red, pink cloth | 2–3° towards yellow | Red rises as it gets lighter, pink falls |
+| Gold, cream | 9° towards yellow (9–16° in the first two costumes I copied) | Constant, or slightly lower at the light end |
+
+I tested these rules on 52 original ramps, looking only at the middle colour. The colour error (OKLab) was .016 for ramps made by mixing in black and white and .013 for these rules.
+The gain came from red (.028 → .021) and gold (.026 → .014); black, navy, white and pink were about the same either way.
+The lightness error, .025, was larger than the colour error. **Get the lightness spacing right before turning the hue.**
+
+### Two ways to hold an outfit together
+
+![Ramps where each cloth keeps its own hue, ramps from violet to yellow, ramps from violet to sky blue](coloring/hue-path.png)
+
+These three pictures share their tone numbers too. On the left **each cloth keeps its own hue**. In the middle and on the right every material **starts at the same dark hue and ends at the same light hue**.
+Both exist in the originals. The left is easier for a costume that needs several colour variants; the other two suit a single outfit with one strong mood.
+
+Costumes that share a hue path move like this. The numbers are the mean hue per lightness band.
 
 | Costume | Dark → light |
 |---|---|
@@ -163,12 +214,10 @@ I measured the mean hue per lightness band in 19 costumes.
 | Blue gunblader | 283° → 279° → 275° → 250° → 228° |
 | Ice priest | 296° → 291° → 284° → 267° → 219° |
 
-- **The dark end is nearly always violet.** In the lightness band .25–.45, 17 of 19 costumes were at 279–356° (violet to magenta), red and blue ones alike.
-- **The light end sets the temperature.** 15 end in orange to yellow (40–113°), 2 in sky blue (219–228°) and 2 in pink (3–13°).
-- Within one costume, different materials gather at the same hue at the same lightness. The agreement (1 means identical) was 0.85 or more in 71 of 94 bands.
-- So **the shadow of white cloth is the colour of the costume**: pinkish brown on the cream priest, violet on the ice priest, blue-violet on the white robes.
-- It also saves colours. The cream priest covers 6,835 dots with 21 colours (not counting colours with fewer than 4 dots).
-- There are exceptions. The gunner in black has an almost neutral dark end, and the green costume splits into violet and yellow-green in the middle.
+- **The dark end is not always violet.** In the lightness band .25–.45, 17 of the first 19 costumes were violet to magenta (279–360°), but only 25 of the 62 measured later.
+  30 of those 62 were red (0–30°). Red cloth stays red at its dark end and gold cloth goes brown. None of the 62 had a green dark end.
+- The share of lightness bands where different materials gather at one hue (agreement 0.85 or more) was 76 % in the first set and 53 % in the second.
+- **The shadow of white cloth** also comes in two kinds. In costumes with a shared path it takes the colour of the outfit: pinkish brown on the cream priest. On the colour-variant sheet it is always a pale grey-violet.
 
 ## 8. Light and outline
 
@@ -195,16 +244,22 @@ each tone takes up a similar area.
 | Mage, feathers | 19 · 20 · 20 · 14 · 28 % |
 | Priest, gold trim | 16 · 28 · 18 · 19 · 19 % |
 | Priest, cream cloth (broad surfaces) | 10 · 21 · 16 · 27 · 17 · 9 % |
+| Suit, cloth | 10 · 16 · 30 · 23 · 22 % |
+| Suit, white trim | 20 · 17 · 22 · 22 · 19 % |
+| Dress, cloth (broad surfaces) | 16 · 16 · 18 · 19 · 31 % |
 
 This is where my copies were furthest off. In the first pass I gave the gold trim 66 % middle tone on the mage and 64 % on the priest; the originals have 19 % and 18 %.
-White cloth was 48 % against 24 %. **When a small part looks dull, do not add tones; move middle-tone dots out to the extremes.**
+White cloth was 48 % against 24 %. I did it again on the next two costumes: 76 % of the suit's trim went into one light tone, where the original's largest tone has 22 %,
+and the dress's hair was 50 % against 24 %. **When a small part looks dull, do not add tones; spread the crowded tone to both sides.**
 
 | Part | How to paint it |
 |---|---|
 | Arms, legs, boots | Treat them as tubes. **Darken both edges** and put a light core inside. In 9 places I measured, the core covers 28–59 % of the width, and in 8 of them its centre sits 51–62 % from the left, slightly off the middle |
+| Long trouser legs | **Do not run the same brightness from top to bottom.** On the suit's trousers the lightest tone covers 68 % of the near thigh, 0 % of the shin and 40 % of the hem; on the far leg 39 %, 0 % and 18 %. On the shin the core drops one step, and at the hem folds the lightest tone returns as short diagonals |
 | Broad robe panels | Keep the bands wide and **lower the lightest tone by one step for every layer further back**. Of six tones, the front panel goes up to 6, the side panel to 5, the back panel to 4, and the lining is mostly 2 and 3. Gold trim divides the layers |
+| Broad linings | Spend few tones. On the dress lining one dark base tone covers 69 %, with only a few lighter wedges on top |
 | Gold trim, hems | Not a line of one colour. Use the whole ramp, but change it **in runs of a few dots**. The next dot has the same tone 40–49 % of the time, twice the chance value (21–22 %) |
-| Outline | Do not make a separate one. **The two darkest tones of each material's own ramp** form the outline; 77–100 % of the outline dots were these. In the gaps where materials meet inside the body, they share one darkest colour |
+| Outline | Do not make a separate one. **The two darkest tones of each material's own ramp** form the outline. These made up 77–100 % of the outline dots in the first two costumes; on the suit it was 100 % for cloth and 76 % for the wings, but only about half for hair and skin. In the gaps where materials meet inside the body, they share one darkest colour |
 
 - Dark on both sides of a narrow tube is not the cushion shading of section 2. A cushion wraps a broad surface in rings along its outline; a tube has a core that runs along its length.
 - I found no rule for where the trim gets light. I compared it with the tone of the cloth beside it, distance to the outline, height and left/right, and every link was weak (correlation -0.2 to 0.4).
@@ -218,8 +273,9 @@ Check at 1× size after painting.
 - [ ] Is the light island on the lit side rather than in the middle of the surface?
 - [ ] On cloth and skin, is the lightest tone kept away from the darkest?
 - [ ] On broad surfaces, does the lightest tone stay at around 10 % or less?
-- [ ] On small parts, does the middle tone stay well under half?
-- [ ] Do the dark tones of different materials share a hue, and the light tones too?
+- [ ] On small parts, does every single tone stay well under half?
+- [ ] Has black cloth stayed black instead of turning into grey silk?
+- [ ] Does the trim differ from the cloth in lightness, also after recolouring?
 - [ ] On metal, does it get light again after the dark band?
 - [ ] Are overlaps shaded rather than patched with a line?
 - [ ] Is the lightest tone absent from the far parts?
@@ -237,17 +293,19 @@ Check at 1× size after painting.
 - Give shapes a "far" flag that paints them without the two lightest tones.
 - Offer wedge shade between overlapping groups as an alternative to the inner line.
 - Allow `orphan_dots` per material instead of requiring zero everywhere.
-- Give a picture one hue path (dark end, light end) and fit the material ramps to it. Changing only the path gives colour variants.
+- Build five tones from one middle colour per material (the tables in section 7), and make colour variants by keeping the tones and swapping the ramps.
 
 ## Sources and limits
 
 - Material: TDF's public [academy course examples](https://www.designfrontier.co.kr/class) and
   [Dungeon & Fighter work](https://www.designfrontier.co.kr/project/199). The artwork belongs to Neople and TDF and is not included in this repository.
-- The hue path in section 7 and all of section 9 come from three Dungeon & Fighter costume sheets, 19 costumes. JPEG compression had smeared the colours of two sheets, so I merged close colours before counting.
-  The areas and widths in section 9 come only from the two costumes I copied (red mage, cream priest), and the robe layers from the priest alone.
+- The last three parts of section 7 and all of section 9 come from six Dungeon & Fighter costume sheets, 81 costumes: first three sheets with 19, later three with 62. Compression had smeared the colours of five sheets, so I merged close colours before counting.
+  The areas and widths in section 9 come only from the four costumes I copied (red mage, cream priest, dress, suit). The robe layers were seen on the priest alone and the trouser legs on the suit alone.
+- The ramps per cloth colour and the middle-colour rules come from a single colour-variant sheet (9 designs × 4 colourings). In the test on 52 ramps, lightness was fitted without the design being tested, but the hue and chroma rules were set after seeing all of them.
+- This document first said "the dark end is nearly always violet" and "one character shares one hue path". Measuring 62 more costumes showed many that do not fit, so it now describes two ways.
 - Each material was measured on a single picture. Read the numbers as tendencies, not as targets. GIF conversion may have shifted colours slightly.
 - The × in sections 2, 4 and 5 means "does not fit this style". Styles that outline in black exist too.
 - The example pictures were measured the same way: next-step borders are 100 % for the round form, 100 % for cloth, 91 % for scales and 51 % for metal, in line with the originals.
-- I actually copied only the rock, the knight, the thrust rough and two costumes. The monsters' feathers, gold, blue plate and skin were measured, and tried only as the examples here.
-- For the costumes I took the outline, the material regions and the colours from the original and repainted only the tones. The first try by eye matched the original colour on 51.7 % and 52.0 % of the dots;
-  after enlarging and correcting row by row, 93.7 % and 94.8 %. The first numbers are the ones that show skill.
+- I actually copied only the rock, the knight, the thrust rough and four costumes. The monsters' feathers, gold, blue plate and skin were measured, and tried only as the examples here.
+- For the costumes I took the outline, the material regions and the colours from the original and repainted only the tones. On the first try by eye the dots that matched the original were 51.7 % on the mage, 52.0 % on the priest, 60.4 % on the dress and 49.9 % on the suit.
+  After enlarging and correcting row by row they were 93.7 %, 94.8 %, 90.2 % and 88.7 %. The first numbers are the ones that show skill, and they did not clearly improve over the four. The dress was easier because of its broad surfaces.
