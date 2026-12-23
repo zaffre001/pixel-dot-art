@@ -112,6 +112,30 @@ class Dresser:
             out[x + round(a[0] + (c[0] - a[0]) * t), y + round(a[1] + (c[1] - a[1]) * t)] = (x, y)
         return out
 
+    def silhouette(self, marks=None, tilt=(0.0, 0.0)):
+        """(dots of the whole drawn body in a pose, the holes in it: the daylight between an arm and the waist, also
+        where a gap of one or two dots, say between fist and hip, leads out of it)."""
+        body = {p for r in set(self.b.region.values()) for p in self.posed(r, marks, tilt)}
+        xs, ys = [x for x, _ in body], [y for _, y in body]
+        x0, x1, y0, y1 = min(xs) - 3, max(xs) + 3, min(ys) - 3, max(ys) + 3
+        beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
+        air, holes = {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)} - body, set()
+        for shut in (set(), {q for p in body for q in beside(p)} - body):       # as drawn, then with narrow gaps closed
+            left = air - shut
+            while left:
+                part, todo = set(), [left.pop()]
+                while todo:
+                    p = todo.pop()
+                    part.add(p)
+                    for q in beside(p):
+                        if q in left:
+                            left.discard(q)
+                            todo.append(q)
+                if (x0, y0) in part or len(part) < 4:           # less is a crack between moved rows
+                    continue
+                holes |= part | ({q for p in part for q in beside(p)} & air)
+        return body, holes
+
     def hug(self, look, cloth, snug, loose, marks=None, tilt=(0.0, 0.0), ease=None):
         """Snug clothes follow the outline of the drawn body, not that of the 3D figure: what stands out further than
         `ease` dots goes, and body dots that the cloth misses beside it are covered. costume.json names the parts and the
@@ -122,11 +146,12 @@ class Dresser:
         ramp = {rgb(c): (m, i) for m, r in self.looks[look].items() for i, c in enumerate(r)}
         beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
         worn = {p for p, c in snug.items() if c != 'doll' and cloth.get(p) == c and loose.get(p) != c}      # snug cloth that is in front
-        body = {p for r in set(self.b.region.values()) for p in self.posed(r, marks, tilt)}
+        body, holes = self.silhouette(marks, tilt)
         near, ring = set(body), body
         for _ in range(ease):
             ring = {q for p in ring for q in beside(p)} - near
             near |= ring
+        near -= holes                           # snug cloth never closes the daylight between arm and waist
         old_edge = {p for p in worn if any(q not in cloth for q in beside(p))}
         out = dict(cloth)
         for p in worn - near:                   # stands out too far: show what is behind it
@@ -168,7 +193,7 @@ class Dresser:
 
     def outside(self, pic, marks=None):
         """Share of the picture that leaves the outline of the body, and dots of the body that the picture lost."""
-        body = {p for r in set(self.b.region.values()) for p in self.posed(r, marks)}
+        body, _ = self.silhouette(marks)
         return {'share': round(sum(p not in body for p in pic) / (len(pic) or 1), 2), 'body_lost': sum(p not in pic for p in body)}
 
     # ------------------------------------------------------------ the whole picture
@@ -221,7 +246,8 @@ class Dresser:
                     continue
                 pic[p] = tuple(b.dots[x, y][:3])
                 skin.add(p)
-        self.fill(pic, skin, {p for p, c in cloth.items() if c == 'doll' and p not in pic}, self.under(marks, turn))
+        holes = self.silhouette(marks, tilt)[1]     # the body's own holes stay open unless cloth lies there
+        self.fill(pic, skin, {p for p, c in cloth.items() if c == 'doll' and p not in pic}, self.under(marks, turn), holes)
         # the hem shades the first two dots of leg below it
         hem = {}
         for (x, y), c in L.items():
@@ -253,11 +279,11 @@ class Dresser:
             out[x + dx, y + dy] = tuple(b.dots[x, y][:3])
         return out
 
-    def fill(self, pic, skin, gaps, own):
+    def fill(self, pic, skin, gaps, own, holes=()):
         """Dots where the modelled figure shows but the drawn one is smaller. Shut in on all sides they would let the
         background shine through, so they take the body's own dot, or the darkest cloth beside them: hair in shadow."""
         beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
-        open_ = [p for p in gaps if any(q not in pic and q not in gaps for q in beside(p))]
+        open_ = [p for p in gaps if p in holes or any(q not in pic and q not in gaps for q in beside(p))]
         shut = set(gaps) - set(open_)
         while open_:                            # a gap that reaches the outside is just the outline
             for q in beside(open_.pop()):

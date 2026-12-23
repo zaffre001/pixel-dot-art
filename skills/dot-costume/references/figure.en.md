@@ -63,7 +63,7 @@ In the `match` picture grey is where both are, red is body only, blue is figure 
 
 ![A picture with the ground shining through the neck, and one filled with the original dots](figure/gap.png)
 
-`draw` fills gaps shut in by clothes in this order. A gap that reaches the outside is the outline and stays.
+`draw` fills gaps shut in by clothes in this order. A gap that reaches the outside is the outline and stays. So does a gap the body itself has, as between arm and waist, unless cloth covers it.
 
 ## 3. Keep turned faces as drawings
 
