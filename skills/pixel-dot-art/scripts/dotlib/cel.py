@@ -10,7 +10,7 @@ The way of thinking comes from a cel shader that the maintainer gave as an examp
   5. What tells the build of a thing stays as a line one tone darker: the partings between large locks of hair, the seam where one plate lies on another.
      Only metal has a third tone, a small hard glint.
   6. The light comes from the side the figure looks to (Day.front), so that face and chest are not in their own shade.
-  7. The colours are high in lightness and bend to red as they get darker (ramps.RED): Cel(w, h, DAY.front(1, ramps.RED)).
+  7. White things are truly white, and the colours bend to red as they get darker (ramps.RED): Cel(w, h, DAY.front(1, ramps.RED)).
 """
 from .lit import BASE, BRIGHT, DEEP, LIGHT, N4, N8, SHADE, Frame, _distance, math, settle, unit
 

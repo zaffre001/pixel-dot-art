@@ -75,21 +75,30 @@ class Path:
 
 
 class Curve:
-    """All materials bend toward one hue as they get darker, and the whole ramp is lifted (rule 11, the second way; made for a red curve on the maintainer's word).
+    """All materials bend toward one hue as they get darker, and white things are truly white, as in a photo with its white balance set
+    (rule 11, the second way; made on the maintainer's word). tools/color_editor.py shows these numbers as sliders.
     A hue is turned, not mixed, so that nothing gets muddy on the way: blue passes through violet, green through olive, skin through coral.
-    hue: where the dark end goes.   pull: how far each of the five tones turns, dark to light.   tint: chroma that grey and white things take on.
-    dim: (a, b): lightness becomes a + b x lightness.   green: a step from red toward green for everything, on OKLab's a axis (.02 = 2 %); skin and hair take less."""
+    hue: where the dark end goes.   pull: how far each of the five tones turns, dark to light.   tint: chroma that grey and white things take on in the dark.
+    dim: (a, b): lightness becomes a + b x lightness.   sat: chroma of everything;  reds: chroma of what is near red.
+    cool, green: a step from yellow to blue and from red to green (OKLab's b and a axes).
+    white: 0-1, how far the light tones of pale things lose their cast and rise toward the lightness top. They stay light when dim lowers the rest;
+    strong colours such as gold, and skin and hair, keep theirs."""
 
-    def __init__(self, hue, pull, tint=.03, dim=(0., 1.), green=0.):
-        self.hue, self.pull, self.tint, self.dim, self.green = hue, pull, tint, dim, green
+    def __init__(self, hue, pull, tint=.03, dim=(0., 1.), sat=1., reds=1., cool=0., green=0., white=0., top=.95):
+        self.hue, self.pull, self.tint, self.dim, self.sat, self.reds = hue, pull, tint, dim, sat, reds
+        self.cool, self.green, self.white, self.top = cool, green, white, top
 
     def lead(self, tones, hold=1.):
-        out = []
+        out, own = [], .5 + .5 * hold
         for (L, C, h), w in zip(tones, self.pull):
             turn = (self.hue - h + 180) % 360 - 180
             C, h = C + max(0., self.tint * (1 - C / .1)) * w, math.radians(h + turn * w)
-            a, b = C * math.cos(h) - self.green * (.5 + .5 * hold), C * math.sin(h)
-            out.append((self.dim[0] + self.dim[1] * L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360))
+            a, b = C * math.cos(h) - self.green * own, C * math.sin(h) - self.cool * own
+            C, h = math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+            pale = self.white * (hold == 1.) * max(0., min(1., (L - .72) / .14)) * max(0., min(1., (.085 - C) / .03))
+            red = max(0., 1 - abs((h - 22 + 180) % 360 - 180) / 45)
+            L = max(0., self.dim[0] + self.dim[1] * L)
+            out.append((L + (self.top - L) * .6 * pale, C * (1 - pale) * self.sat * (1 + (self.reds - 1) * red), h))
         return out
 
 
@@ -108,4 +117,5 @@ DUSK = ((.20, 320, .06), (.27, 350, .09), (.36, 354, .105), (.46, 16, .13), (.60
 MOON = ((.20, 297, .06), (.27, 296, .086), (.36, 287, .10), (.46, 277, .11), (.52, 269, .13), (.60, 258, .12), (.66, 250, .13), (.80, 232, .11), (.95, 212, .05))
 
 
-RED = Curve(18, (.75, .6, .42, .08, .04), dim=(.12, .89), green=.02)          # high in lightness: the light tones keep nearly their own hue, the dark ones go to red; the green holds the red down
+# light tones keep nearly their own hue, dark ones go to red, whites are white
+RED = Curve(18, (.3, .24, .168, .032, .016), dim=(-.12, 1.05), reds=.85, cool=.008, white=.92)

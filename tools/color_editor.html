@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도트 색 에디터</title>
+<meta name="claude:search" content="A color editor for pixel art. A forge scene and a row of sprites sit above sliders for red shift, lightness, whites, white balance and saturation; tapping a spot in the picture opens the color of that material. Every change repaints the picture at once, and a copy button gives the settings as text. In Korean, on a neutral gray ground. Also: palette tuner, color grading panel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f3,#1b1b1b);--stage:light-dark(#cfcfcd,#2a2a2a);--ink:light-dark(#161616,#f1f1f0);--soft:light-dark(#5c5c5a,#a9a9a6);--line:light-dark(#d9d9d6,#3a3a3a);--on:light-dark(#161616,#f1f1f0);--off:light-dark(#fff,#262626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--off);cursor:pointer;white-space:nowrap}
+button[aria-pressed=true],button[aria-selected=true],.go{background:var(--on);color:var(--bg);border-color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#stage{position:sticky;top:0;z-index:2;background:var(--stage);padding:12px 16px}
+#head{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:18px;font-weight:600;margin:0;flex:1 0 auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:0}.tabs button{border-radius:0;margin-left:-1px;padding:0 12px}.tabs button:first-child{border-radius:8px 0 0 8px;margin:0}.tabs button:last-child{border-radius:0 8px 8px 0}
+#shot{display:grid;place-items:center;height:min(56.25vw - 18px,40vh)}
+canvas{display:block;cursor:crosshair;touch-action:manipulation}
+#under{display:flex;gap:8px;margin-top:10px;overflow-x:auto}#under button{flex:1 0 auto;padding:0 10px}
+#one{scroll-margin-top:var(--sh,16px)}
+#panel{padding:18px 16px 40px;display:grid;gap:26px;align-content:start}
+h2{font-size:17px;font-weight:600;margin:0 0 4px}
+p{margin:0;color:var(--soft);font-size:15px}
+.s{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;column-gap:8px;padding-top:8px}
+.s label{font-weight:500}.s output{color:var(--soft);font-variant-numeric:tabular-nums}
+.s button{border:0;background:none;padding:0;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.s button:disabled{visibility:hidden}
+.s input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--t,var(--line));box-shadow:inset 0 0 0 1px #0003}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var(--t,var(--line));box-shadow:inset 0 0 0 1px #0003}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid #161616}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #161616}
+#mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+#mats button{display:grid;gap:6px;padding:8px;text-align:left;white-space:normal;font-size:15px;line-height:1.3;align-content:space-between}
+#mats button[aria-pressed=true]{background:var(--off);color:var(--ink);outline:3px solid var(--on);outline-offset:-1px}
+.tones{display:flex;height:22px;border-radius:4px;overflow:hidden}.tones i{flex:1}
+#one{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;background:var(--off)}
+#one .row{align-items:center}#one strong{flex:1;font-weight:600}
+#hex{width:7.2em;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+#pick{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{width:100%;height:9.5em;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--off);padding:10px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+#say{min-height:1.5em;margin-top:8px;color:var(--ink)}
+@media(min-width:1000px){
+main{grid-template-columns:minmax(0,1fr) 400px;height:100vh}
+#one{scroll-margin-top:16px}#under button{flex:none;padding:0 14px}
+#stage{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:static}
+#shot{height:auto}
+#panel{height:100vh;overflow-y:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="그림">
+  <div id="head"><h1>도트 색 에디터</h1><div class="tabs" role="tablist" id="tabs"></div></div>
+  <div id="shot"><canvas id="cv" role="img" aria-label="지금 색으로 칠한 그림. 누르면 그 자리의 재질을 고릅니다."></canvas></div>
+  <div id="under">
+    <button id="before" aria-pressed="false">처음 색</button>
+    <button id="undo">되돌리기</button>
+    <button id="redo">다시 하기</button>
+    <button id="reset">초기화</button>
+  </div>
+</section>
+<section id="panel" aria-label="색 조절">
+  <div><h2>출발점</h2><p>하나를 고른 뒤 아래에서 다듬으세요.</p><div class="row" id="presets" style="margin-top:10px"></div></div>
+  <div id="sliders" style="display:grid;gap:26px"></div>
+  <div>
+    <h2>재질 색</h2>
+    <p>그림에서 바꾸고 싶은 곳을 누르거나 목록에서 고르세요. 하늘·물·불꽃은 위 조절을 따르지 않고 여기서만 바뀝니다.</p>
+    <div id="one">
+      <div class="row"><strong id="oname"></strong><input id="pick" type="color" aria-label="색 고르기"><input id="hex" aria-label="색 값" spellcheck="false" maxlength="7"></div>
+      <div id="oslides"></div>
+    </div>
+    <div id="mats"></div>
+  </div>
+  <div>
+    <h2>설정 보내기</h2>
+    <p>복사해서 대화창에 붙여 넣으면 스킬의 색으로 적용합니다. 전에 복사한 설정을 여기에 붙여 넣고 불러올 수도 있습니다.</p>
+    <textarea id="text" aria-label="설정" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px"><button class="go" id="copy">설정 복사</button><button id="load">붙여 넣은 설정 불러오기</button></div>
+    <p id="say" role="status"></p>
+  </div>
+</section>
+</main>
+<script>
+{
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), rad = Math.PI / 180, mod = (a, b) => ((a % b) + b) % b, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+/* ---- colour: the same formulas as scripts/dotlib/color.py and ramps.py ---- */
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgbHex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const lin = c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+function lch(hex) {
+  const [r, g, b] = hexRgb(hex).map(lin);
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  const A = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .8086757660 * s;
+  return [.2104542553 * l + .7936177850 * m - .0040720468 * s, Math.hypot(A, B), mod(Math.atan2(B, A) / rad, 360)];
+}
+function toRgb(L, C, h) {
+  const at = c => {
+    const a = c * Math.cos(h * rad), b = c * Math.sin(h * rad);
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s];
+  };
+  const inside = c => at(c).every(v => v >= -1e-4 && v <= 1 + 1e-4);
+  L = clamp(L);
+  if (!inside(C)) { let lo = 0, hi = C; for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (inside(mid)) lo = mid; else hi = mid; } C = lo; }
+  return at(C).map(v => clamp(v)).map(v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)));
+}
+function fiveTones(hex) {
+  const [L0, C0, h0] = lch(hex);
+  const kind = C0 < .03 ? 'plain' : h0 >= 345 || h0 < 30 ? (L0 < .6 ? 'red' : 'pink') : h0 < 110 ? 'warm' : 'plain', [turn, below, above] = D.shift[kind];
+  let i = 0; const S = D.spacing; while (!(L0 <= S[i + 1][2] || S[i + 1][2] === 1)) i++;
+  const f = (L0 - S[i][2]) / (S[i + 1][2] - S[i][2]);
+  return S[i].map((x, k) => { const L = x + (S[i + 1][k] - x) * f, d = L - L0; return [L, C0 * clamp(1 + (d > 0 ? above : below) * d, .2, 1.6), h0 + turn * d]; });
+}
+function lead(tones, hold, c) {
+  const own = .5 + .5 * hold;
+  return tones.map(([L, C, h], i) => {
+    const w = c.pull[i], turn = mod(c.hue - h + 180, 360) - 180;
+    C += Math.max(0, c.tint * (1 - C / .1)) * w; h = (h + turn * w) * rad;
+    const a = C * Math.cos(h) - c.green * own, b = C * Math.sin(h) - c.cool * own;
+    C = Math.hypot(a, b); h = mod(Math.atan2(b, a) / rad, 360);
+    const pale = c.white * (hold === 1) * clamp((L - .72) / .14) * clamp((.085 - C) / .03), red = Math.max(0, 1 - Math.abs(mod(h - 22 + 180, 360) - 180) / 45);
+    L = Math.max(0, c.dim[0] + c.dim[1] * L);
+    return toRgb(L + (c.top - L) * .6 * pale, C * (1 - pale) * c.sat * (1 + (c.reds - 1) * red), h);
+  });
+}
+const five = (name, hex, c) => lead(fiveTones(hex), /skin|hair/.test(D.mats[name].kind) ? .4 : 1, c);
+
+/* ---- state: what the sliders say ---- */
+const FULL = [.75, .6, .42, .08, .04], r3 = v => Math.round(v * 1000) / 1000;
+const fromCurve = c => ({red: Math.round(c.pull[0] / FULL[0] * 100), reds: Math.round(c.reds * 100), hue: Math.round(mod(c.hue + 180, 360) - 180), green: r3(c.green * 100),
+  light: r3((c.dim[0] + c.dim[1] * .5 - .5) * 100), contrast: Math.round(c.dim[1] * 100), white: Math.round(c.white * 100), top: Math.round(c.top * 100), cool: r3(c.cool * 100), sat: Math.round(c.sat * 100)});
+const curve = s => ({hue: mod(s.hue, 360), pull: FULL.map(p => r3(p * s.red / 100)), tint: D.red.tint, dim: [r3(.5 + s.light / 100 - s.contrast / 200), r3(s.contrast / 100)], sat: r3(s.sat / 100), reds: r3(s.reds / 100),
+  cool: r3(s.cool / 100), green: r3(s.green / 100), white: r3(s.white / 100), top: r3(s.top / 100)});
+const START = {...fromCurve(D.red), mats: {}};
+const SLIDERS = [
+  ['붉은 기', '어두워질수록 색이 붉은 쪽으로 도는 정도와, 붉은 색 자체의 진하기입니다.', [
+    ['red', '그늘의 붉은 기', 0, 130, 1, '%'], ['reds', '붉은 색의 진하기', 20, 130, 1, '%', 'linear-gradient(90deg,#9b8480,#d8232c)'],
+    ['hue', '그늘이 도는 색', -60, 80, 1, '°', 'linear-gradient(90deg,#a2479f,#c44372,#c84b3c,#a9660a,#8a7600)'], ['green', '붉은 기 ↔ 초록 기', -4, 4, .1, '', 'linear-gradient(90deg,#c98a8f,#b5b3ae,#86b290)']]],
+  ['밝기', '', [['light', '명도', -30, 15, .5, ''], ['contrast', '대비', 70, 135, 1, '%']]],
+  ['흰색과 색온도', '회벽, 셔츠, 돌처럼 옅은 재질의 밝은 면에 듣습니다. 색온도는 전체에 듣습니다.', [
+    ['white', '흰색을 희게', 0, 100, 1, '%', 'linear-gradient(90deg,#ecd9ae,#f4f4f2)'], ['top', '흰색의 밝기', 80, 100, 1, '%', 'linear-gradient(90deg,#bdbdbb,#fff)'], ['cool', '노란 기 ↔ 푸른 기', -4, 4, .1, '', 'linear-gradient(90deg,#d9bd7c,#b5b5b2,#8ea6cf)']]],
+  ['채도', '', [['sat', '전체 채도', 0, 150, 1, '%', 'linear-gradient(90deg,#8d8d8b,#c2703a)']]]];
+const PRESETS = [['지금 시작값', {}], ['붉은 기 거의 없이', {red: 12, reds: 80}], ['붉은 기 진하게', {red: 100, reds: 100}], ['밝고 화사하게', {light: 1, contrast: 98, red: 55, reds: 95}], ['초록 기 더하기', {green: 2}], ['색온도 따뜻하게', {cool: -1.2, white: 45}]];
+let S = structuredClone(START), past = [], next = [], view = 'forge', mat = 'RED', old = false;
+const copyOf = s => ({...s, mats: {...s.mats}}), hexOf = (n, s = S) => s.mats[n] || D.mats[n].hex;
+
+/* ---- picture ---- */
+for (const p of D.pics) { p.map = new Int16Array(p.w * p.h); let i = 0; for (let k = 0; k < p.runs.length; k += 2) { p.map.fill(p.runs[k], i, i + p.runs[k + 1]); i += p.runs[k + 1]; } }
+const cv = $('cv'), small = document.createElement('canvas');
+function palette(s) {
+  const c = curve(s), tones = {};
+  return D.codes.map(([n, t]) => t ? (tones[n] ??= five(n, hexOf(n, s), c))[t - 1] : hexRgb(hexOf(n, s)));
+}
+let flash = 0;
+function paint() {
+  const p = D.pics.find(q => q.id === view), pal = palette(old ? START : S), box = $('shot').getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const fit = Math.min(box.width / p.w, box.height / p.h), k = Math.max(1, Math.ceil(fit * dpr)), g = small.getContext('2d'), hot = flash > Date.now();
+  small.width = p.w; small.height = p.h;
+  const im = g.createImageData(p.w, p.h);
+  p.map.forEach((c, i) => { if (c < 0) return; const v = pal[c], dim = hot && D.codes[c][0] !== mat ? .3 : 1; im.data.set([v[0], v[1], v[2], 255 * dim], i * 4); });
+  g.putImageData(im, 0, 0);
+  cv.width = p.w * k; cv.height = p.h * k; cv.style.width = p.w * fit + 'px'; cv.style.height = p.h * fit + 'px';
+  const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(small, 0, 0, cv.width, cv.height);
+}
+let timer = 0;
+function show(n) { flash = Date.now() + 700; mat = n; draw(); clearTimeout(timer); timer = setTimeout(paint, 720); }
+cv.onclick = e => {
+  const p = D.pics.find(q => q.id === view), b = cv.getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / b.width * p.w), y = Math.floor((e.clientY - b.top) / b.height * p.h), c = p.map[y * p.w + x];
+  if (c >= 0) { show(D.codes[c][0]); $('one').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }
+};
+
+/* ---- controls ---- */
+const row = ([id, name, min, max, step, unit, track], pre = 's-') => `<div class="s"><label for="${pre}${id}">${name}</label><output id="${pre}${id}-v" for="${pre}${id}"></output><button id="${pre}${id}-r" aria-label="${name} 처음으로" title="처음으로">원래</button><input type="range" id="${pre}${id}" min="${min}" max="${max}" step="${step}"${track ? ` style="--t:${track}"` : ''}></div>`;
+$('sliders').innerHTML = SLIDERS.map(([t, d, list]) => `<div><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}${list.map(s => row(s)).join('')}</div>`).join('');
+const OWN = [['H', '색상', 0, 360, 1, '°', 'linear-gradient(90deg,#d5788f,#cf8350,#a39a34,#54aa68,#00a9ad,#4a9ad9,#9484d4,#c578b8,#d5788f)'], ['C', '채도', 0, 25, .5, ''], ['L', '명도', 5, 98, 1, '']];
+$('oslides').innerHTML = OWN.map(s => row(s, 'o-')).join('');
+$('presets').innerHTML = PRESETS.map(([n], i) => `<button id="p${i}">${n}</button>`).join('');
+$('tabs').innerHTML = D.pics.map(p => `<button role="tab" id="t-${p.id}">${p.name}</button>`).join('');
+$('mats').innerHTML = Object.entries(D.mats).map(([n, m]) => `<button id="m-${n}"><span>${m.name}</span><span class="tones"></span></button>`).join('');
+const ALL = SLIDERS.flatMap(g => g[2]);
+
+let own = null;                                          /* the chosen material's hue, chroma and lightness while they are being moved */
+function text() {
+  const c = curve(S), f = v => String(v).replace(/^(-?)0\./, '$1.'), bits = [`${f(c.hue)}, (${c.pull.map(f).join(', ')})`, `dim=(${c.dim.map(f).join(', ')})`];
+  for (const [k, d] of [['sat', 1], ['reds', 1], ['cool', 0], ['green', 0], ['white', 0], ['top', .95]]) if (c[k] !== d) bits.push(`${k}=${f(c[k])}`);
+  return `RED = Curve(${bits.join(', ')})\n` + (Object.keys(S.mats).length ? '재질: ' + Object.entries(S.mats).map(([n, h]) => `${n} ${h}`).join(', ') + '\n' : '') + `설정: ${JSON.stringify(S)}`;
+}
+function draw() {
+  paint();
+  for (const [id, , , , , unit] of ALL) { $('s-' + id).value = S[id]; $(`s-${id}-v`).value = S[id] + unit; $(`s-${id}-r`).disabled = S[id] === START[id]; }
+  const c = curve(S);
+  for (const n in D.mats) {
+    const b = $('m-' + n), list = D.mats[n].kind === 'flat' ? [hexOf(n)] : five(n, hexOf(n), c).map(rgbHex);
+    b.lastChild.innerHTML = list.map(h => `<i style="background:${h}"></i>`).join(''); b.setAttribute('aria-pressed', n === mat);
+  }
+  const h = hexOf(mat), v = own && own.hex === h && own.mat === mat ? own : lch(h), first = lch(D.mats[mat].hex);
+  $('oname').textContent = D.mats[mat].name; $('pick').value = h; if (document.activeElement !== $('hex')) $('hex').value = h;
+  [['H', v[2], first[2], 1], ['C', v[1] * 100, first[1] * 100, 2], ['L', v[0] * 100, first[0] * 100, 1]].forEach(([id, x, y, d]) => { x = Math.round(x * d) / d; y = Math.round(y * d) / d; $('o-' + id).value = x; $(`o-${id}-v`).value = x + (id === 'H' ? '°' : ''); $(`o-${id}-r`).disabled = Math.abs(x - y) < 1; });
+  if (document.activeElement !== $('text')) $('text').value = text();
+  $('undo').disabled = !past.length; $('redo').disabled = !next.length; $('before').setAttribute('aria-pressed', old);
+  for (const p of D.pics) $('t-' + p.id).setAttribute('aria-selected', p.id === view);
+  try { localStorage.setItem('pixel-dot-art-colors', JSON.stringify({S, view, mat})); } catch {}
+}
+let holding = null;                                      /* one drag of a slider is one step back */
+function change(edit, key) {
+  if (!key || holding !== key) { past.push(copyOf(S)); if (past.length > 200) past.shift(); }
+  holding = key || null; next = []; old = false; edit(S); draw();
+}
+for (const [id] of ALL) {
+  $('s-' + id).oninput = e => change(s => s[id] = +e.target.value, id);
+  $('s-' + id).onchange = () => holding = null;
+  $(`s-${id}-r`).onclick = () => change(s => s[id] = START[id]);
+}
+const setMat = (hex, key) => change(s => { if (hex === D.mats[mat].hex) delete s.mats[mat]; else s.mats[mat] = hex; }, key);
+for (const [id, , , , , ] of OWN) {
+  const i = {L: 0, C: 1, H: 2}[id], move = (x, key) => { const v = [...(own && own.mat === mat && own.hex === hexOf(mat) ? own : lch(hexOf(mat)))]; v[i] = x; const hex = rgbHex(toRgb(...v)); own = Object.assign(v, {hex, mat}); setMat(hex, key); };
+  $('o-' + id).oninput = e => move(id === 'H' ? +e.target.value : e.target.value / 100, 'o' + id + mat);
+  $('o-' + id).onchange = () => holding = null;
+  $(`o-${id}-r`).onclick = () => move(lch(D.mats[mat].hex)[i]);
+}
+$('pick').oninput = e => setMat(e.target.value, 'pick' + mat);
+$('pick').onchange = () => holding = null;
+$('hex').oninput = e => { const v = e.target.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) setMat(v); };
+$('hex').onblur = draw;
+for (const n in D.mats) $('m-' + n).onclick = () => show(n);
+PRESETS.forEach(([, p], i) => $('p' + i).onclick = () => change(s => Object.assign(s, START, p, {mats: s.mats})));
+for (const p of D.pics) $('t-' + p.id).onclick = () => { view = p.id; draw(); };
+$('before').onclick = () => { old = !old; draw(); };
+const step = (from, to) => { if (!from.length) return; to.push(copyOf(S)); S = from.pop(); holding = null; draw(); };
+$('undo').onclick = () => step(past, next); $('redo').onclick = () => step(next, past);
+$('reset').onclick = () => change(s => { Object.assign(s, copyOf(START)); });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/text/i.test(e.target.type || '')) { e.preventDefault(); e.shiftKey ? step(next, past) : step(past, next); } });
+function valid(o) {
+  const s = copyOf(START);
+  for (const [id, , min, max] of ALL) if (Number.isFinite(o?.[id])) s[id] = clamp(o[id], min, max);
+  for (const n in o?.mats || {}) if (D.mats[n] && /^#[0-9a-f]{6}$/.test(o.mats[n])) s.mats[n] = o.mats[n];
+  return s;
+}
+const say = t => $('say').textContent = t;
+$('copy').onclick = async () => {
+  const t = text(); $('text').value = t;
+  try { await navigator.clipboard.writeText(t); say('복사했습니다. 대화창에 붙여 넣어 주세요.'); } catch { $('text').focus(); $('text').select(); say('자동 복사가 막혀 있습니다. 선택된 글을 직접 복사해 주세요.'); }
+};
+$('load').onclick = () => {
+  const m = $('text').value.match(/\{.*\}/s);
+  try { const s = valid(JSON.parse(m[0])); $('text').blur(); change(o => Object.assign(o, s)); say('설정을 불러왔습니다.'); } catch { say('설정을 읽지 못했습니다. "설정:"으로 시작하는 줄까지 모두 붙여 넣어 주세요.'); }
+};
+const ro = new ResizeObserver(() => { $('panel').style.setProperty('--sh', $('stage').offsetHeight + 12 + 'px'); paint(); }); ro.observe($('shot'));
+function start(d) {
+  let k = d?.S ? d : null;
+  if (!k) try { k = JSON.parse(localStorage.getItem('pixel-dot-art-colors')); } catch {}
+  if (k?.S) S = valid(k.S);
+  if (D.pics.some(p => p.id === k?.view)) view = k.view;
+  if (D.mats[k?.mat]) mat = k.mat;
+  draw();
+}
+window.claude?.hot?.snapshot?.(() => ({S, view, mat}));
+draw();
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+window.editor = {five, curve, palette, START, D};
+}
+</script>
+</body>
+</html>
