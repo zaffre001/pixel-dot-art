@@ -1,0 +1,8 @@
+# Codex UI metadata (optional). Claude Code ignores this folder.
+interface:
+  display_name: "Dot Costume"
+  short_description: "게임 캐릭터 의상 기획 — 3D로 디자인하고 원본 도트 바디에 입혀 시안, 색 변형, 구조도까지"
+  brand_color: "#5a4590"
+  default_prompt: "마법사(여)에게 고스로리 드레스를 디자인해서 입힌 시안을 보여줘."
+policy:
+  allow_implicit_invocation: true

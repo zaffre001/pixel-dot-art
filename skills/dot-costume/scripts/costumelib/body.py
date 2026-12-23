@@ -56,6 +56,7 @@ class Body:
         self.bulk = len(dots) / ((max(ys) - min(ys) + 1) * 22.0)
         self.light = {c: rgb_to_oklab(c)[0] for c in set(dots.values())}
         self.region = {p: self._region(p) for p in dots}
+        self.region.update({tuple(p): r for r, ps in skeleton.get('also', {}).items() for p in ps if tuple(p) in dots})     # dots that only look nearer to another limb
         order = sorted(self.light, key=self.light.get)
         self.darker = {c: order[max(0, i - 1)] for i, c in enumerate(order)}
 
@@ -117,15 +118,15 @@ class Body:
 
 # ---------------------------------------------------------------- files
 def skeleton(name):
-    p = os.path.join(SKELETONS, f'{name}.json')
-    if not os.path.exists(p):
+    p = next((q for q in (os.path.join(d, f'{name}.json') for d in (SKELETONS, HOME_BODIES)) if os.path.exists(q)), None)
+    if not p:
         raise ValueError(f"no skeleton '{name}'; there are: {', '.join(names())}")
     with open(p, encoding='utf-8') as f:
         return json.load(f)
 
 
 def names():
-    return sorted(f[:-5] for f in os.listdir(SKELETONS) if f.endswith('.json'))
+    return sorted({f[:-5] for d in (SKELETONS, HOME_BODIES) if os.path.isdir(d) for f in os.listdir(d) if f.endswith('.json')})
 
 
 def picture_of(name, folder=None):

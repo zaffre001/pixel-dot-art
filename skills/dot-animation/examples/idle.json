@@ -1,0 +1,6 @@
+{"name": "idle", "title": "대기", "body": "mannequin", "loop": true, "speed": 0, "order": "rl", "frames": [
+  {"name": "들숨", "ms": 280, "pose": {"pelvis": [0, 0], "foot_l": [0, 0], "foot_r": [0, 0], "drag": {"skirt": [0, 0], "hair": [0, 0], "wing": [0, 0]}, "weapon": [0, 0]}, "tilt": [0, 0], "floor": ["l", "r"]},
+  {"name": "내려앉기", "ms": 140, "pose": {"pelvis": [0, 1], "foot_l": [0, 0], "foot_r": [0, 0], "drag": {"skirt": [0, -1], "hair": [0, -1], "wing": [0, -2]}, "weapon": [0, -1]}, "tilt": [0, 0], "floor": ["l", "r"]},
+  {"name": "날숨", "ms": 280, "pose": {"pelvis": [0, 1], "foot_l": [0, 0], "foot_r": [0, 0], "drag": {"skirt": [0, 0], "hair": [0, 0], "wing": [0, 0]}, "weapon": [0, -1]}, "tilt": [0, 0], "floor": ["l", "r"]},
+  {"name": "올라오기", "ms": 140, "pose": {"pelvis": [0, 0], "foot_l": [0, 0], "foot_r": [0, 0], "drag": {"skirt": [0, 1], "hair": [0, 1], "wing": [0, 2]}, "weapon": [0, 0]}, "tilt": [0, 0], "floor": ["l", "r"]}
+]}

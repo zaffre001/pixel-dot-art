@@ -1,0 +1,31 @@
+{
+  "name": "midnight_tea_party",
+  "title": "자정의 티파티",
+  "body": "mage_f",
+  "model": "costume.js",
+  "concept": "마법사(여) 고스로리 드레스. 박쥐 날개 모양 등 리본이 실루엣을 이끌고, 보라 벨벳 위에 흰 레이스와 장미색 리본을 얹었습니다.",
+  "parts": {
+    "cap": ["모자", "한쪽으로 기울인 미니 탑햇. 초승달 장식, 장미 두 송이, 레이스 챙"],
+    "hair": ["머리", "일자 앞머리와 나선 양갈래. 마법사 귀는 가리지 않음"],
+    "neck": ["목가슴", "세운 레이스 깃, 장미색 큰 리본"],
+    "coat": ["상의", "흰 앞판에 끈 여밈, 퍼프 소매, 손목 위에서 끝나는 나팔 커프스"],
+    "belt": ["허리", "박쥐 날개 리본과 길게 늘어진 꼬리"],
+    "pants": ["하의", "앞이 열린 종 모양 치마와 흰 속단 3단"],
+    "tights": ["스타킹", "연보라와 흰색 줄무늬"],
+    "shoes": ["신발", "메리제인 구두"],
+    "weapon": ["무기", "초승달 손잡이 양산"]
+  },
+  "materials": {"velvet": "#5a4590", "lace": "#ece4f4", "rose": "#ec5a92", "lilac": "#b39ad8", "gold": "#eebb45", "patent": "#554688", "hair": "#f7a3c2", "skin": "#f7c8a8", "body": "#a9a8b4"},
+  "looks": {
+    "자정 보라": {},
+    "딸기 케이크": {"velvet": "#d8486e", "rose": "#8a3a5c", "lilac": "#f2a5b8", "hair": "#f4d58a", "patent": "#7a3450"},
+    "민트 초코": {"velvet": "#6d4a3e", "rose": "#46c0a2", "lilac": "#9adccb", "hair": "#f2dcae", "patent": "#533a36"},
+    "블루 앨리스": {"velvet": "#3f6fc4", "rose": "#f0a63a", "lilac": "#93bdf0", "hair": "#f6dd84", "patent": "#33426e", "gold": "#f2cf6a"}
+  },
+  "legs": ["tights", "shoes"],
+  "hand": ["weapon"],
+  "dye": {
+    "leg": {"main": "lilac", "stripe": "lace", "every": 3.4},
+    "foot": {"main": "patent", "open": "lace", "opening": [2.5, 1.2, 2.9], "strap": 3, "sole": "rose"}
+  }
+}

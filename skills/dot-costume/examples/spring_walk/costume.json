@@ -1,0 +1,24 @@
+{
+  "name": "spring_walk",
+  "title": "봄 산책",
+  "body": "mannequin",
+  "model": "costume.js",
+  "concept": "가벼운 산책복. 큼직한 후드가 실루엣을 이끌고, 민트와 흰색 위에 산호색을 조금만 얹었습니다.",
+  "parts": {
+    "cap": ["모자", "앞챙이 짧은 야구 모자"],
+    "hair": ["머리", "귀밑에서 끝나는 단발"],
+    "neck": ["후드", "등 뒤로 접힌 큰 후드와 끈"],
+    "coat": ["상의", "앞주머니가 달린 반팔 후드 티"],
+    "pants": ["하의", "무릎 위 반바지"],
+    "tights": ["양말", "발목 위까지 오는 흰 양말"],
+    "shoes": ["신발", "산호색 운동화"]
+  },
+  "materials": {"mint": "#4fc3a8", "cream": "#f3ead8", "coral": "#f2745f", "navy": "#4a5a9a", "hair": "#9a6440", "skin": "#f7c8a8", "body": "#a9a8b4"},
+  "looks": {
+    "민트": {},
+    "레몬": {"mint": "#f5cb4a", "coral": "#4f9be0", "navy": "#6f7788"}
+  },
+  "legs": ["tights", "shoes"],
+  "show": ["arm_l", "arm_r"],
+  "dye": {"leg": {"main": "cream", "from": 0.8}, "foot": {"main": "coral", "open": "cream", "opening": [0, -1, 2.4], "sole": "cream"}}
+}

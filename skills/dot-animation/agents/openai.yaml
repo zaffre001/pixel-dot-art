@@ -1,0 +1,8 @@
+# Codex UI metadata (optional). Claude Code ignores this folder.
+interface:
+  display_name: "Dot Animation"
+  short_description: "도트 캐릭터 애니메이션 시트 — 걷기와 대기, 러프에서 완성까지, 원본 도트를 지키며"
+  brand_color: "#ec5a92"
+  default_prompt: "드레스 입은 캐릭터가 걷는 애니메이션 프레임을 만들어줘."
+policy:
+  allow_implicit_invocation: true

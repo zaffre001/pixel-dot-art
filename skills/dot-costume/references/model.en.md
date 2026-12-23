@@ -1,0 +1,101 @@
+# Building a costume in 3D
+
+[한국어](model.md) | **English** — same content. Read only one of the two.
+
+What went wrong while making a dress and an outfit for a walk, and what fixed it. The code is in `examples/midnight_tea_party/costume.js` and `examples/spring_walk/costume.js`.
+
+## Six core sentences
+
+1. A garment is not a picture; it is a solid around the body.
+2. Leave room where the original has to show.
+3. Make ornaments twice: for the big drawing and for one dot.
+4. Write colors only as names of materials.
+5. Cut on the standing body and leave movement to the engine.
+6. Put it beside the original and measure the heights.
+
+## 1. Build solids
+
+> **Core: a brim, a belt and a hem are all rings around the body.**
+
+| DO | DON'T |
+|---|---|
+| Wrap the trunk with `shell` and the limbs with `limb` | Lay flat shapes on the picture of the body. The perspective breaks |
+| Give the inside of a skirt a color too (`back`) | Color one side only. An open hem looks like a hole |
+| Give each layer underneath a smaller radius | Stack layers at one radius, so two cloths flicker through each other |
+
+## 2. Leave room for the original
+
+> **Core: it is that character only while face, hands and legs show.**
+
+| DO | DON'T |
+|---|---|
+| End sleeves above the wrist | Cover the hand with lace |
+| Keep side locks outside the eyes | Redraw the face with hair |
+| Dye tights and shoes onto the original legs with `dye` | Show 3D legs in their place. Thickness and feet come out different |
+
+Model tights and shoes too, but list them under `legs` in `costume.json`. They appear only in the structure drawings and the 3D model.
+For short sleeves or none, write `"show": ["arm_l", "arm_r"]`: where no cloth covers the arm, its original dots appear. Cover the trunk completely.
+
+## 3. Ornaments come in two sets
+
+> **Core: what one dot cannot show is made again, larger, for one dot.**
+
+| DO | DON'T |
+|---|---|
+| `at: 'fine'` for the big drawing only, `at: 'dot'` for the dots only | Shrink six small bows as they are. They turn into stains |
+| Fewer pieces for the dots, at least three dots wide | Pack in one-dot stripes |
+
+## 4. Colors by material name
+
+> **Core: the model only says `'velvet'`; the color is chosen once, in `costume.json`.**
+
+A color look swaps only the middle colors. Shapes and tones stay. Only metal turns its bands around, with `metal: true`.
+
+## 5. Cut on the standing body
+
+> **Core: made for the standing pose, the garment is taken along by `ride` when the body moves.**
+
+| Garment | Use |
+|---|---|
+| Bodice, belt, collar | `rig.ride('torso', piece)` |
+| Skirt, cloth hanging from the waist | `rig.ride('skirt', piece)` |
+| Small ornaments on the skirt | `rig.ride('skirt', piece, { whole: true })`. They keep their shape and move by whole dots |
+| Sleeves, trouser legs, tights | `limb` on the joints of `rig.J`, with `front: rig.front.armL` |
+| Shoes | `rig.feet.L.go(piece)` |
+| Hat, hair | a group at `rig.head.at`, turned by `rig.head.turn`. Add `rig.drag.hair` to hanging hair |
+
+## 6. Put it beside the original and measure
+
+> **Core: when it looks squashed, read the numbers of the camera before trusting the eye.**
+
+With the camera 18 degrees above, heights shrink to 95 % and a flat circle becomes 31 % of its width tall. The larger the hat and the hem, the more squashed it looks.
+
+| DO | DON'T |
+|---|---|
+| Compare the heights of head, chin, waist, knee and foot with the original | Stretch proportions by feeling |
+| Lower `pitch`, or narrow the hat and the skirt, to give height back | Stretch the finished dots |
+
+## Pattern pieces
+
+`costume.js` returns `{part name: THREE.Group}` from `export default function costume(rig)`. Units are dots, +y is up, +z is the front of the body.
+
+| Piece | Use |
+|---|---|
+| `cloth(shape, 'material', { back, id, light, at, tone, shadow, metal })` | a piece with a material on it. `back` is the lining; pieces of one `id` have no line between them |
+| `shell(rows).piece(y0, y1, { out, a0, a1 })` | cloth around the body. A row is `[height, side, front, back, opening in degrees, center x, center z]`; add thickness to `rig.trunk`. `a0` and `a1` are angles from the front, in radians |
+| `shell(rows).at(angle, y, out)` | a point on that cloth, to attach a button or a string |
+| `limb([points], radius function, { t0, t1, front, capStart })` | a tube around a limb, or a lock of hair. `t` runs from 0 to 1 along it |
+| `surface((u, v) => point, nu, nv, closed)` | any surface from a formula: hats, fringes, wings |
+| `bow`, `rose`, `moon`, `oval`, `decal`, `slab`, `ribbon` | a bow, a rose, outlines of a crescent and an oval, a pattern laid on a surface, a thick plate, a band |
+| `foot(rig, 'L', thickness, true)` (`dot3d/doll`) | the base of a shoe around the foot. `true` closes the toe and the heel |
+
+## costume.json
+
+| Value | Meaning |
+|---|---|
+| `materials`, `looks` | one middle color per material, and the middle colors each look swaps |
+| `parts` | names and notes of the parts, shown on the plan page |
+| `legs`, `hand` | parts dyed onto the original legs, parts held in the hand |
+| `show` | arms whose original dots show where no cloth covers them |
+| `dye.leg` | `main` color; `stripe` and `every` (dots) for stripes; `from` for socks (0.8 dyes the lowest fifth) |
+| `dye.foot` | `main` color; `open` and `opening` (place from the ankle, and radius) for a shoe that shows the instep; `strap`; `sole` |

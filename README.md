@@ -21,6 +21,13 @@
 
 이미지 생성 모델이나 외부 API가 필요 없습니다. **Python 3.8+ 표준 라이브러리만** 씁니다.
 
+이 그림 스킬 위에서 움직이는 스킬이 두 개 더 있습니다.
+
+| 스킬 | 하는 일 |
+|---|---|
+| [`dot-costume`](skills/dot-costume/SKILL.md) | 의상을 three.js 3D 모델로 디자인해 캐릭터의 원본 도트 바디에 입힙니다. 색 변형, 부위별 레이어, 구조도, 돌려 보는 3D 시안까지 |
+| [`dot-animation`](skills/dot-animation/SKILL.md) | 그 의상을 입은 캐릭터의 애니메이션 시트를 만듭니다. 걷기와 대기, 러프에서 완성, 엔진용 JSON과 GIF까지 |
+
 ## 설치
 
 ### Claude Code
@@ -28,10 +35,10 @@
 ```bash
 git clone https://github.com/zaffre001/pixel-dot-art.git
 cd pixel-dot-art
-./install.sh --claude      # ~/.claude/skills/pixel-dot-art 에 심볼릭 링크
+./install.sh --claude      # ~/.claude/skills 에 세 스킬을 심볼릭 링크
 ```
 
-`--copy`를 붙이면 링크 대신 복사합니다. 저장소 안에서 Claude Code를 열면 `.claude/skills/`로 설치 없이 바로 쓸 수 있습니다.
+`--copy`를 붙이면 링크 대신 복사하고, `./install.sh pixel-dot-art`처럼 이름을 적으면 그 스킬만 설치합니다. 저장소 안에서 Claude Code를 열면 `.claude/skills/`로 설치 없이 바로 쓸 수 있습니다.
 
 **Claude.ai / Claude 데스크톱 앱**: [Releases](https://github.com/zaffre001/pixel-dot-art/releases)에서 `pixel-dot-art.skill`을 받아
 설정 → 기능(Capabilities) → 스킬에서 업로드합니다.
@@ -41,7 +48,7 @@ cd pixel-dot-art
 ```bash
 git clone https://github.com/zaffre001/pixel-dot-art.git
 cd pixel-dot-art
-./install.sh --codex       # ~/.agents/skills/pixel-dot-art 에 심볼릭 링크
+./install.sh --codex       # ~/.agents/skills 에 세 스킬을 심볼릭 링크
 ```
 
 또는 Codex 안에서 내장 설치 스킬을 씁니다:
@@ -119,11 +126,33 @@ python3 scripts/dot.py render examples/traveler.json --out out/
 
 ![같은 톤에 빨강, 흰색, 검정, 남색 램프를 입힌 네 벌](skills/pixel-dot-art/references/coloring/recolor.png)
 
+## 의상과 애니메이션
+
+```text
+이 캐릭터에게 입힐 고스로리 드레스를 디자인해줘. 색 변형도 세 가지 보여줘.
+드레스 입은 캐릭터가 걷는 애니메이션 프레임을 만들어줘.
+```
+
+![마네킹에 입힌 드레스: 도트, 정면, 옆, 뒤](skills/dot-costume/examples/midnight_tea_party/plan.png)
+
+옷은 몸을 감싸는 입체로 만들어 어느 방향에서도 투시가 맞습니다. 얼굴, 손, 다리는 바디에 그려진 도트를 그대로 둡니다.
+
+![마네킹이 드레스를 입고 걷는 모습](skills/dot-animation/examples/walk.gif)
+
+움직일 때 천과 머리카락은 3D로 다시 그리고, 몸의 도트는 한 도트 단위로 옮깁니다. 디딘 발이 땅과 함께 움직이는지 매번 검사합니다.
+노하우는 [`references/model.md`](skills/dot-costume/references/model.md)와 [`references/motion.md`](skills/dot-animation/references/motion.md)에 핵심 문장과 DO / DON'T로 정리했습니다.
+
+두 스킬에는 Node.js 18+, Chrome, Playwright가 더 필요합니다. three.js는 없으면 처음 한 번 `~/.dot-costume/node`에 설치합니다.
+
+게임의 바디 그림은 저작권이 게임 회사에 있어 이 저장소에 없습니다. 예시는 직접 만든 마네킹 바디입니다.
+
 ## 저장소 구조
 
 ```text
 skills/pixel-dot-art/     스킬 본체 (SKILL.md, scripts/, references/, palettes/, styles/, examples/)
   agents/openai.yaml      Codex UI 메타데이터 (Claude Code는 무시)
+skills/dot-costume/       의상 기획 스킬 (three/ 3D 엔진, bodies/ 바디의 관절과 자세, examples/)
+skills/dot-animation/     애니메이션 시트 스킬 (dot-costume 위에서 동작)
 .claude/skills/           → skills/ 심볼릭 링크 (Claude Code가 저장소 안에서 자동 인식)
 .agents/skills/           → skills/ 심볼릭 링크 (Codex가 저장소 안에서 자동 인식)
 docs/                     GitHub Pages 사이트 (tools/build_site.py로 예시 이미지 재생성)

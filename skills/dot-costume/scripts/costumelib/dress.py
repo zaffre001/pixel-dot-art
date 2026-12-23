@@ -1,0 +1,172 @@
+"""Puts the clothes of the 3D model on the game's own body.
+
+Face, ears, hands, legs and feet stay the dots the game drew. Tights and shoes only change their color, and a pose
+only moves them: hands and head by whole dots, a leg row by row, a tilted foot column by column."""
+import math
+from collections import Counter
+
+from . import body as B
+from .scene import rgb
+
+
+def _shift(marks, j):
+    a, b = marks['joints'][j], marks['rest'][j]
+    return round(a[0] - b[0]), round(a[1] - b[1])
+
+
+class Dresser:
+    def __init__(self, body, costume, looks):
+        self.b, self.costume, self.looks, self.level = body, costume, looks, body.tone_levels()
+        self.lines = {rgb(r[0]) for R in looks.values() for r in R.values()}     # outline colors: a line may run diagonally
+
+    # ------------------------------------------------------------ legs
+    def dyed(self, look):
+        """Tights and shoes painted on the drawn legs and feet: {side: ({dot: color} leg, {dot: color} foot)}."""
+        b, R, LV, dye = self.b, self.looks[look], self.level, self.costume.get('dye') or {}
+        tone = lambda m, l: rgb(R[m][max(0, min(4, 2 + l))])
+        out = {}
+        for s in 'lr':
+            leg, foot, d, f = {}, {}, dye.get('leg'), dye.get('foot')
+            path = b.path('leg_' + s)
+            length = sum(math.dist(a, c) for a, c in zip(path, path[1:]))
+            for p in b.of('leg_' + s):
+                c, t = b.dots[p], B.along(p, path)       # from: 0.8 dyes only the last fifth, a sock
+                m = d and t >= d.get('from', t) and (d['stripe'] if d.get('stripe') and int(t * length / d['every']) % 2 else d['main'])
+                leg[p] = tone(m, LV[c]) if m else tuple(c[:3])
+            dots, (ax, ay), low, tall = b.of('foot_' + s), b.joints['ankle_' + s], {}, Counter(x for x, _ in b.of('foot_' + s))
+            for x, y in dots:
+                low[x] = max(low.get(x, 0), y)
+            for p in dots:
+                (x, y), l = p, LV[b.dots[p]]
+                if not f:
+                    foot[p] = tuple(b.dots[p][:3])
+                    continue
+                ox, oy, r = f.get('opening', (0, 0, 0))
+                bare = math.dist(p, (ax + ox, ay + oy)) < r and low[x] - y >= 2
+                foot[p] = tone(f['open'], l) if bare else tone(f['main'], min(1, l))
+                if bare and x == ax + f.get('strap', 99):
+                    foot[p] = tone(f['main'], 0)
+                if y == low[x] and f.get('sole') and tall[x] > 2:       # not on the tip of a rounded toe
+                    foot[p] = tone(f['sole'], -1 if l < 0 else 0)
+            out[s] = leg, foot
+        return out
+
+    def rise(self, side, tilt, x=None):
+        """Rows that column x of a tilted foot (its ankle when left out) stands above the end that stays on the floor."""
+        xs = [q for q, _ in self.b.of('foot_' + side)]
+        x = self.b.joints['ankle_' + side][0] if x is None else x
+        return round(tilt * (max(xs) - x)) if tilt > 0 else round(-tilt * (x - min(xs)))
+
+    def step(self, side, leg, foot, marks, tilt=0.0):
+        """The drawn leg taken to the pose. tilt: rows a column of the foot rises per dot away from the
+        toe (heel up, > 0) or away from the heel (toes up, < 0)."""
+        dx, dy = _shift(marks, 'an' + side.upper())
+        up = self.rise(side, tilt)              # the pose places the ankle; the toe (or the heel) stays on the floor
+        out = {(x + dx, y + dy + up - self.rise(side, tilt, x)): c for (x, y), c in foot.items()}
+        return {**self.rows(leg, marks, side, ('hip', 'knee', 'ankle'), ('hi', 'kn', 'an')), **out}
+
+    def rows(self, dots, marks, side, names, keys):
+        """A limb between three joints: each target row shows one drawn row, moved sideways as a whole."""
+        src = [self.b.joints[f'{n}_{side}'] for n in names]
+        move = [_shift(marks, k + side.upper()) for k in keys]
+        dst = [(p[0] + m[0], p[1] + m[1]) for p, m in zip(src, move)]
+        rows = {}
+        for (x, y), c in dots.items():
+            rows.setdefault(y, []).append((x, c))
+        top, end, made = min(rows), max(rows), {}
+        for y in range(top + move[0][1], dst[2][1] + (end - src[2][1]) + 1):
+            i = 0 if y < dst[1][1] else 1
+            span = (dst[i + 1][1] - dst[i][1]) or 1
+            t = (y - dst[i][1]) / span
+            sy = round(src[i][1] + t * (src[i + 1][1] - src[i][1]))
+            sx = round(move[i][0] + t * (move[i + 1][0] - move[i][0]))
+            for x, c in rows.get(max(top, min(end, sy)), ()):
+                made[x + sx, y] = c
+        return made
+
+    # ------------------------------------------------------------ the whole picture
+    def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl'):
+        """cloth: the layer of worn parts, inner: its dots that show the inside, held: the layer of the thing in the hand."""
+        b, R, pic, skin = self.b, self.looks[look], {}, set()
+        down = {rgb(r[i]): rgb(r[max(0, i - 1)]) for r in R.values() for i in range(5)}
+        dyed, L = self.dyed(look), {}
+        for s in order:                         # the far leg first
+            leg, foot = dyed[s]
+            part = {**leg, **foot} if marks is None else self.step(s, leg, foot, marks, tilt['lr'.index(s)])
+            for x, y in part:                   # where the legs cross, a dark line parts the far one from the near one
+                for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if q in L and q not in part:
+                        L[q] = down.get(down.get(L[q], L[q]), L[q])
+            L.update(part)
+        head = (0, 0) if marks is None else _shift(marks, 'head')
+        face = {(x + head[0], y + head[1]): c for (x, y), c in b.dots.items() if b.region[x, y] in ('head', 'neck')}
+        for r in self.costume.get('show', ()):  # bare arms: the drawn ones, wherever no cloth lies over them
+            arm = {p: tuple(b.dots[p][:3]) for p in b.of(r)}
+            face.update(arm if marks is None else self.rows(arm, marks, r[-1], ('shoulder', 'elbow', 'wrist'), ('sh', 'el', 'wr')))
+        for p, c in cloth.items():
+            if c != 'doll' and p in inner:
+                pic[p] = c
+        pic.update(L)
+        for p, c in cloth.items():
+            if c == 'doll':
+                if p in face:
+                    pic[p] = tuple(face[p][:3])
+                    skin.add(p)
+            elif p not in inner:
+                pic[p] = c
+        for p, c in face.items():               # a head dot that the doll misses and no cloth covers
+            if p not in pic:
+                pic[p] = tuple(c[:3])
+                skin.add(p)
+        for p, c in held.items():
+            if c != 'doll':
+                pic[p] = c
+        for s in 'lr':
+            hx, hy = (0, 0) if marks is None else _shift(marks, 'ha' + s.upper())
+            for x, y in b.of('hand_' + s):
+                pic[x + hx, y + hy] = tuple(b.dots[x, y][:3])
+                skin.add((x + hx, y + hy))
+        # the hem shades the first two dots of leg below it
+        hem = {}
+        for (x, y), c in L.items():
+            if pic.get((x, y)) == c and (x, y - 1) in pic and pic[x, y - 1] != L.get((x, y - 1)):
+                hem[x] = max(y, hem.get(x, 0)) if marks is None else min(y, hem.get(x, 999))
+        for x, y in hem.items():
+            for q in ((x, y), (x, y + 1)):
+                if q in L and pic.get(q) == L[q]:
+                    pic[q] = down.get(L[q], L[q])
+        self.tidied = self.clean(pic, skin)
+        for x, y in skin:                       # hair and collar drop one tone of shadow on the skin right below them
+            if (x, y) in face and (x, y - 1) in pic and (x, y - 1) not in skin and self.level[face[x, y]] >= 1:
+                pic[x, y] = tuple(b.darker[face[x, y]][:3])
+        return pic, skin
+
+    def lone(self, pic, p):
+        x, y = p
+        c = pic[p]
+        if any(pic.get((x + i, y + j)) == c for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            return False
+        return not (c in self.lines and any(pic.get((x + i, y + j)) == c for i in (-1, 1) for j in (-1, 1)))
+
+    def clean(self, pic, skin):
+        """Cloth dots that touch their own color only by a corner, or not at all, take the color beside them."""
+        n = 0
+        for _ in range(3):
+            todo = {}
+            for (x, y), c in pic.items():
+                if (x, y) in skin:
+                    continue
+                near = [pic[q] for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if q in pic and q not in skin]
+                if self.lone(pic, (x, y)):
+                    k = Counter(near)           # with no cloth beside it, it is a crumb and goes
+                    todo[x, y] = max(k, key=lambda v: (k[v], -math.dist(v, c))) if k else None
+            for p, c in todo.items():
+                if self.lone(pic, p):
+                    n += 1
+                    if c:
+                        pic[p] = c
+                    else:
+                        del pic[p]
+            if not todo:
+                break
+        return n

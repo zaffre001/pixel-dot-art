@@ -21,6 +21,13 @@ The agent designs the picture as a scene of shapes (JSON); a Python script enfor
 
 No image model and no external API. **Python 3.8+ standard library only.**
 
+Two more skills build on this one.
+
+| Skill | What it does |
+|---|---|
+| [`dot-costume`](skills/dot-costume/SKILL.md) | Designs a costume as a three.js 3D model and puts it on the character's original dots, with color looks, a layer per part, structure drawings and a 3D plan to turn around |
+| [`dot-animation`](skills/dot-animation/SKILL.md) | Makes animation sheets of a character in that costume: walk and idle, from rough to finished frames, with JSON for the engine and a GIF |
+
 ## Install
 
 ### Claude Code
@@ -28,10 +35,10 @@ No image model and no external API. **Python 3.8+ standard library only.**
 ```bash
 git clone https://github.com/zaffre001/pixel-dot-art.git
 cd pixel-dot-art
-./install.sh --claude      # symlink into ~/.claude/skills/pixel-dot-art
+./install.sh --claude      # symlinks the three skills into ~/.claude/skills
 ```
 
-Add `--copy` to copy instead of linking. Opening Claude Code inside the repository picks the skill up from `.claude/skills/` without installing.
+Add `--copy` to copy instead of linking, or name a skill (`./install.sh pixel-dot-art`) to install only that one. Opening Claude Code inside the repository picks the skill up from `.claude/skills/` without installing.
 
 **Claude.ai / Claude desktop app**: download `pixel-dot-art.skill` from [Releases](https://github.com/zaffre001/pixel-dot-art/releases)
 and upload it under Settings → Capabilities → Skills.
@@ -41,7 +48,7 @@ and upload it under Settings → Capabilities → Skills.
 ```bash
 git clone https://github.com/zaffre001/pixel-dot-art.git
 cd pixel-dot-art
-./install.sh --codex       # symlink into ~/.agents/skills/pixel-dot-art
+./install.sh --codex       # symlinks the three skills into ~/.agents/skills
 ```
 
 Or use the built-in installer skill inside Codex:
@@ -120,11 +127,33 @@ python3 scripts/dot.py render examples/traveler.json --out out/
 
 ![The same tones in red, white, black and navy ramps](skills/pixel-dot-art/references/coloring/recolor.png)
 
+## Costumes and animation
+
+```text
+Design a gothic lolita dress for this character and show me three color looks.
+Make the frames of the character walking in the dress.
+```
+
+![A dress on the mannequin: dots, front, side, back](skills/dot-costume/examples/midnight_tea_party/plan.png)
+
+A garment is a solid around the body, so its perspective is right from every side. Face, hands and legs stay the dots drawn on the body.
+
+![The mannequin walking in the dress](skills/dot-animation/examples/walk.gif)
+
+In motion, cloth and hair are drawn anew in 3D while the dots of the body move by whole dots. Every run checks that a foot on the floor moves with the ground.
+The know-how is in [`references/model.en.md`](skills/dot-costume/references/model.en.md) and [`references/motion.en.md`](skills/dot-animation/references/motion.en.md), as core sentences with DO / DON'T.
+
+These two skills also need Node.js 18+, Chrome and Playwright. If three.js is missing, it is installed once into `~/.dot-costume/node`.
+
+Pictures of a game's bodies belong to the game company and are not in this repository. The examples use a mannequin made for it.
+
 ## Repository layout
 
 ```text
 skills/pixel-dot-art/     the skill (SKILL.md, scripts/, references/, palettes/, styles/, examples/)
   agents/openai.yaml      Codex UI metadata (ignored by Claude Code)
+skills/dot-costume/       costume planning (three/ the 3D engine, bodies/ joints and poses of bodies, examples/)
+skills/dot-animation/     animation sheets (runs on top of dot-costume)
 .claude/skills/           -> symlink to skills/ (Claude Code finds it inside the repo)
 .agents/skills/           -> symlink to skills/ (Codex finds it inside the repo)
 docs/                     GitHub Pages site (tools/build_site.py regenerates the example images)
