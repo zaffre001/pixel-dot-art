@@ -85,9 +85,9 @@ class Dresser:
         return made
 
     # ------------------------------------------------------------ the whole picture
-    def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl', behind=()):
+    def wear(self, look, cloth, inner, held, marks=None, tilt=(0.0, 0.0), order='rl', behind=(), turn=0):
         """cloth: the layer of worn parts, inner: its dots that show the inside, held: the layer of the thing in the hand,
-        behind: sides whose hand passes behind the clothes instead of in front of them."""
+        behind: sides whose hand passes behind the clothes instead of in front of them, turn: degrees the head looks away."""
         b, R, pic, skin = self.b, self.looks[look], {}, set()
         down = {rgb(r[i]): rgb(r[max(0, i - 1)]) for r in R.values() for i in range(5)}
         dyed, L = self.dyed(look), {}
@@ -100,7 +100,7 @@ class Dresser:
                         L[q] = down.get(down.get(L[q], L[q]), L[q])
             L.update(part)
         head = (0, 0) if marks is None else _shift(marks, 'head')
-        face = {(x + head[0], y + head[1]): c for (x, y), c in b.dots.items() if b.region[x, y] in ('head', 'neck')}
+        face = {(x + head[0], y + head[1]): c for (x, y), c in b.face_at(turn)[1].items()}
         for r in self.costume.get('show', ()):  # bare arms: the drawn ones, wherever no cloth lies over them
             arm = {p: tuple(b.dots[p][:3]) for p in b.of(r)}
             face.update(arm if marks is None else self.rows(arm, marks, r[-1], ('shoulder', 'elbow', 'wrist'), ('sh', 'el', 'wr')))
@@ -130,6 +130,8 @@ class Dresser:
                     continue
                 pic[p] = tuple(b.dots[x, y][:3])
                 skin.add(p)
+        if marks is not None:
+            self.fill(pic, skin, {p for p, c in cloth.items() if c == 'doll' and p not in pic})
         # the hem shades the first two dots of leg below it
         hem = {}
         for (x, y), c in L.items():
@@ -144,6 +146,23 @@ class Dresser:
             if (x, y) in face and (x, y - 1) in pic and (x, y - 1) not in skin and self.level[face[x, y]] >= 1:
                 pic[x, y] = tuple(b.darker[face[x, y]][:3])
         return pic, skin
+
+    def fill(self, pic, skin, gaps):
+        """Dots where the modelled head shows but the drawn one is smaller. Shut in on all sides they would let the
+        background shine through, so they take the darkest cloth beside them: hair in shadow."""
+        beside = lambda p: ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1))
+        open_ = [p for p in gaps if any(q not in pic and q not in gaps for q in beside(p))]
+        shut = set(gaps) - set(open_)
+        while open_:                            # a gap that reaches the outside is just the outline
+            for q in beside(open_.pop()):
+                if q in shut:
+                    shut.discard(q)
+                    open_.append(q)
+        while shut:
+            ring = {p: [pic[q] for q in beside(p) if q in pic and q not in skin] or [pic[q] for q in beside(p) if q in pic] for p in shut}
+            done = {p: min(n, key=lambda c: sum(c)) for p, n in ring.items() if n}
+            pic.update(done)
+            shut -= set(done)
 
     def lone(self, pic, p):
         x, y = p

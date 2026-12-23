@@ -62,7 +62,7 @@
 | 치마 위의 작은 장식 | `rig.ride('skirt', 조각, { whole: true })`. 모양을 지키며 한 도트 단위로 움직인다 |
 | 소매, 바지통, 스타킹 | `limb`를 `rig.J`의 관절로 만들고 `front: rig.front.armL`을 넘긴다 |
 | 신발 | `rig.feet.L.go(조각)` |
-| 모자, 머리 | `rig.head.at`과 `rig.head.turn`에 붙인 묶음. 늘어진 머리에는 `rig.drag.hair`를 더한다 |
+| 모자, 머리 | `rig.head.at`과 `rig.head.turn`에 붙인 묶음. 늘어진 머리에는 `rig.drag.hair`를 더한다. 가까운 옆머리는 `rig.head.look`(돌린 각도)만큼 뒤로 물려 눈과 귀를 비운다 |
 
 ## 6. 나란히 놓고 잰다
 

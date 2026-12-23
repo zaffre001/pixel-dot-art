@@ -43,3 +43,10 @@ python3 SKILL_DIR/scripts/costume.py body my_hero --figure my_hero.json
 
 This draws a body picture from a JSON file with a `figure` and a `face` (the dots of the face). `bodies/mannequin.json` is the model. A body made this way can be published.
 The script fills in `also`: dots that are easily taken for another part, such as a thigh beside the hand.
+
+## Turned faces
+
+`name_look17.png` holds nothing but the head turned by 17 degrees, on a canvas of the body's size, in its place and in its colors. A color that the body does not have is an error.
+
+- A body of your own: write the dots of the face for each angle under `turns` of the JSON, `"turns": {"14": [...], "17": [...]}`. They are drawn together with the body.
+- A game's body: make it from the standing face, with the eye moved by a dot and the far eye erased. Where you have the character walking, read the face dots you can see. Like the body's picture it stays in `~/.dot-costume/bodies`.

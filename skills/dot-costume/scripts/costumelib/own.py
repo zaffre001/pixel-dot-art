@@ -23,6 +23,8 @@ def text(sk):
             out.append('  "joints": {\n' + few(v, 5, '    ') + '\n  }')
         elif k == 'face':
             out.append('  "face": [\n' + ',\n'.join('    ' + one(r) for r in v) + '\n  ]')
+        elif k == 'turns':
+            out.append('  "turns": {\n' + ',\n'.join(f'    {one(a)}: [\n' + ',\n'.join('      ' + one(r) for r in v[a]) + '\n    ]' for a in v) + '\n  }')
         elif k == 'figure':
             f = []
             for a, q in v.items():
@@ -38,16 +40,22 @@ def make(name, sk, folder):
     """Draw the figure itself, one dot a unit, and read its joints back from the picture."""
     fig = sk['figure']
     looks = scene.looks_of({'materials': SKIN})
-    files, marks = scene.shoot(fig, looks, None, [scene.job('own', doll='body')])
-    dots = scene.read(files['own'])
-    tones = {scene.rgb(h): i for i, h in enumerate(looks['']['skin'])}      # calmer light on the head, then the face dot by dot
-    lit = {p for p, c in dots.items() if tones.get(c) == 4 and p[1] < marks['own']['joints']['neck'][1]}
-    for x, y in lit:
-        if any((x + i, y + j) not in lit for i in range(-3, 4) for j in range(-3, 4) if abs(i) + abs(j) <= 3):
-            dots[x, y] = scene.rgb(looks['']['skin'][3])
-    for material, tone, *places in sk.get('face', []):
-        for x, y in places:
-            dots[x, y] = scene.rgb(looks[''][material][tone])
+    turns = {int(a): rows for a, rows in sk.get('turns', {}).items()}        # faces of a head that looks away, by degrees
+    files, marks = scene.shoot(fig, looks, None, [scene.job('own', doll='body')] + [scene.job(f'own{a}', {'look': a}, doll='body') for a in turns])
+    tones = {scene.rgb(h): i for i, h in enumerate(looks['']['skin'])}
+
+    def drawn(file, face):                  # calmer light on the head, then the face dot by dot
+        dots = scene.read(file)
+        lit = {p for p, c in dots.items() if tones.get(c) == 4 and p[1] < marks['own']['joints']['neck'][1]}
+        for x, y in lit:
+            if any((x + i, y + j) not in lit for i in range(-3, 4) for j in range(-3, 4) if abs(i) + abs(j) <= 3):
+                dots[x, y] = scene.rgb(looks['']['skin'][3])
+        for material, tone, *places in face:
+            for x, y in places:
+                dots[x, y] = scene.rgb(looks[''][material][tone])
+        return dots
+
+    dots = drawn(files['own'], sk.get('face', []))
     P = marks['own']['joints']
     J = {'head': P['head'], 'neck': P['neck']}
     J['chin'] = [P['head'][0] + 3, P['head'][1] + 7.5]
@@ -66,9 +74,12 @@ def make(name, sk, folder):
             if tuple(dots[p][:3]) not in skin:
                 also.setdefault(('arm_' if p[1] <= joints['wrist_' + s][1] else 'leg_') + s, []).append(list(p))
     out = {'title': sk.get('title', name), 'dots': len(dots), 'front': sk.get('front', []), 'behind': sk.get('behind', []),
-           'joints': joints, 'also': also, 'face': sk.get('face', []), 'figure': fig}
+           'joints': joints, 'also': also, 'face': sk.get('face', []), **({'turns': sk['turns']} if turns else {}), 'figure': fig}
     os.makedirs(folder, exist_ok=True)
     B.save_picture(dots, os.path.join(folder, name + '.png'))
+    for a, face in turns.items():
+        head = {p: c for p, c in drawn(files[f'own{a}'], face).items() if p[1] <= joints['chin'][1] or b._region(p) in ('head', 'neck')}
+        B.save_picture(head, os.path.join(folder, f'{name}_look{a}.png'))
     with open(os.path.join(folder, name + '.json'), 'w', encoding='utf-8') as f:
         f.write(text(out))
     return out

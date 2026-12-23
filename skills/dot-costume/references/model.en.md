@@ -62,7 +62,7 @@ A color look swaps only the middle colors. Shapes and tones stay. Only metal tur
 | Small ornaments on the skirt | `rig.ride('skirt', piece, { whole: true })`. They keep their shape and move by whole dots |
 | Sleeves, trouser legs, tights | `limb` on the joints of `rig.J`, with `front: rig.front.armL` |
 | Shoes | `rig.feet.L.go(piece)` |
-| Hat, hair | a group at `rig.head.at`, turned by `rig.head.turn`. Add `rig.drag.hair` to hanging hair |
+| Hat, hair | a group at `rig.head.at`, turned by `rig.head.turn`. Add `rig.drag.hair` to hanging hair. Draw the near side hair back by `rig.head.look`, the degrees of the turn, to keep the eye and the ear free |
 
 ## 6. Put it beside the original and measure
 

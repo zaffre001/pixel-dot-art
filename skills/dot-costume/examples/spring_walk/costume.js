@@ -47,10 +47,11 @@ export default function costume(rig) {
   const head = p => { const g = new THREE.Group(); g.position.copy(rig.head.at); g.rotation.y = rig.head.turn; part(p).add(g); return (geo, mat, o) => { const m = cloth(geo, mat, o); g.add(m); return m; }; };
   const H = head('hair'), hid = newId(), at = (a, r, y) => V(Math.sin(a) * r, y, Math.cos(a) * r - 0.3), tail = i => rig.drag.hair.clone().multiplyScalar(i * 0.4);
   H(surface((u, v) => { const y = lerp(0, 8.4, v), k = Math.sqrt(Math.max(0, 1 - (y / 8.5) ** 2)); return at(u * 2 * PI, 7.4 * k, y); }, 40, 12, true), 'hair', { id: hid });
-  H(surface((u, v) => at(lerp(rad(68), rad(292), u), lerp(7.7, 7.4, v), lerp(-6.8, 1, v)).add(tail(1 - v)), 30, 10, false, true), 'hair', { id: hid, back: 'hair' });
+  const away = Math.max(0, rig.head.look) * 0.7;      // a head that looks away draws its hair back from the near eye
+  H(surface((u, v) => at(lerp(rad(68 + away), rad(292 - away), u), lerp(7.7, 7.4, v), lerp(-6.8, 1, v)).add(tail(1 - v)), 30, 10, false, true), 'hair', { id: hid, back: 'hair' });
   const lock = (pts, r) => H(limb(pts, t => r * Math.max(0.03, Math.sin(PI * (0.36 + 0.64 * t)) ** 0.7), { nu: 12, nv: 16 }), 'hair', { id: hid });
   for (let i = 0; i < 6; i++) { const a = lerp(-0.95, 0.95, i / 5); lock([at(a, 5.8, 4.6), at(a, 7, 3.2), at(a + 0.05, 7.4, 2.6 - Math.abs(a))], 1.4); }
-  for (const s of [-1, 1]) lock([at(s * 1.45, 6.8, 4), at(s * 1.5, 7.9, -1), at(s * 1.4, 7.4, -7.4).add(tail(1))], 1.8);
+  for (const s of [-1, 1]) lock([at(s * (1.45 + rad(away)), 6.8, 4), at(s * (1.5 + rad(away)), 7.9, -1), at(s * (1.4 + rad(away)), 7.4, -7.4).add(tail(1))], 1.8);
   const C = head('cap'), cid = newId();
   C(surface((u, v) => { const y = lerp(3.4, 10.2, v), k = Math.sqrt(Math.max(0, 1 - ((y - 3.4) / 6.9) ** 2)); return at(u * 2 * PI, 8.5 * k, y); }, 40, 14, true), 'coral', { id: cid });
   C(surface((u, v) => at(u * 2 * PI, 8.65, lerp(3.2, 4.8, v)), 40, 2, true), 'cream');

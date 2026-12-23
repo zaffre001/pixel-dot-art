@@ -105,7 +105,7 @@ export function makeRig(spec, pose = {}) {
   }));
   const headTurn = rad(spec.head.turn + (pose.look || 0)), local = d => move(d).applyAxisAngle(UP, -headTurn);
   return { spec, pose, still, J, rest, CAM, RIGHT, SCREEN_UP, place, dotOf, move, bend, ride, front, feet, notes, hips,
-    head: { at: J.head, turn: headTurn }, drag: { hair: local(drag.hair), wing: move(drag.wing) }, trunk: spec.trunk };
+    head: { at: J.head, turn: headTurn, look: pose.look || 0 }, drag: { hair: local(drag.hair), wing: move(drag.wing) }, trunk: spec.trunk };
 }
 
 // after its points moved, a closed ring needs one normal along the seam again

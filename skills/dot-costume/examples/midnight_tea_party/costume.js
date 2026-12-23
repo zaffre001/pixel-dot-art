@@ -135,22 +135,23 @@ export default function costume(rig) {
 
   // ==== hair, on the turned head: straight fringe, side locks, twin drills
   const head = part => { const g = new THREE.Group(); g.position.copy(rig.head.at); g.rotation.y = rig.head.turn; (P[part] ||= new THREE.Group()).add(g); return g; };
+  const away = Math.max(0, rig.head.look);  // a head that looks away draws its hair back from the near eye, the near ear and the chin
   const hair = head('hair'), hid = newId(), H = (geo, mat = 'hair', o = {}) => { const m = cloth(geo, mat, { id: hid, ...o }); hair.add(m); return m; };
   H(surface((u, v) => { const a = u * PI * 2, y = lerp(1.5, 8.6, v), k = Math.sqrt(Math.max(0, 1 - (y / 8.7) ** 2)); return V(Math.sin(a) * 7.5 * k, y, Math.cos(a) * 7.8 * k - 0.3); }, 40, 14, true));
-  H(surface((u, v) => { const a = lerp(rad(62), rad(298), u), y = lerp(-7.5, 2, v), k = lerp(0.86, 1, v); return V(Math.sin(a) * 7.4 * k, y, Math.cos(a) * 7.7 * k - 0.3); }, 30, 10, false, true));
+  H(surface((u, v) => { const a = lerp(rad(62 + 0.7 * away), rad(298 - 0.7 * away), u), y = lerp(-7.5, 2, v), k = lerp(0.86, 1, v); return V(Math.sin(a) * 7.4 * k, y, Math.cos(a) * 7.7 * k - 0.3); }, 30, 10, false, true));
   const lock = (pts, r, id = hid) => H(limb(pts.map(p => V(...p)), t => r * Math.max(0.03, Math.sin(PI * (0.36 + 0.64 * t)) ** 0.7), { nu: 12, nv: 18 }), 'hair', { id });
   for (let i = 0; i < 7; i++) {             // fringe: seven locks, cut straight above the eyes
     const a = lerp(-0.98, 0.98, i / 6), o = r => [Math.sin(a) * r, 0, Math.cos(a) * r], q = 0.45 * ((i * 7) % 3 - 1);
     lock([[o(5.6)[0], 6.8, o(5.4)[2]], [o(7.2)[0], 3.8, o(7.3)[2]], [o(7.1)[0] + 0.3, 2.5 + q * 0.5 - Math.abs(a) * 0.5, o(7.2)[2]]], 1.5);
   }
   for (let i = 0; i < 6; i++) {             // the nape: locks over the collar
-    const a = PI + lerp(-1.05, 1.05, i / 5), o = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r - 0.3];
+    const a = PI + lerp(-1.05, 1.05 - rad(away), i / 5), o = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r - 0.3];
     lock([o(6.6, 3), o(7.6, -3), o(7.3, -9.6 + (i % 2) * 1.4)], 1.95);
   }
   for (const s of [-1, 1]) {
-    lock([[s * 6.8, 4, s < 0 ? -0.6 : 1.8], [s * 7.8, -2, s < 0 ? -1.2 : 1.5], [s * 7.2, -9.6, s < 0 ? -0.8 : 2]], 1.6, newId());
+    lock([[s * 6.8, 4, -0.6], [s * 7.8, -2, -1.2], [s * 7.2, -9.6, -0.8]].map(([x, y, z], i) => [x, y, s < 0 ? z : [1.8, 1.5, 2][i] - 0.12 * away]), 1.6, newId());
     // a drill: one thick strand turning round a hanging axis
-    const pts = [V(s * 7.4, 5, -4 + s), V(s * 12, 4.6, -6 + s * 3), V(s * 14.2, -4, -6.6 + s * 4.6), V(s * 13.8, -13, -6.4 + s * 4.6), V(s * 15.6, -22, -7 + s * 4.6)].map((p, i) => p.addScaledVector(rig.drag.hair, [0, 0.1, 0.4, 0.75, 1][i]));
+    const pts = [V(s * 7.4, 5, -4 + s), V(s * 12, 4.6, -6 + s * 3), V(s * 14.2, -4, -6.6 + s * 4.6), V(s * 13.8, -13, -6.4 + s * 4.6), V(s * 15.6, -22, -7 + s * 4.6)].map((p, i) => p.addScaledVector(rig.drag.hair, [0, 0.1, 0.4, 0.75, 1][i]).add(V(0, 0, s < 0 && i ? -0.1 * away : 0)));
     H(limb(pts, (t, a) => keyed([[0, 1.6], [0.12, 3], [0.3, 4.6], [0.6, 4], [0.85, 2.5], [1, 0.3]], t)[0] * (1 + 0.24 * Math.sin(a * s + t * 30)), { nu: 30, nv: 120 }), 'hair', { id: newId() });
     const b = bow(4.6, 'velvet', { knot: 'gold', tails: 0.8, back: 'rose' }); b.position.set(s * 9.2, 5.6, -1.2); b.rotation.set(-0.1, s * 0.6, s * -0.25); hair.add(b);
   }

@@ -97,9 +97,33 @@ Ten frames taken over from the copied walk of the female mage, checked on the ma
 | Lifted | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 4 | 3 | 2 |
 | `tilt` | −0.25 | 0 | 0 | 0 | 0.25 | 0.5 | 0.6 | 0.3 | −0.1 | −0.25 |
 | Hand of the other side (1 forward, −1 back) | 1 | 0.7 | 0 | −0.7 | −1 | −1 | −0.5 | 0 | 0.6 | 0.8 |
+| `look` | 0 | 0 | 14 | 17 | 17 | 17 | 17 | 14 | 0 | 0 |
 
 The other foot is five frames behind. `twist` is ±26 with the sign against the hand, and `pelvis` repeats 2, 1, 0, 0, 1 twice.
-Write into `hand_l` or `hand_r` only what `shL` or `shR` moved, and the arm with the parasol is locked into one piece. List a hand that went behind the body in `behind`.
+Write into `hand_l` or `hand_r` only what `shL` or `shR` moved, and the arm with the parasol is locked into one piece. List a hand that went behind the body in `behind`. The motion file is [`examples/mage_walk.json`](../examples/mage_walk.json).
+
+### Turning the head
+
+> **Core: move the eye one dot forward, erase the far eye and shave only the front line. Turn the hat and the hair by no more than 17 degrees.**
+
+The real walk of the female mage uses three faces. All 41 dots seen of the first are the face of the standing body, so the dots tell what was changed for the other two.
+
+| Face | Frames | Changed from the standing face |
+|---|---|---|
+| Half turned | 1, 2, 9, 10 | nothing |
+| Middle | 3, 8 | the near eye and the mouth one dot forward, the far eye gone, the nose one dot out |
+| Profile | 4 to 7 | the eye where the middle face has it; the front of forehead, mouth and chin shaved by a dot each, so that only the nose stands out |
+
+The two ears on the hairband stood 11, 6.5 and 5.5 dots apart. With the standing head 57 degrees to the side, as in `mage_f`, that is 14 and 17 degrees more. Even in profile the shape of the head does not turn to 90.
+
+| DO | DON'T |
+|---|---|
+| Keep two or three faces and reuse them | Draw a new face for every frame |
+| Turn the head in the frames in which the chest turns | Open the chest to the viewer while only the head looks away |
+| Draw the near side hair back by as much as the head turns | Turn the side hair as it is. At 33 degrees it covered the eye and the face was gone |
+| Look at the sides of the face and under the chin on a strong ground color | Look on a light ground only. Dots that let it through go unseen |
+
+The faces lie beside the body as `name_look14.png` and `name_look17.png`. The one nearest to `look` is used; with a single drawing the face stays as it is. `references/figure.en.md` of `dot-costume` tells how to make them.
 
 ## 5. Spend the attack on two or three frames
 
@@ -190,5 +214,6 @@ That is why `foot_slips` is measured where the foot was drawn.
 | `behind` | hands that pass behind the clothes, `["r"]`. A hand not listed is always drawn over the clothes |
 | `drag` | dots that the hem, the ends of the hair and the tips of wings stay behind |
 | `weapon` | dots to move the end of the thing in the hand |
-| `lean`, `twist`, `look` | degrees to lean and twist the body and to turn the head. The cloth is drawn anew. A wide step needs `twist`; an idle does not |
+| `lean`, `twist` | degrees to lean and twist the body. The cloth is drawn anew. A wide step needs `twist`; an idle does not |
+| `look` | degrees to turn the head, + away from the viewer. Hat and hair turn, and the face changes to the nearest drawing |
 | `order` | the leg drawn first. `rl` puts the right leg behind |

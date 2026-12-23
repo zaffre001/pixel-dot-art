@@ -8,6 +8,7 @@ the color most panels agree on."""
 import json
 import math
 import os
+import re
 from collections import Counter, deque
 
 from . import SKILL
@@ -47,7 +48,8 @@ def along(p, path):
 
 
 class Body:
-    def __init__(self, name, dots, skeleton):
+    def __init__(self, name, dots, skeleton, heads=None):
+        """heads: {degrees the head turns: {dot: color}}, drawings that take the place of the standing head."""
         self.name, self.dots = name, dots       # {(x, y): (r, g, b)}
         self.title = skeleton.get('title', name)
         self.joints = {k: tuple(v) for k, v in skeleton['joints'].items()}
@@ -59,6 +61,15 @@ class Body:
         self.region.update({tuple(p): r for r, ps in skeleton.get('also', {}).items() for p in ps if tuple(p) in dots})     # dots that only look nearer to another limb
         order = sorted(self.light, key=self.light.get)
         self.darker = {c: order[max(0, i - 1)] for i, c in enumerate(order)}
+        self.heads = {0: {p: c for p, c in dots.items() if self.region[p] in ('head', 'neck')}, **(heads or {})}
+        odd = sorted({c for h in self.heads.values() for c in h.values()} - set(self.light))
+        if odd:
+            raise ValueError(f"a turned head of '{name}' has colors the body does not have: {odd[:4]}")
+
+    def face_at(self, turn=0):
+        """(degrees, {dot: color}) of the drawing of the head nearest to a turn in degrees, + away from the viewer."""
+        a = min(self.heads, key=lambda a: (abs(a - turn), a))
+        return a, self.heads[a]
 
     # ------------------------------------------------------------ regions
     def path(self, region):
@@ -144,9 +155,19 @@ def load(name, folder=None):
     if p is None:
         raise ValueError(f"the picture of the body '{name}' is not here. Make it from an entry sheet of the contest "
                          f"({sk.get('sheet_post', 'see references/bodies.md')}): costume.py body {name} --from sheet.png")
-    W, H, px = IO.read_image(p)
-    dots = {(i % W, i // W): c[:3] for i, c in enumerate(px) if c[3] >= 128}
-    return Body(name, dots, sk)
+    return Body(name, read_picture(p), sk, {a: read_picture(q) for a, q in heads_of(p).items()})
+
+
+def read_picture(path):
+    W, H, px = IO.read_image(path)
+    return {(i % W, i // W): tuple(c[:3]) for i, c in enumerate(px) if c[3] >= 128}
+
+
+def heads_of(picture):
+    """{degrees: file} of the turned heads beside a body's picture: NAME_look33.png is the head turned 33 degrees."""
+    folder, name = os.path.split(picture[:-4])
+    found = ((re.fullmatch(re.escape(name) + r'_look(-?\d+)\.png', f), f) for f in sorted(os.listdir(folder or '.')))
+    return {int(m[1]): os.path.join(folder, f) for m, f in found if m}
 
 
 # ---------------------------------------------------------------- entry sheet -> body

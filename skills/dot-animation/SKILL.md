@@ -63,7 +63,7 @@ python3 SKILL_DIR/scripts/anim.py draw walk.json --costume my_costume/ --out out
 `_frames.png`를 이미지로 열어 보고, 검사 숫자를 읽는다.
 
 - `foot_slips`가 비어 있어야 한다. 디딘 발이 땅과 다르게 움직인 프레임이 여기 나온다.
-- `own_dots_seen_min_max_of`의 최소와 최대가 같아야 한다. 다르면 원본 도트가 어떤 프레임에서 가려졌다. `behind`에 적은 손은 세지 않는다.
+- `own_dots_seen_min_max_of`의 최소와 최대가 같아야 한다. 다르면 원본 도트가 어떤 프레임에서 가려졌다. `behind`에 적은 손은 세지 않는다. 고개를 돌린 얼굴은 `head_look17`처럼 그림마다 따로 센다.
 - `stray_dots`가 모두 0이어야 한다.
 - `out_of_reach`는 다리가 뼈 길이보다 멀리 뻗은 프레임이다. 치마 속이면 괜찮고, 드러난 다리면 `speed`를 줄인다.
 - 두 다리가 겹치는 프레임에서 앞뒤가 구분되는가? 손에 든 물건이 발을 가리지 않는가?
