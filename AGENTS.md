@@ -28,8 +28,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   python3 tools/build_gallery.py && git diff --exit-code --stat assets/forge.png
   ```
 - `scripts/dotlib/cel.py` is a simpler way to shade (`paint ... cel`), made from a cel shader the maintainer gave: each material in its own colour with one shade and one light part, light on the side a figure looks to,
-  colours by `references/coloring.md`: each material keeps its own hue and the guide's distances in lightness, darker pictures come from darker middle colours (`CEL`), not from more contrast. The maintainer sets those colours by hand with `python3 tools/color_editor.py` (writes `out/color_editor.html`; its formulas must stay the same as in `ramps.py`) and hands the settings back; `python3 tools/color_editor.py apply FILE` puts them into
-  `ramps.RED` and `CEL` in `examples/things.py`, which only the simple way reads. It is an option until the maintainer makes it the default; the reference picture stays in the five-tone way.
+  colours by `references/coloring.md`: each material keeps its own hue and the guide's distances in lightness, darker pictures come from darker middle colours (`CEL`), not from more contrast. They stand in `ramps.RED`
+  and in `CEL` in `examples/things.py`, which only the simple way reads. It is an option until the maintainer makes it the default; the reference picture stays in the five-tone way.
   The maintainer's limits for it: two colours for skin, three for what covers more than the skin, two more for what covers less; outlines apart from that, in two to four colours by the direction they face.
   `paint` counts them (`too_many_colors` must stay `[]`).
 - `scripts/dotlib/depth.py` sorts a picture into near, middle and far planes (`paint ... --planes`). Only the simple way paints by plane; on a five-tone picture it is a measurement and changes nothing.

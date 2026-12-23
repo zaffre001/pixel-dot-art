@@ -16,7 +16,7 @@ from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Mat, 
 from dotlib.model import Reference
 
 DAY = DAYS['day']
-# the colours that materials have in the simple way instead of those in M; tools/color_editor.py writes this line
+# the colours that materials have in the simple way instead of those in M
 CEL = {'SKIN': '#f9c5a1', 'HAIR': '#9d663e', 'BEARD': '#c06232', 'LINEN': '#e5e3ec', 'RED': '#ba2a31', 'BLUE': '#3660af', 'WINE': '#9d304e', 'HIDE': '#ab7642', 'DARK': '#533527', 'STEEL': '#a8b4d2', 'IRON': '#535877', 'DENIM': '#415385', 'GOLD': '#ebbd57', 'WOOD': '#935d35', 'PALE': '#e3caa2', 'JELLY': '#e189c5', 'LEAF': '#5d9847', 'GLASS': '#bed5e1', 'SOOT': '#362a2f', 'BRICK': '#a95c48', 'KEYSTONE': '#decfba', 'STONE': '#868492', 'SOIL': '#544c5a', 'PLASTER': '#bdcec2', 'TIMBER': '#7e5e4d', 'CLAY': '#ca865f', 'SKY': '#b8e2f4', 'HILL': '#b6d29b', 'INK': '#181224'}
 # one middle tone for each material, as it is seen; every cloth keeps a hue of its own (references/coloring.md, rule 11)
 M = {'SKIN': Mat('#e3a373', 'skin'), 'HAIR': Mat('#b8602c', 'hair'), 'BEARD': Mat('#cc5f22', 'hair'), 'LINEN': Mat('#c9c2d8'), 'RED': Mat('#cc3440'), 'BLUE': Mat('#3e6fc4'), 'WINE': Mat('#b32a50'),

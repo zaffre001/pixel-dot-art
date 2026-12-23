@@ -79,7 +79,7 @@ class Path:
 
 class Curve:
     """All materials bend toward one hue as they get darker, and white things are truly white, as in a photo with its white balance set
-    (rule 11, the second way; made on the maintainer's word). tools/color_editor.py shows these numbers as sliders.
+    (rule 11, the second way; made on the maintainer's word).
     A hue is turned, not mixed, so that nothing gets muddy on the way: blue passes through violet, green through olive, skin through coral.
     hue: where the dark end goes.   pull: how far each of the five tones turns, dark to light.   tint: chroma that grey and white things take on in the dark.
     dim: (a, b): lightness becomes a + b x lightness.   sat: chroma of everything;  reds: chroma of what is near red.
@@ -127,5 +127,5 @@ DUSK = ((.20, 320, .06), (.27, 350, .09), (.36, 354, .105), (.46, 16, .13), (.60
 MOON = ((.20, 297, .06), (.27, 296, .086), (.36, 287, .10), (.46, 277, .11), (.52, 269, .13), (.60, 258, .12), (.66, 250, .13), (.80, 232, .11), (.95, 212, .05))
 
 
-# the simple way by day (dotlib/cel.py); tools/color_editor.py writes this line. With no pull and dim=(0, 1) every tone is that of the guide
+# the simple way by day (dotlib/cel.py). With no pull and dim=(0, 1) every tone is that of the guide
 RED = Curve(18, (0, 0, 0, 0, 0), dim=(0, 1))
