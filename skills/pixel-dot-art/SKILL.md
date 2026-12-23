@@ -27,7 +27,7 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 `~/.claude/skills/pixel-dot-art`, `~/.agents/skills/pixel-dot-art`, 저장소 안의 `skills/pixel-dot-art` 등).
 작업 파일(장면 JSON, 출력)은 사용자 작업 폴더에 둔다 — 스킬 폴더 안에는 쓰지 않는다.
 
-## 고정 화풍 (styles/default.json)
+## 고정 화풍 (styles/classic.json)
 
 스크립트가 강제하는 것과 에이전트가 설계로 지켜야 하는 것이 섞여 있다. 이유를 알면 판단이 쉬워진다.
 
@@ -44,7 +44,7 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 | 점묘 | 넓고 평평한 단색 면에만, 램프 이웃 톤, 점끼리 대각으로도 안 닿게 | 평평한 면에 질감과 빛 방향을 주되 얼룩이 되지 않게 |
 | 정리 | 고립 픽셀·코너 끼인 픽셀·작은 섬·L자 꺾임 제거, 안쪽 모서리 둥글리기 | 도트 그림의 "지저분함"은 거의 다 이 네 가지다 |
 
-`thresholds`, `ambient`, `dither`, `stipple` 등 수치는 `styles/default.json`에서 바꾼다.
+`thresholds`, `ambient`, `dither`, `stipple` 등 수치는 `styles/classic.json`에서 바꾼다.
 한 그림의 한 부위만 명암 폭이 과하거나 약하면 화풍을 건드리지 말고 그 도형에 `"contrast": 0.7`(밝은톤·그림자 띠를 좁힘)
 또는 `1.3`(넓힘)을 준다. 화풍 수치(`style_overrides`)는 세트 전체(같은 게임의 모든 스프라이트)를 바꿀 때만 쓴다 —
 그래야 여러 그림이 한 화풍으로 묶인다.
@@ -55,7 +55,7 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 - 크기는 16×16(캐릭터)–32×32가 자연스럽다. 16×16은 도형 대신 `pixels`로 직접 찍는다.
 - 외곽선이 없으므로 배경과 밝기가 다른 색을 고르고, 같은 색 부품끼리 겹치면 그림자로만 구분된다.
 - 바닥 그림자(`role: shadow`)는 보통 뺀다. 색 이름은 PICO-8 것을 쓴다 (`ramps --palette pico8`로 확인).
-- 사진 변환은 디더를 따로 꺼야 한다: `pixelize input.png --style pico8 --dither none`.
+- 사진 변환도 화풍을 따라 디더 없이 된다: `pixelize input.png --style pico8`.
 
 ## 해상도: 기준해상도 대비 픽셀 격자
 
@@ -162,7 +162,7 @@ python3 SKILL_DIR/scripts/dot.py pixelize input.png --size 64 --outline --out ou
 
 - `--size 64` 가로 도트 수 (세로는 비율대로) 또는 `64x48`
 - `--src-unit N` 입력이 이미 확대된 도트 그림이면 원본 1도트 = N px (격자를 정확히 복원)
-- `--dither bayer4` (기본) | `checker` | `bayer2` | `bayer8` | `none` | `floyd` | `atkinson`
+- `--dither bayer4` (기본. 디더가 없는 화풍이면 `none`이 기본) | `checker` | `bayer2` | `bayer8` | `none` | `floyd` | `atkinson`
 - `--bg auto` 테두리 단색 배경을 투명으로 (기본) / `none`
 - `--outline` 1도트 셀아웃 외곽선 추가, `--no-stipple` 단색 면 점묘 끄기
 - `--keep-contrast 0.18` 주변과 이만큼(OKLab) 다른 외딴 점은 눈·반짝임으로 보고 남긴다
@@ -188,7 +188,7 @@ python3 SKILL_DIR/scripts/dot.py pixelize input.png --size 64 --outline --out ou
   DB16의 `red`는 그림자가 `brown`이라 넓은 면에선 탁해 보일 수 있다 — 빨간 면이 넓으면 `contrast`를 낮춰 그림자 띠를 줄인다.
 - 자동 램프 원리: OKLab에서 각 색의 "명도는 적당히 낮고(높고) 색상은 비슷하되 그림자는 차가운 쪽, 밝은톤은 따뜻한 쪽"인
   이웃을 골라 사슬로 잇는다 (hue shifting).
-- 새 화풍: `styles/default.json`을 복사해 수정. 장면 JSON의 `"style": "이름"` 또는 `"style_overrides": {...}`로도 지정 가능.
+- 새 화풍: `styles/classic.json`을 복사해 수정. 장면 JSON의 `"style": "이름"` 또는 `"style_overrides": {...}`로도 지정 가능.
 
 ## 결과 보고
 

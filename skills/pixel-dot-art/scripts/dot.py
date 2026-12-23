@@ -26,9 +26,12 @@ from dotlib import imageio as IO                              # noqa: E402
 from dotlib.cleanup import lint                               # noqa: E402
 
 STYLE_DIR = os.path.join(SKILL_ROOT, 'styles')
+HOUSE_STYLE = 'classic'    # used when neither the command nor the scene names a style
 
 
-def load_style(spec):
+def load_style(spec=None):
+    if spec in (None, 'default'):
+        spec = os.path.join(STYLE_DIR, f'{HOUSE_STYLE}.json')
     path = spec if os.path.exists(spec) else os.path.join(STYLE_DIR, f'{spec}.json')
     if not os.path.exists(path):
         avail = sorted(f[:-5] for f in os.listdir(STYLE_DIR) if f.endswith('.json'))
@@ -98,7 +101,7 @@ def save_outputs(out_dir, name, img, W, H, pal, unit, report):
 def cmd_render(args):
     with open(args.scene) as f:
         scene = json.load(f)
-    style = load_style(args.style or scene.get('style', 'default'))
+    style = load_style(args.style or scene.get('style'))
     if scene.get('style_overrides'):
         style = merge_style({**style, **scene['style_overrides']})
     pal = load_palette(args.palette or scene.get('palette') or style['palette'])
@@ -111,7 +114,7 @@ def cmd_render(args):
 
 def cmd_pixelize(args):
     from dotlib.pixelize import pixelize
-    style = load_style(args.style or 'default')
+    style = load_style(args.style)
     pal = load_palette(args.palette or style['palette'])
     SW, SH, src = IO.read_image(args.image)
     if args.size:
@@ -125,7 +128,8 @@ def cmd_pixelize(args):
         unit_src = args.src_unit or max(1, SW // ((args.base or style.get('base', 512)) // (args.unit or style.get('unit', 8))))
         W, H = SW // unit_src, SH // unit_src
         unit = args.unit or style.get('unit', 8)
-    img, report = pixelize(SW, SH, src, W, H, pal, style, dither=args.dither, bg=args.bg,
+    dither = args.dither or ('none' if style['dither']['mode'] == 'none' else 'bayer4')
+    img, report = pixelize(SW, SH, src, W, H, pal, style, dither=dither, bg=args.bg,
                            outline=args.outline, stipple=not args.no_stipple,
                            keep_contrast=args.keep_contrast)
     name = args.name or os.path.splitext(os.path.basename(args.image))[0] + '_dot'
@@ -134,7 +138,7 @@ def cmd_pixelize(args):
 
 
 def cmd_ramps(args):
-    pal = load_palette(args.palette or 'db16')
+    pal = load_palette(args.palette or load_style()['palette'])
     print(pal.describe())
     if args.out:
         rows = []
@@ -154,7 +158,7 @@ def cmd_ramps(args):
 
 
 def cmd_lint(args):
-    pal = load_palette(args.palette or 'db16')
+    pal = load_palette(args.palette or load_style()['palette'])
     W, H, px = IO.read_image(args.image)
     idx = {c: i for i, c in enumerate(pal.rgb)}
     img, off = [], 0
@@ -184,7 +188,7 @@ def cmd_lint(args):
 
 def cmd_dither_demo(args):
     from dotlib import dither as D
-    pal = load_palette(args.palette or 'db16')
+    pal = load_palette(args.palette or load_style()['palette'])
     ramp, _ = pal.ramp(args.color or 'blue')
     modes = ['none', 'checker', 'bayer2', 'bayer4', 'bayer8', 'floyd', 'atkinson']
     W, band = 96, 12
@@ -218,7 +222,7 @@ def cmd_dither_demo(args):
 def cmd_dump(args):
     """Print a sprite as text: one hex digit per palette index, '.' = clear,
     with column/row numbers -- for reading exact dot coordinates."""
-    pal = load_palette(args.palette or 'db16')
+    pal = load_palette(args.palette or load_style()['palette'])
     from dotlib.color import rgb_to_oklab
     W, H, px = IO.read_image(args.image)
     idx = {c: i for i, c in enumerate(pal.rgb)}
@@ -264,8 +268,8 @@ def main():
 
     def common(p):
         p.add_argument('--out', default='out', help='output directory (default: out)')
-        p.add_argument('--style', help='style name in styles/ or a json path (default: default)')
-        p.add_argument('--palette', help='palette id (db16, pico8, sweetie16, endesga16) or json/.hex path')
+        p.add_argument('--style', help=f'classic | pico8 | retro, or a json path (default: {HOUSE_STYLE})')
+        p.add_argument('--palette', help="palette id (db16, pico8, sweetie16, endesga16) or json/.hex path (default: the style's)")
         p.add_argument('--base', type=int, help='output resolution (px) the grid is measured against')
         p.add_argument('--unit', type=int, help='screen px per dot (base / unit = grid size)')
         p.add_argument('--size', help='logical grid, e.g. 64 or 64x48 (overrides base/unit grid)')
@@ -280,7 +284,8 @@ def main():
     p.add_argument('image')
     common(p)
     p.add_argument('--src-unit', type=int, help='source px per dot, if the input already is upscaled pixel art')
-    p.add_argument('--dither', default='bayer4', help='none|checker|bayer2|bayer4|bayer8|floyd|atkinson')
+    p.add_argument('--dither', help='none|checker|bayer2|bayer4|bayer8|floyd|atkinson '
+                                    '(default: none if the style has no dither, else bayer4)')
     p.add_argument('--bg', default='auto', help='auto: make a uniform border color transparent | none')
     p.add_argument('--outline', action='store_true', help='add a 1-dot selective outline around the sprite')
     p.add_argument('--no-stipple', action='store_true', help='do not stipple large flat areas')

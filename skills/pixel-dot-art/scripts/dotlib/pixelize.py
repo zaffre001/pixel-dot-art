@@ -282,7 +282,7 @@ def pixelize(SW, SH, src, W, H, pal, style, dither='bayer4', bg='auto', outline=
     rep['kept_isolated_details'] = len(kept_details)
     rep['kept_detail_examples'] = [[p % W, p // W] for p in list(kept_details)[:20]]
     rep['dither_mode'] = dither
-    rep['dither_dots'] = len(dith_keep) if dither in D.ORDERED_MODES else 'error-diffusion'
+    rep['dither_dots'] = 'error-diffusion' if dither in D.ERROR_MODES else len(dith_keep)
     rep['stipple_dots'] = len(stipple_dots)
     rep['fixes'] = dict(stats)
     return img, rep
