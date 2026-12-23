@@ -1,10 +1,11 @@
 """A street by the sea at noon: the reference picture of the lit style (dotlib/lit.py).
 
-Light in one sentence: the sun stands high on the left, in front of the houses; walls, fruit and skirt are warm, sea and shade cool.
+Light in one sentence: a warm afternoon sun stands on the left in front of the houses, and the blue sky fills the shade.
 Planes, far to near: sky and clouds | sea and a pale hill town | wall, shop, stairs, people | broad leaves in the corner.
 Story: a girl walks into the wind holding her hat, two oranges have jumped out of her basket, the cat has seen it.
 
   python3 street.py out            the picture (320 x 180)
+  python3 street.py out golden     the same picture before sunset: only the light is changed
   python3 street.py out sprites    its people and things on their own, transparent, in the same colours
 """
 import math
@@ -13,33 +14,35 @@ import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
-from dotlib.lit import (BASE, DEEP, INK, LIGHT, SHADE, Frame, Shape, blob, curve, ellipse, hazed, limb, palette_of, poly,  # noqa: E402
-                        ramp, rect, tones, unit)
+from dotlib.lit import (BASE, DEEP, INK, LIGHT, SHADE, Day, Frame, Mat, Shape, blob, curve, ellipse, limb, palette_of, poly,  # noqa: E402
+                        rect, unit)
 
 W, H = 320, 180
 
-# ---- materials: five whole steps each; lights turn to yellow, shades to violet -------------------------------------------
-WALL = tones('#5b4aa0', '#8f86d6', '#bdb8f0', '#fff0dc', '#fffaf0')
-STONE = tones('#6a4a94', '#957cc4', '#bca8e2', '#ffd9b4', '#ffe9cd')
-STONE2 = tones('#6a4a94', '#957cc4', '#ae9ada', '#ffcda6', '#ffd9b4')
-IRON = tones('#2c2a66', '#3a3a80', '#4a4d9c', '#5f67ba', '#8c96dc')
-SKIN = tones('#8c3b4a', '#cf6f6c', '#f09a84', '#ffcdb0', '#ffe3cc')
-HAIR = tones('#3b1c3c', '#5c2a42', '#8a3f45', '#b85c48', '#e08a58')
-RED = tones('#7a1048', '#b01a5c', '#e23a68', '#ff6a66', '#ff6a66')
-CLOUD = tones('#8f86d6', '#a9bcf5', '#c4d6ff', '#ffffff', '#ffffff')
-CAT = tones('#2c2a66', '#2c2a66', '#3a3a80', '#4a4d9c', '#5f67ba')
-OCHRE, ROOF, WOOD = ramp('#ffc76e', '#ffdf9a'), ramp('#ff8f5a', '#ffb67c'), ramp('#d58e55', '#f3b678')
-BLUE, MINT, LEAF = ramp('#3d9dff', '#7cc4ff'), ramp('#3fcf9a', '#7eeabb'), ramp('#5fd04a', '#a5ea5c')
-ORANGE, STRAW, PINK = ramp('#ff9f2c', '#ffc65a'), ramp('#ffdf4a', '#fff08a'), ramp('#ff5fa8', '#ff9cc6')
-SKY = ('#3f9ffc', '#5cb6ff', '#83cfff', '#aee4ff', '#d3f3ff')
-SEA = ('#1c6fd6', '#1f8ff0', '#2fb0f5', '#57cdf2', '#a5ecf4')
-HAZE = '#c9ecff'
-# what palette_of() kept of all the tones above; the picture and every sprite snap to it
-PALETTE = ('#ffffff', '#fff0dc', '#ffd9b4', '#bdb8f0', '#957cc4', '#5f67ba', '#4a4d9c', '#3a3a80',      # walls, stone, iron
-           '#d3f3ff', '#c4d6ff', '#57cdf2', '#5cb6ff', '#3f9ffc', '#5b64ed', '#5237ba',                 # sky, sea, blue
-           '#a5ea5c', '#5fd04a', '#7eeabb', '#3fcf9a', '#09a475', '#117563', '#034e47',                 # leaves, mint
-           '#fff08a', '#ffdf4a', '#ffc76e', '#ea9e10', '#eb883d', '#ed5a09', '#c05b42', '#953537',      # straw, ochre, wood
-           '#ff6a66', '#e23a68', '#ff9cc6', '#ff5fa8', '#cb25bd', '#f7a886', '#691a29', '#3b1c3c')      # red, pink, skin, hair
+# ---- light and materials ----------------------------------------------------------------------------------------------------
+# Only two things are chosen: the light of the hour, and one local colour for each material (a mid-tone, as it looks without
+# light). Every tone in the picture is made by the first falling on the second.
+WALL, STONE, STONE2 = Mat('#d2c4aa'), Mat('#c0a888'), Mat('#b08e72')
+OCHRE, ROOF, WOOD, IRON = Mat('#c9984f'), Mat('#b8654c'), Mat('#a06a45'), Mat('#4c5468')
+BLUE, MINT, CLOUD = Mat('#40709f', .1), Mat('#76ab93', .25), Mat('#dcdad6', .2)
+LINEN = Mat('#d6d2c8', .25)
+LEAF, PINK, RED = Mat('#5f8a3c', .3), Mat('#c2557c', .3), Mat('#b9443c', .15)
+ORANGE, STRAW = Mat('#d17c2a', .3), Mat('#ceac58', .2)
+SKIN, HAIR, CAT = Mat('#cc9478', flesh=True), Mat('#8c4a30', .2), Mat('#454a68')
+
+DAYS = {
+    # afternoon: a warm sun against a blue sky; shade is lit by the sky alone, so it turns cool
+    'day': Day(key=(-.58, -.66, .48), sun=(1.50, 1.30, .96), sky=(.32, .43, .80), bounce=(.24, .17, .10), haze=(.56, .70, .82),
+               gamut=((25, .19), (60, .17), (95, .16), (135, .13), (245, .14), (290, .11), (350, .15))),
+    # the hour before sunset: a low orange sun, violet shade, dusty rose air
+    'golden': Day(key=(-.72, -.58, .46), sun=(1.72, 1.04, .50), sky=(.27, .25, .54), bounce=(.24, .12, .07), haze=(.82, .55, .44),
+                  gamut=((20, .19), (55, .17), (90, .15), (130, .08), (265, .10), (305, .11))),
+}
+# sky and sea show the light itself, so they belong to the hour: sky from the top down, sea from the horizon to the glints
+AIR = {'day': (('#4a8fcb', '#66a7d8', '#86bfe2', '#abd4e6', '#d3e6e4'), ('#3e7fb4', '#4a93bf', '#62abc6', '#7fbecb', '#cfe6e0')),
+       'golden': (('#6f7fb4', '#9a8fb8', '#cb9fae', '#eeb596', '#fbd29a'), ('#77789f', '#8f84a4', '#ad92a3', '#cda49d', '#ffdc9f'))}
+ACCENTS = ((STRAW, BASE), (STRAW, LIGHT), (RED, BASE), (RED, SHADE), (SKIN, BASE), (SKIN, SHADE), (SKIN, DEEP),
+           (ORANGE, BASE), (ORANGE, SHADE), (PINK, BASE), (HAIR, BASE), (HAIR, SHADE), (HAIR, INK), (LINEN, BASE), (LINEN, SHADE))
 
 SKYLINE, GROUND = 84, 132                       # the horizon; the row where the ground meets the walls
 UP = unit((0, -.78, .62))                       # a floor seen from standing height
@@ -51,10 +54,6 @@ def ground(x, y):
     return (y - GROUND) * 1.25
 
 
-def flat(c):
-    return tones(c, c, c, c, c)
-
-
 def area(x0, y0, x1, y1, face=(0, 0, 1)):
     return {(x, y): face for x in range(x0, x1) for y in range(y0, y1)}
 
@@ -64,8 +63,8 @@ def noise(x, y, s=0):
 
 
 # ---- far planes ----------------------------------------------------------------------------------------------------------
-def sky(f):
-    bands = [flat(c) for c in SKY]
+def sky(f, colors):
+    bands = [Mat(c, flat=True) for c in colors]
 
     def tone(x, y):
         e = y + 2.2 * math.sin(x * .045 + 1) + 1.4 * math.sin(x * .11)
@@ -88,8 +87,8 @@ def cloud(f, balls, base):
            for (x, y), v in h.items()}, CLOUD, near=FAR * 2, shaded=False)
 
 
-def sea(f):
-    bands = [flat(c) for c in SEA]
+def sea(f, colors):
+    bands = [Mat(c, flat=True) for c in colors]
 
     def tone(x, y):
         d = y - SKYLINE
@@ -105,7 +104,7 @@ def sea(f):
 
 
 def town(f, rnd):
-    leaf, wall, roof, dark = hazed(LEAF, HAZE, .34), hazed(WALL, HAZE, .22), hazed(ROOF, HAZE, .24), hazed(IRON, HAZE, .35)
+    leaf, wall, roof, dark = LEAF.at(.34), WALL.at(.26), ROOF.at(.28), IRON.at(.42)
 
     def hill(x):
         return 101 - 40 * max(0, min(1, (x - 168) / 62)) ** .8 - 1.6 * math.sin(x * .5) - 1.2 * math.sin(x * .23)
@@ -130,7 +129,7 @@ def town(f, rnd):
     f.put(rect(220, 47, 2, 26), wall, near=FAR + 22, fix=SHADE)
     f.put(rect(213, 52, 10, 1), wall, near=FAR + 22, fix=SHADE)
     f.put(rect(216, 48, 2, 3), dark, near=FAR + 22, fix=SHADE)
-    f.put(blob([(213, 47, 0), (214, 42), (218, 39), (222, 42), (223, 47, 0)]), hazed(BLUE, HAZE, .2), near=FAR + 23,
+    f.put(blob([(213, 47, 0), (214, 42), (218, 39), (222, 42), (223, 47, 0)]), BLUE.at(.26), near=FAR + 23,
           fix=lambda x, y: BASE if x < 219 else SHADE)
 
 
@@ -144,7 +143,7 @@ def paving(f):
         u = (x - 160) / size + (j % 2) * .5 + .13 * math.sin(j * 5)
         return j, math.floor(u), y < rows[j] + 1 or (u % 1) * size < 1
     f.put(area(0, GROUND, W, H, UP), lambda x, y: STONE2 if slab(x, y)[2] is False and noise(slab(x, y)[1], slab(x, y)[0]) < .3 else STONE,
-          near=ground, part='floor', off=lambda x, y: -1 if slab(x, y)[2] or noise(slab(x, y)[1], slab(x, y)[0]) < .3 else 0)
+          near=ground, part='floor', off=lambda x, y: -1 if slab(x, y)[2] else 0)
     f.floors.add('floor')
 
 
@@ -206,7 +205,7 @@ def awning(f, x0, x1, y0, y1, slope):
 
     def stripe(x, y):
         u = (x + .5 - mid) / ((x1 - x0) / 2 + (y - y0) * lean)
-        return MINT if int((u + 1) * 5.5) % 2 == 0 else WALL
+        return MINT if int((u + 1) * 5.5) % 2 == 0 else LINEN
     top = unit((0, -.62, .79))
     f.put({(x, y): top for y in range(y0, y1) for x in range(x0 - 6, x1 + 7) if x0 - (y - y0) * lean <= x < x1 + (y - y0) * lean},
           stripe, near=lambda x, y: (y - y0) * slope + 5, thick=3, part='awning')
@@ -216,7 +215,7 @@ def awning(f, x0, x1, y0, y1, slope):
         cx = a + w * (i + .5)
         f.put({(x, y): (0, 0, 1) for x in range(int(a), int(a + w * 11) + 1) for y in range(y1, y1 + 6) if a + w * i <= x + .5 < a + w * (i + 1)
                and (y - y1 < 3 or ((x + .5 - cx) / (w / 2)) ** 2 + ((y - y1 - 2.5) / 3) ** 2 < 1)},
-              WALL if i % 2 else MINT, near=(y1 - y0) * slope + 5, thick=3, part='awning')
+              LINEN if i % 2 else MINT, near=(y1 - y0) * slope + 5, thick=3, part='awning')
 
 
 def crate(f, rnd, x, y, w, h, fruit, r, near=26):
@@ -306,8 +305,8 @@ def laundry(f):
 
     def rope(x):
         return min(line, key=lambda p: abs(p[0] - x))[1]
-    for x, w, h, mat, sway, shirt in ((117, 17, 24, WALL, 5, 0), (138, 17, 17, BLUE, 4, 1), (160, 9, 13, STRAW, 3, 0), (174, 13, 19, PINK, 5, 0),
-                                      (192, 17, 16, MINT, 4, 1), (214, 10, 15, WALL, 3, 0)):
+    for x, w, h, mat, sway, shirt in ((117, 17, 24, LINEN, 5, 0), (138, 17, 17, BLUE, 4, 1), (160, 9, 13, STRAW, 3, 0), (174, 13, 19, PINK, 5, 0),
+                                      (192, 17, 16, MINT, 4, 1), (214, 10, 15, LINEN, 3, 0)):
         px = {}
         for a in range(w):
             for b in range(h):
@@ -373,11 +372,11 @@ def girl(f, X, Y, near=46):
                    (11, -41), (5, -43.4, 0)))
     put(skirt, RED, 3, 'skirt', 3, face=folds, least=14)
     put(skirt - blob(P((-5, -45, 0), (-9, -34), (-13, -21), (-12, -19, 0), (-6, -17), (2, -18.2), (9, -17.8), (15, -21.4), (24, -28, 0), (20, -36),
-                       (11, -44), (5, -46, 0))), WALL, 3.4, 'skirt', 3, face=folds)
+                       (11, -44), (5, -46, 0))), LINEN, 3.4, 'skirt', 3, face=folds)
     put(blob(P((-7, -57), (-7.6, -50), (-5.4, -43, 0), (5.4, -43, 0), (5.6, -50), (4.6, -57), (-1, -58.6))).tube(), BLUE, 1, 'body', 4)
-    put(limb(P((-5.4, -43.4, 3), (0, -42.4, 3), (5.4, -43.6, 3))), WALL, 6, 'sash', 1)
-    put(poly(P((4, -44), (9, -47), (13, -44), (8, -42))), WALL, 6, 'bow', 1)
-    put(poly(P((4, -43), (13, -40), (11, -36.6), (4, -41))), WALL, 6, 'bow', 1)
+    put(limb(P((-5.4, -43.4, 3), (0, -42.4, 3), (5.4, -43.6, 3))), LINEN, 6, 'sash', 1)
+    put(poly(P((4, -44), (9, -47), (13, -44), (8, -42))), LINEN, 6, 'bow', 1)
+    put(poly(P((4, -43), (13, -40), (11, -36.6), (4, -41))), LINEN, 6, 'bow', 1)
     put(limb(P((-2, -56, 5), (-2.6, -61, 5))), SKIN, 0, 'neck', 1)
     put(ellipse(X + .4, Y - 66.4, 7.6, 8), HAIR, 0, 'hair', 3)
     put(blob(P((-10.6, -72), (-11, -67), (-11.4, -64.6), (-10, -61), (-6, -58.4), (-2, -59.4), (1.4, -63), (2, -72))), SKIN, 5, 'face', 1,
@@ -399,21 +398,21 @@ def girl(f, X, Y, near=46):
     put(limb(P((3, -55, 7), (9.6, -58.6, 6.6))), BLUE, 14, 'sleeve')
     put(limb(P((9.8, -59, 5), (13, -64.6, 4.6), (9.4, -72, 4.2))), SKIN, 16, 'arm', 2)
     put(blob(P((6, -75.4), (9.6, -76), (12, -73), (10.4, -70.4), (6.6, -71.4))), SKIN, 18, 'hand', 1)
-    f.dots(X - 10, Y - 67, ['k....kk', 'k....kk', 'k....kk'], {'k': HAIR[INK]})
-    f.dots(X - 8, Y - 62, ['..m', 'mm.'], {'m': SKIN[DEEP]})
+    f.dots(X - 10, Y - 67, ['k....kk', 'k....kk', 'k....kk'], {'k': (HAIR, INK)})
+    f.dots(X - 8, Y - 62, ['..m', 'mm.'], {'m': (SKIN, DEEP)})
 
 
 def keeper(f, X, Y, near=6):
     """the greengrocer waves from behind his crates"""
     P, put = body(f, X, Y, near, 'keeper', thick=6)
-    put(blob(P((-9, 0, 0), (-9.4, -12), (-5, -18), (5, -18), (9.4, -12), (9, 0, 0))), WALL, 0, 'body', 3)
+    put(blob(P((-9, 0, 0), (-9.4, -12), (-5, -18), (5, -18), (9.4, -12), (9, 0, 0))), LINEN, 0, 'body', 3)
     put(blob(P((-5, 0, 0), (-5, -13, 0), (5, -13, 0), (5.6, 0, 0))), MINT, 3, 'apron', 1)
-    put(limb(P((8, -14, 6), (14, -20, 5.4), (14, -26, 5))), WALL, 2, 'sleeve')
+    put(limb(P((8, -14, 6), (14, -20, 5.4), (14, -26, 5))), LINEN, 2, 'sleeve')
     put(ellipse(X + 14, Y - 31, 3.2, 3.6), SKIN, 3, 'hand')
     put(ellipse(X, Y - 25, 7, 7.6), SKIN, 3, 'head', 2)
     put(blob(P((-7.6, -26), (-7, -32), (0, -34.4), (7, -32), (7.6, -25, 0), (5.4, -29), (-5, -29.6))), HAIR, 5, 'hair', 1, off=-1)
-    f.dots(X - 4, Y - 27, ['kk...kk', 'kk...kk'], {'k': HAIR[INK]})
-    f.dots(X - 4, Y - 24, ['k..k..k', 'kkkkkkk', '..mmm..'], {'k': HAIR[INK], 'm': SKIN[DEEP]})
+    f.dots(X - 4, Y - 27, ['kk...kk', 'kk...kk'], {'k': (HAIR, INK)})
+    f.dots(X - 4, Y - 24, ['k..k..k', 'kkkkkkk', '..mmm..'], {'k': (HAIR, INK), 'm': (SKIN, DEEP)})
 
 
 def cat(f, X, Y, near=14):
@@ -423,15 +422,15 @@ def cat(f, X, Y, near=14):
     put(limb(P((-3.4, -9, 4.6), (-4.6, -1.6, 3.6))), CAT, 3, 'leg', 2)
     put(blob(P((-11.6, -17), (-11.4, -24.6, 0), (-8.2, -21.6), (-4, -21.6), (-.8, -24.8, 0), (-.4, -17), (-3, -12.8), (-9.4, -12.8))), CAT, 4, 'head', 3,
         face=lambda x, y: (0, 0, 1) if x < X - 3 else (.8, .2, .5))
-    f.dots(X - 10, Y - 18, ['yy..yy', 'yk..yk'], {'y': STRAW[BASE], 'k': CAT[INK]})
-    f.dots(X - 8, Y - 15, ['pp'], {'p': RED[BASE]})
+    f.dots(X - 10, Y - 18, ['yy..yy', 'yk..yk'], {'y': (STRAW, BASE), 'k': (CAT, INK)})
+    f.dots(X - 8, Y - 15, ['pp'], {'p': (RED, BASE)})
 
 
 def orange(f, x, y, up=0, r=3.9, near=None):
     """up: how high it has jumped; its shade stays on the ground"""
     f.overhead.append(ellipse(x + 3 + up * .8, y, r * 1.2, 1.4))
     f.put(ellipse(x, y - r - up, r, r), ORANGE, near=ground(x, y) + 2 if near is None else near, thick=6, bulge=r)
-    f.dots(x - 1, y - r * 2 - up, ['ll'], {'l': LEAF[SHADE]})
+    f.dots(x - 1, y - r * 2 - up, ['ll'], {'l': (LEAF, SHADE)})
 
 
 def gull(f, x, y, s=1.):
@@ -464,10 +463,10 @@ def bunting_shade(f):
 
 
 # ---- the pictures -----------------------------------------------------------------------------------------------------------
-def draw():
-    f, rnd = Frame(W, H), random.Random(7)
-    sky(f)
-    sea(f)
+def draw(hour='day'):
+    f, rnd = Frame(W, H, DAYS[hour]), random.Random(7)
+    sky(f, AIR[hour][0])
+    sea(f, AIR[hour][1])
     town(f, rnd)
     paving(f)
     parapet(f)
@@ -488,28 +487,34 @@ def draw():
     return f
 
 
-def sprites():
+def palette(hour='day'):
+    """the few colours that this light really makes in the picture; the picture and every sprite snap to them"""
+    return palette_of(draw(hour).render(), keep=[DAYS[hour].tone(*a) for a in ACCENTS] + [c for band in AIR[hour] for c in band])
+
+
+def sprites(hour='day'):
     """the same surfaces on empty ground: a style is only a style if its things hold on their own"""
-    out = {}
-    out['girl'] = Frame(64, 88)
+    out, day = {}, DAYS[hour]
+    out['girl'] = Frame(64, 88, day)
     girl(out['girl'], 27, 86)
-    out['cat'] = Frame(32, 48)
+    out['cat'] = Frame(32, 48, day)
     cat(out['cat'], 14, 28)
     for name, fruit, r in (('oranges', (ORANGE,), 3.2), ('apples', (RED, RED, LEAF), 3.), ('greens', (LEAF,), 3.8)):
-        out[name] = Frame(32, 32)
+        out[name] = Frame(32, 32, day)
         crate(out[name], random.Random(3), 3, 28, 26, 13, fruit, r)
     for name, flower in (('pot', PINK), ('pot2', STRAW)):
-        out[name] = Frame(32, 32)
+        out[name] = Frame(32, 32, day)
         pot(out[name], random.Random(5), 16, 30, 6, flower, 22, 1.4)
     return out
 
 
 if __name__ == '__main__':
     where = sys.argv[1] if len(sys.argv) > 1 else 'out'
-    if 'palette' in sys.argv:
-        print(palette_of(draw().render(), keep=['#ffffff', '#ff6a66', '#ffdf4a', '#fff08a']))
-    elif 'sprites' in sys.argv:
-        for key, frame in sprites().items():
-            print(frame.save('street_' + key, where, PALETTE, base=512))
+    now = 'golden' if 'golden' in sys.argv else 'day'
+    tail = '' if now == 'day' else '_' + now
+    colors = palette(now)
+    if 'sprites' in sys.argv:
+        for key, frame in sprites(now).items():
+            print(frame.save('street_' + key + tail, where, colors, base=512))
     else:
-        print(draw().save('street', where, PALETTE))
+        print(draw(now).save('street' + tail, where, colors))

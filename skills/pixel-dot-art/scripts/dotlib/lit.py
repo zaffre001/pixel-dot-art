@@ -3,15 +3,22 @@
 Method distilled from Pixelcore (github.com/xikhar/pixelcore, MIT), written new for the Python standard library:
   1. A picture is planes: sky, far, mid, play, near. The farther, the fewer tones, the paler, the smaller the detail.
   2. A surface is three separate choices: a SHAPE (which dots), a FORM (which way each dot faces and how near it is)
-     and a MATERIAL (a ramp of whole steps, and a pattern that moves a dot by whole steps).
+     and a MATERIAL (one local colour, and a pattern that moves a dot by whole steps of tone).
   3. Light is computed from the form, never painted. One key light; what turns away from it or lies behind something
      nearer is in shade. Cast shadows tie things to the ground and the wall, and carry the diagonals of the picture.
   4. Things are told apart by value and depth, not by lines. Only actors keep a line, on the side away from the light.
   5. An actor is a body doing something, readable as a silhouette; big shapes and light first, details last.
   6. Marks are clusters of two dots or more. About 70 % of a picture is calm; detail gathers where the eye should go.
 
-Colour: any #hex, few of them, high in lightness and saturation, laid as cel shading. Lights turn toward yellow and shades
-toward violet (James Gurney, "Color and Light"). Near-identical tones are merged at the end.
+Colour is computed too (James Gurney, "Color and Light", and Pixelcore agree on this):
+  - a material has ONE local colour, a mid-tone as it looks without light. Nobody picks a colour for its light or shade
+  - sunlit = local colour x (sun + sky); shade = local colour x sky, bluer on faces that look up, warmer on faces that
+    look down at a sunlit floor. So every light shares the sun's hue and every shade the sky's, and the picture holds together
+  - light goes through skin, leaves and thin cloth: their shade keeps more colour
+  - air: the farther a plane, the more it takes the colour of the haze and the less contrast it keeps
+  - a gamut mask: all colours stay inside one shape on the colour wheel; one accent may reach to its edge
+  - tones move in whole steps (cel shading), and the picture is snapped to the 24-96 colours that the light really makes
+Change the Day and the same picture is drawn at another hour.
 """
 import json
 import math
@@ -20,7 +27,7 @@ import os
 from . import imageio as IO
 from .color import rgb_to_oklab
 
-INK, DEEP, SHADE, BASE, LIGHT = range(5)
+INK, DEEP, SHADE, BASE, LIGHT, COOL, WARM = range(7)       # COOL, WARM: shade that sees the sky, shade that sees a sunlit floor
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 N8 = N4 + ((1, 1), (-1, 1), (1, -1), (-1, -1))
 
@@ -38,50 +45,80 @@ def _lab_rgb(L, a, b):
     return tuple(12.92 * x if x <= .0031308 else 1.055 * max(x, 0) ** (1 / 2.4) - .055 for x in lin)
 
 
-def lch(L, C, h):
-    """OKLCH (h in degrees) -> rgb, chroma lowered until the colour exists"""
-    r = math.radians(h)
-    for _ in range(24):
-        v = _lab_rgb(L, C * math.cos(r), C * math.sin(r))
-        if all(-.002 <= x <= 1.002 for x in v):
-            break
-        C *= .93
-    return tuple(int(round(255 * min(1, max(0, x)))) for x in v)
+def _lin(c):
+    return tuple(x / 3294.6 if x <= 10 else ((x / 255 + .055) / 1.055) ** 2.4 for x in rgb(c))
 
 
-def to_lch(c):
-    L, a, b = rgb_to_oklab(rgb(c))
-    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+def _enc(v):
+    return tuple(int(round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055))) for x in (min(1., max(0., x)) for x in v))
 
 
-def mix(a, b, t):
-    p, q = rgb_to_oklab(rgb(a)), rgb_to_oklab(rgb(b))
-    return tuple(int(round(255 * min(1, max(0, x)))) for x in _lab_rgb(*(x + (y - x) * t for x, y in zip(p, q))))
+class Mat:
+    """color: the local colour, a mid-tone without light.   through: how much light passes (thin cloth and leaves .2-.4).
+    flesh=True: skin, whose shade glows red.   air: 0..1, the share of haze in front of it.   flat=True: the colour as it is
+    (sky, water: they show other light, not their own surface)."""
+
+    def __init__(self, color, through=0., flesh=False, air=0., flat=False):
+        self.color, self.through, self.flesh, self.air, self.flat = rgb(color), through, flesh, air, flat
+
+    def at(self, air):
+        """the same material farther away"""
+        return Mat(self.color, self.through, self.flesh, air, self.flat)
 
 
-def _turn(h, goal, amount):
-    d = (goal - h + 180) % 360 - 180
-    return h + max(-amount, min(amount, d))
+class Day:
+    """One light for the whole picture.
+    key: direction TO the sun (x right, y down, z to the viewer).   sun, sky, bounce, haze: colours of the light, linear rgb.
+    gamut: corners of the mask, (hue in degrees, chroma) in OKLCH going round the wheel; None = no mask."""
 
+    def __init__(self, key, sun, sky, bounce, haze, gamut=None, expose=1.):
+        self.key, self.sun, self.sky, self.bounce, self.haze, self.expose = unit(key), sun, sky, bounce, haze, expose
+        self.gamut = gamut and [(c * math.cos(math.radians(h)), c * math.sin(math.radians(h))) for h, c in gamut]
+        self.seen = {}
 
-def ramp(color, light=None):
-    """Five whole steps, dark to light, for a sunny day (after "Color and Light"). High key: the darkest step keeps half of the
-    lightness of the colour. light: an own colour for the lightest step."""
-    L, C, h = to_lch(color)
-    goal = -35 if h < 115 or h > 300 else 285          # yellow goes through orange and red, green through teal and blue
-    hh = h - 360 if h > 300 else h
-    out = [lch(L * dl, max(C * dc, .03), _turn(hh, goal, turn)) for dl, dc, turn in ((.50, .98, 44), (.66, 1.14, 36), (.835, 1.20, 23))]
-    return out + [rgb(color), rgb(light) if light else lch(L + (.99 - L) * .42, C * .92, _turn(hh, 98, 14))]
+    def tone(self, m, step):
+        """the colour of a material in this light, one of seven steps"""
+        k = (m.color, m.through, m.flesh, m.air, m.flat, step)
+        if k not in self.seen:
+            self.seen[k] = self._tone(m, step)
+        return self.seen[k]
 
+    def _tone(self, m, step):
+        if m.flat:
+            return m.color
+        local = _lin(m.color)
+        direct = {BASE: .72, LIGHT: 1.}.get(step, 0.)
+        fill = {INK: .17, DEEP: .56}.get(step, 1.)
+        out = []
+        for i, c in enumerate(local):
+            sky = self.sky[i] * {COOL: 1.12, WARM: .62}.get(step, .92)
+            floor = self.bounce[i] * {COOL: .1, WARM: 1.}.get(step, .35)
+            v = c * (self.sun[i] * direct + (sky + floor) * fill)
+            if not direct and step != INK:
+                v += m.through * c ** 1.35 * self.sun[i] * fill               # light that comes through
+                if m.flesh:
+                    v *= (1.72, 1.06, .80)[i]
+            v *= self.expose
+            v = v if v < .72 else .72 + .28 * (1 - math.exp(-(v - .72) / .28))   # bright tones bend, they do not clip
+            out.append(v + (self.haze[i] - v) * m.air)
+        return self.mask(_enc(out))
 
-def tones(*colors):
-    """five steps chosen by hand, dark to light"""
-    return [rgb(c) for c in colors]
+    def mask(self, c):
+        """Gamut mask: a colour outside the shape is drawn toward the middle of the shape until it lies on its edge."""
+        if not self.gamut:
+            return c
+        L, a, b = rgb_to_oklab(c)
+        g = self.gamut
+        ca, cb = sum(p[0] for p in g) / len(g), sum(p[1] for p in g) / len(g)
 
-
-def hazed(r, haze, k):
-    """a ramp seen through k (0..1) of air"""
-    return [mix(c, haze, k) for c in r]
+        def inside(t):
+            x, y = ca + (a - ca) * t, cb + (b - cb) * t
+            side = [(q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in zip(g, g[1:] + g[:1])]
+            return all(k >= 0 for k in side) or all(k <= 0 for k in side)
+        t = 1.
+        while t > 0 and not inside(t):
+            t -= .04
+        return tuple(int(round(255 * min(1, max(0, x)))) for x in _lab_rgb(L, ca + (a - ca) * t, cb + (b - cb) * t)) if t < 1 else c
 
 
 def unit(v):
@@ -246,8 +283,8 @@ def limb(pts, smooth=True):
 class Frame:
     """The dots of a picture, each with its material, facing, nearness and part. Put surfaces from the farthest to the nearest."""
 
-    def __init__(self, w, h, key=(-.58, -.66, .48)):
-        self.w, self.h, self.key = w, h, unit(key)      # key: the direction TO the light (x right, y down, z to the viewer)
+    def __init__(self, w, h, day):
+        self.w, self.h, self.day = w, h, day
         n = w * h
         self.mat, self.part, self.fix = [None] * n, [None] * n, [None] * n
         self.near, self.thick, self.off, self.face = [-1e6] * n, [0] * n, [0] * n, [(0, 0, 1)] * n
@@ -255,11 +292,11 @@ class Frame:
         self.overhead, self.floors = [], set()          # overhead: shapes outside the picture whose shade falls on the floors
 
     def put(self, shape, mat, near=0., thick=8., face=None, off=0, part=None, bulge=0., fix=None, actor=False, shaded=True, least=4):
-        """shape: a Shape or a dict / set of dots.   mat: a ramp, or fn(x, y) -> ramp or None (a hole).
+        """shape: a Shape or a dict / set of dots.   mat: a Mat, or fn(x, y) -> Mat or None (a hole).
         near: how close to the viewer, in dots; number or fn(x, y). bulge: how much a round form comes forward.
         thick: how deep the thing is for its cast shadow (thin things throw short shadows, 0 none).
         face: which way it faces; vector, fn(x, y), or None for the shape's own form.
-        off: the pattern, in whole steps of the ramp; number or fn(x, y).
+        off: the pattern, in whole steps of tone; number or fn(x, y).
         fix: one step whatever the light (sky, far things, deep openings); number or fn(x, y).
         part: dots of one part cast no shadow on each other. actor=True keeps a line on the side away from the light.
         shaded=False: nothing throws a shadow on it.   least: a patch of light or shade under so many dots is dropped."""
@@ -288,19 +325,20 @@ class Frame:
         return shape
 
     def dots(self, x, y, rows, legend):
-        """dots laid by hand over what is there (eyes, a mouth, a glint); '.' and space are empty"""
+        """dots laid by hand over what is there (eyes, a mouth, a glint); '.' and space are empty. legend: letter -> (Mat, step)"""
         for j, r in enumerate(rows):
             for i, ch in enumerate(r):
                 p = (int(x) + i, int(y) + j)
                 if ch not in '. ' and 0 <= p[0] < self.w and 0 <= p[1] < self.h:
                     k = p[1] * self.w + p[0]
-                    self.mat[k], self.fix[k], self.off[k] = [rgb(legend[ch])] * 5, BASE, 0
+                    self.mat[k], self.fix[k], self.off[k] = (*legend[ch], 0)
                     self.meant.add(p)
 
     def light(self, reach=90):
-        """-> {(x, y): step}. In light a dot is BASE, or LIGHT where it faces the key; out of light SHADE; DEEP in corners."""
+        """-> {(x, y): step}. In light a dot is BASE, or LIGHT where it faces the sun; out of light SHADE (COOL if it
+        faces the sky, WARM if it faces a sunlit floor); DEEP in corners."""
         W, H, near = self.w, self.h, self.near
-        lx, ly, lz = self.key
+        lx, ly, lz = self.day.key
         d = math.hypot(lx, ly)
         ray = [(math.floor(lx / d * k + .5), math.floor(ly / d * k + .5), lz / d * k) for k in range(2, reach)]
         ring = ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1))
@@ -333,7 +371,8 @@ class Frame:
                     k = DEEP if closed >= 3 or facing < -.45 else SHADE
                 else:
                     k = SHADE if closed >= 5 else LIGHT if facing >= .70 else BASE
-                step[x, y] = max(DEEP, min(LIGHT, k + self.off[i]))
+                k = max(DEEP, min(LIGHT, k + self.off[i]))
+                step[x, y] = k if k != SHADE or not dark else COOL if n[1] < -.4 else WARM if n[1] > .35 else SHADE
         return step
 
     def render(self, palette=None):
@@ -355,8 +394,8 @@ class Frame:
                         if self.part[j] != self.part[i] and self.near[j] < self.near[i] - 1.5:
                             fx, fy, edge = fx + a, fy + b, edge or not (a and b)
                 if edge and (fx or fy):
-                    k = DEEP if (fx * self.key[0] + fy * self.key[1]) / math.hypot(fx, fy) > .3 else INK
-            out[x, y] = self.mat[i][k]
+                    k = DEEP if (fx * self.day.key[0] + fy * self.day.key[1]) / math.hypot(fx, fy) > .3 else INK
+            out[x, y] = self.day.tone(self.mat[i], k)
         return tidy(snap(out, palette) if palette else out, self.meant)
 
     def save(self, name, out='out', palette=None, bg=None, base=1280):
@@ -376,13 +415,19 @@ class Frame:
         return rep
 
 
+def _hue(c):
+    """OKLab with hue counted double: when colours are few, a brown may turn a little darker but not green"""
+    L, a, b = rgb_to_oklab(rgb(c))
+    return L, 2 * a, 2 * b
+
+
 def snap(pic, palette):
-    lab = [(rgb_to_oklab(rgb(c)), rgb(c)) for c in palette]
-    to = {c: min(lab, key=lambda k: math.dist(rgb_to_oklab(c), k[0]))[1] for c in set(pic.values())}
+    lab = [(_hue(c), rgb(c)) for c in palette]
+    to = {c: min(lab, key=lambda k: math.dist(_hue(c), k[0]))[1] for c in set(pic.values())}
     return {p: to[c] for p, c in pic.items()}
 
 
-def palette_of(pic, near=.062, keep=()):
+def palette_of(pic, near=.075, keep=()):
     """Few colours: of tones that look alike the one that covers more stays, and rare tones give way sooner.
     keep: accents that stay however small they are. Write the result into the picture's own file and snap to it, so that
     every sprite and frame made with it has the same colours."""
@@ -391,7 +436,7 @@ def palette_of(pic, near=.062, keep=()):
         cnt[c] = cnt.get(c, 0) + 1
     kept = []
     for c in sorted(cnt, key=lambda c: (-cnt[c], c)):
-        lab = rgb_to_oklab(c)
+        lab = _hue(c)
         wide = near * (1 if cnt[c] > 160 else 1.7 if cnt[c] > 40 else 3.2)
         if c in keep or all(math.dist(lab, k[0]) >= wide for k in kept):
             kept.append((lab, c))
@@ -433,7 +478,7 @@ def settle(top, idx, least):
             if len(near) < 3:
                 continue
             k = idx[x, y]
-            best = max(set(near), key=lambda v: (near.count(v), -abs(v - k)))
+            best = max(set(near), key=lambda v: (near.count(v), -v))
             same4 = sum(top.get((x + a, y + b)) == i and idx[x + a, y + b] == k for a, b in N4)
             if best != k and (same4 == 0 or near.count(best) >= 6 or (same4 == 1 and near.count(k) <= 2)):
                 change[x, y] = best
