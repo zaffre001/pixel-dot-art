@@ -158,6 +158,8 @@ Every rule has one core sentence and DO / DON'T. They were measured while copyin
 | Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 3 | |
 | Making a walk, an idle or an attack | [Motion](skills/dot-animation/references/motion.en.md) | 11 | [`motion-data.en.md`](skills/dot-animation/references/motion-data.en.md) |
 
+To hand a whole costume and its idle GIF to an agent that is new to this repository, give it the [handoff instructions](skills/dot-costume/references/handoff.en.md): the steps, a pass mark for each, a pass table and the designs of five costumes.
+
 For color, the colouring guide comes first in every kind of work. The originals are copyrighted and not included; every picture in the guides is an example made for them.
 
 ## Repository layout

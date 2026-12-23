@@ -8,6 +8,7 @@ To *use* a skill, read its `SKILL.md` under `skills/` instead.
 - `skills/dot-costume/` — costumes modelled in three.js and worn by a body's own dots. `three/` is the engine
   (`rig.js` pose, `kit.js` pattern pieces, `look.js` cel shading, `doll.js` figure, `stage.js` layers, `viewer.js` plan page),
   `scripts/costumelib/` drives it from Python and dresses the body. Uses the renderer of `pixel-dot-art`.
+  `references/handoff.md` is the one document to give an agent that draws a whole costume and knows nothing of this repository.
 - `skills/dot-animation/` — animation sheets on top of `dot-costume` (`scripts/animlib/`).
 - `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code) hold symlinks to the skills, so they
   are available automatically when an agent runs inside this repo.
@@ -33,7 +34,7 @@ To *use* a skill, read its `SKILL.md` under `skills/` instead.
   done
   ```
   Then look at the `*_preview.png` files -- lint at zero does not mean the art still looks right.
-- After changing `three/`, `costumelib/` or `animlib/`, draw both costumes and both motions on the mannequin
+- After changing `three/`, `costumelib/` or `animlib/`, draw the costumes and both motions on the mannequin
   (`stray_dots` 0, `foot_slips` empty) and look at the pictures:
   ```bash
   python3 skills/dot-costume/scripts/costume.py draw skills/dot-costume/examples/spring_walk --out out/

@@ -1,0 +1,14 @@
+{
+ "name": "plain_fit",
+ "title": "몸에 붙는 기본 옷",
+ "body": "mannequin",
+ "model": "costume.js",
+ "concept": "새 의상을 시작할 때 복사하는 바탕. 바디의 굵기를 재서 만든 긴팔 상의와 긴 바지뿐이라 어느 바디에나 맞는다.",
+ "parts": {"coat": ["상의", "몸통과 팔에 붙는 옷"], "pants": ["하의", "골반과 다리에 붙는 옷"], "badge": ["배지", "그림의 도트 자리로 붙인 네모 장식"]},
+ "materials": {"main": "#4fc3a8", "second": "#4a5a9a", "accent": "#f9c136", "skin": "#f7c8a8", "body": "#a9a8b4"},
+ "looks": {"민트": {}, "산호": {"main": "#f2745f"}},
+ "show": ["arm_l", "arm_r", "collar"],
+ "snug": {"coat": ["torso", "arm_l", "arm_r"], "pants": ["leg_l", "leg_r", "torso"]},
+ "ease": 1,
+ "dye": {"foot": {"main": "second", "sole": "accent"}}
+}
