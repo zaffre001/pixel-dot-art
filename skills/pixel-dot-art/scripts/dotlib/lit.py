@@ -542,7 +542,8 @@ class Frame:
         W, H = self.w, self.h
         step = self.light()
         # the light's steps are cleaned into clusters; a pattern stays as it was laid
-        same = {(x, y): (self.part[y * W + x], self.off[y * W + x], id(self.mat[y * W + x])) for x, y in step}
+        same = {(x, y): (self.part[y * W + x], self.off[y * W + x], id(self.mat[y * W + x]))
+                for x, y in step if (x, y) not in self.meant}
         settle(same, step, lambda key: self.least.get(key[0], 4))
         lit = self.lamplight()
         if lit:                                       # where the edge of a lamp's light runs along the edge of a shadow no sliver is left
@@ -610,13 +611,14 @@ def palette_of(pics, near=.075, keep=()):
     return ['#%02x%02x%02x' % c for _, c in kept]
 
 
-def lone_dots(pic):
-    """dots that match none of their eight neighbours"""
+def lone_dots(pic, like=.08):
+    """Dots that match none of their eight neighbours.   like: how far apart (OKLab) two colours still count as alike;
+    0 = only the very same colour matches, the strict count that tells how much fine detail a picture has."""
     lab = {c: rgb_to_oklab(c) for c in set(pic.values())}
     out = []
     for (x, y), c in pic.items():
         near = [pic[x + a, y + b] for a, b in N8 if (x + a, y + b) in pic]
-        if near and all(math.dist(lab[c], lab[q]) > .08 for q in near):
+        if near and all(math.dist(lab[c], lab[q]) > like for q in near):
             out.append((x, y))
     return sorted(out)
 

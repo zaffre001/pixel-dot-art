@@ -62,7 +62,7 @@ python3 SKILL_DIR/scripts/dot.py paint mug.py --out out/
 - 옵션: `--name`, `--base 512`(긴 변의 출력 px), `--unit 8`(도트 1개의 px), `--bg "#d6e2e8"`(기본은 투명).
 
 출력 (`out/`): `이름.png`(1배 원본, 게임에 넣는 파일), `이름@8x.png`(정수배 확대), `이름_preview.png`(격자·쓴 색·실제 크기 썸네일),
-`이름_report.json`(`colors` 쓴 색 수, `orphan_dots` 외톨이 점 수, `palette`).
+`이름_report.json`(`colors` 쓴 색 수, `orphan_dots` 뜻 없는 외톨이 점(먼지) 수, `lone_share` 외딴 점 전체의 비율 %, `palette`).
 
 ## 크기
 
@@ -85,7 +85,8 @@ python3 SKILL_DIR/scripts/dot.py paint mug.py --out out/
 3. 넓고 조용한 면이 약 70 %, 자세한 곳이 약 30 %인가? 자세한 곳이 봐야 할 곳에 모였는가?
 4. 큰 면이 통째로 그늘에 묻히지 않았는가? (앞 물건의 `near`·`thick`을 줄이거나 면의 `face`를 빛 쪽으로)
 5. 작은 강조색이 옆 색으로 합쳐지지 않았는가? (`KEEP`에 넣는다)
-6. `orphan_dots`가 0인가? 단일 그림은 5–25색, 장면은 24–96색 안인가?
+6. 재질마다 다루는 법이 다른가? 천은 조용하고, 갑옷·얼굴·손에는 이름 있는 점(못, 반사, 눈)이 있는가? (`references/lit-style.md` 6–7장)
+7. `orphan_dots`가 0인가? 단일 그림은 5–30색, 장면은 24–96색 안인가?
 
 정확한 좌표가 필요하면 `python3 SKILL_DIR/scripts/dot.py dump out/이름.png --region 10,5,40,30`,
 여러 장을 비교하려면 `python3 SKILL_DIR/scripts/dot.py sheet out/a.png out/b.png --scale 8 --out out/compare.png`.

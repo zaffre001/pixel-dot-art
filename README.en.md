@@ -21,9 +21,9 @@ Below is the same street with the hour of the light and the colours of sky and s
 | One local colour | Each material gets a single mid-tone. Sunlight makes its lit face, skylight its shade |
 | Texture | Things wear in their own units: blocks, boards, tiles. No round stains |
 | Planes | Sky → far → middle → where things happen → right in front. Farther means paler and simpler |
-| Few colours | Only the colours the light really made are kept (5–25 for a single subject, 24–96 for a scene) |
+| Few colours | Only the colours the light really made are kept (5–30 for a single subject, 24–96 for a scene) |
 | Fixed grid | Dot sizes never mix inside one picture |
-| Cleanup | Lone dots are removed and checked to be zero |
+| Cleanup | Lone dots without a meaning (dust) are removed and checked to be zero. Dots with a name, such as rivets, glints and eyes, are laid by hand and stay |
 
 The principles are distilled from [Pixelcore](https://github.com/xikhar/pixelcore) (MIT); colour follows James Gurney's *Color and Light* and Pixelcore.
 A fixed 16-color palette, dithering and a PICO-8 game look can be chosen too.
@@ -83,7 +83,7 @@ Outputs:
 | `name.png` | 1x original — the file for your game engine |
 | `name@8x.png` | Integer upscale to the base resolution (no blur) |
 | `name_preview.png` | Dot grid + colours used + 1x/2x thumbnails, for review |
-| `name_report.json` | Colours used, number of lone dots (`orphan_dots`, must be 0) |
+| `name_report.json` | Colours used, number of lone dots without a meaning (`orphan_dots`, must be 0), share of all lone dots (`lone_share`) |
 
 ## Using the scripts directly
 

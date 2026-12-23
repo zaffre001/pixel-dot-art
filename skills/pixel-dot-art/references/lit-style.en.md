@@ -11,7 +11,9 @@ The code is written new for the Python standard library (`scripts/dotlib/lit.py`
 3. Functions
 4. Materials and light
 5. Recipes
-6. Common mistakes
+6. Hints for each material
+7. How dense the dots are
+8. Common mistakes
 
 ---
 
@@ -86,7 +88,7 @@ With a unit number the edges of lamplight break along the units; without one use
 In place of the material you may pass `fn(x, y) -> Mat` (or `None` for a hole): a striped awning, the arms on a shield.
 
 ### Others
-- `f.dots(x, y, ['k..k', 'k..k'], {'k': (HAIR, INK)})` — lays dots by hand. They are exempt from cleanup.
+- `f.dots(x, y, ['k..k', 'k..k'], {'k': (HAIR, INK)})` — lays dots by hand. They are exempt from cleanup. Every single dot that means something is laid this way.
 - `f.overhead.append(shape)` — something outside the picture of which only the shade on the floor is seen. Name the floor's `part` with `f.floors.add('floor')`.
 - `KEEP = ((material, step), ...)` — small accents that must not be merged away.
 - A function `palette(*args)` fixes the list of colours, so that a scene and its sprites share them (`examples/street.py`).
@@ -153,7 +155,47 @@ f.lamps.append(Lamp(64.5, 73, 30, color=(1.5, .80, .28), reach=130, halo=9))
 - **People** — place them in coordinates measured from the feet `(X, Y)`. Raise `near` in the order far limbs → body → head → near arm. All `actor=True`.
   One thing blown to one side (cape, hair, skirt) shows movement. One big plane and two clusters for the eyes are enough for a face.
 
-## 6. Common mistakes
+## 6. Hints for each material
+
+These tell where the dots go. They do not fix sizes, proportions or what a face looks like. Worked example: `knight` in `examples/things.py`.
+
+| Material | Hint |
+|---|---|
+| Cloth | Folds start where it hangs and widen toward the hem. Alternate dark valleys and lit ridges; hardly any single dots |
+| Plate | One broad bright mass on top, thin stacked bands below. Scatter only a few of the brightest dots |
+| Blade | A grey edge of 1 dot, a bright line of 1 dot inside it, two tones on the flat, a dark back of 2 dots. The line is brighter near the hilt |
+| Face | The lit triangle of the forehead tells which way the head looks. An eye is 1 white dot and 1 pupil under 2 dark dots of lid. Put shade beside the eye |
+| Hair | Start from a dark mass, a middle tone on the crown, short bright strands on that. Strands that fall in front of the face are lit on their own |
+| Hand | The gaps between the fingers must show in the outline. For each finger one row of dark dots and one bright dot on its back |
+| Leather | Two or three dark tones only, a faint lighter one where it swells. Choose a dark local colour to begin with (`#5c3a2c`) |
+| Rock | One dent is a pair: a bright dot above, a dark dot below. Two or three on a face are enough |
+
+In code:
+- **Lines one dot wide** (folds, bands, edges) are laid with `off`. Laid with `fix` they are cleaned away, and an actor loses its outline.
+  `face=(0, -.1, .99), shaded=False, off=lambda x, y: step(x, y) - BASE` lets you choose the step directly (`tone=` in `knight`).
+- Put the colours of small details in `KEEP`. Rare colours are merged into a similar common one.
+
+## 7. How dense the dots are
+
+A "lone dot" has no dot of the same colour among its 8 neighbours. `lone_share` in the report is their share in %, by this definition.
+
+| Part | Share of lone dots |
+|---|---|
+| Cape | 0.3 % |
+| Shoulder armour | 9.7 % |
+| Head (face and hair) | 13.8 % |
+| Whole sprite (median of 21) | 3.6 % (range 1.4–10.7 %) |
+
+A lone dot is not always a mistake. **With a meaning it is detail, without one it is dust.** Ask before you lay it:
+
+- Does this dot have a name: an eye, a rivet, a reflection?
+- Is there a bright or dark partner next to it?
+- Is it on cloth or a big face that should stay calm?
+
+`orphan_dots` counts **only the dust**: dots not laid by hand that have not even a similar colour among their 8 neighbours. It must always be 0.
+The shares are something to compare with, not a target. Never scatter dots to reach them. If a person is under 1 %, look for missing detail in places such as armour and face.
+
+## 8. Common mistakes
 
 - A bright, strong local colour → it washes out in the light. Take it down to a mid-tone.
 - Lights and darks drawn as shapes of their own → it looks like two lights. Make them with `face` and `near`.

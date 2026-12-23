@@ -404,7 +404,6 @@ def girl(f, X, Y, near=46):
     put(limb(P((9.8, -59, 5), (13, -64.6, 4.6), (9.4, -72, 4.2))), SKIN, 16, 'arm', 2)
     put(blob(P((6, -75.4), (9.6, -76), (12, -73), (10.4, -70.4), (6.6, -71.4))), SKIN, 18, 'hand', 1)
     f.dots(X - 10, Y - 67, ['k....kk', 'k....kk', 'k....kk'], {'k': (HAIR, INK)})
-    f.dots(X - 8, Y - 62, ['..m', 'mm.'], {'m': (SKIN, DEEP)})
 
 
 def keeper(f, X, Y, near=6):
@@ -417,7 +416,7 @@ def keeper(f, X, Y, near=6):
     put(ellipse(X, Y - 25, 7, 7.6), SKIN, 3, 'head', 2)
     put(blob(P((-7.6, -26), (-7, -32), (0, -34.4), (7, -32), (7.6, -25, 0), (5.4, -29), (-5, -29.6))), HAIR, 5, 'hair', 1, off=-1)
     f.dots(X - 4, Y - 27, ['kk...kk', 'kk...kk'], {'k': (HAIR, INK)})
-    f.dots(X - 4, Y - 24, ['k..k..k', 'kkkkkkk', '..mmm..'], {'k': (HAIR, INK), 'm': (SKIN, DEEP)})
+    f.dots(X - 4, Y - 24, ['k..k..k', 'kkkkkkk', '..s....', '..s....'], {'k': (HAIR, INK), 's': (SKIN, SHADE)})
 
 
 def cat(f, X, Y, near=14):
@@ -427,7 +426,7 @@ def cat(f, X, Y, near=14):
     put(limb(P((-3.4, -9, 4.6), (-4.6, -1.6, 3.6))), CAT, 3, 'leg', 2)
     put(blob(P((-11.6, -17), (-11.4, -24.6, 0), (-8.2, -21.6), (-4, -21.6), (-.8, -24.8, 0), (-.4, -17), (-3, -12.8), (-9.4, -12.8))), CAT, 4, 'head', 3,
         face=lambda x, y: (0, 0, 1) if x < X - 3 else (.8, .2, .5))
-    f.dots(X - 10, Y - 18, ['yy..yy', 'yk..yk'], {'y': (STRAW, BASE), 'k': (CAT, INK)})
+    f.dots(X - 10, Y - 18, ['yy..yy', 'y...y.'], {'y': (STRAW, BASE)})
     f.dots(X - 8, Y - 15, ['pp'], {'p': (RED, BASE)})
 
 

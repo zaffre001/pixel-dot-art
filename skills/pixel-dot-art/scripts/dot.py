@@ -152,7 +152,8 @@ def cmd_paint(args):
         IO.write_png(files['preview'], *IO.preview(W, H, img, used, unit, set(range(len(used)))))
         lone = [p for p in lit.lone_dots(pic) if p not in f.meant]
         report = {'name': name, 'grid': [W, H], 'unit': unit, 'output_resolution': [UW, UH], 'colors': len(used),
-                  'orphan_dots': len(lone), 'orphan_examples': lone[:12], 'palette': ['#%02x%02x%02x' % c for c in used.rgb], 'files': files}
+                  'orphan_dots': len(lone), 'orphan_examples': lone[:12],
+                  'lone_share': round(100 * len(lit.lone_dots(pic, 0)) / max(1, len(pic)), 1), 'palette': ['#%02x%02x%02x' % c for c in used.rgb], 'files': files}
         with open(files['report'], 'w', encoding='utf-8') as fp:
             json.dump(report, fp, indent=1, ensure_ascii=False)
         print(json.dumps({k: v for k, v in report.items() if k not in ('palette', 'files')}, ensure_ascii=False), '->', files['upscaled'])

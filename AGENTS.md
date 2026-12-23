@@ -17,6 +17,8 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 - The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`), approved by the maintainer. `examples/street.py` is its
   reference picture: changes to the engine must not change that picture unless that is the point of the change.
 - It has no fixed view, proportions or faces; do not write such rules into it.
+- The hints for each material and the lone-dot shares in `references/lit-style.md` (sections 6 and 7) come from the maintainer. The shares are for
+  comparison: never scatter dots to reach them. `orphan_dots` counts only dust and must stay 0.
 - The 16-color mode (`render`, `pixelize`) is an option the user asks for. Its default palette is DawnBringer 16 (`db16`); do not change it
   without the maintainer's OK.
 - After changing drawing code, render every example and keep the numbers at zero:

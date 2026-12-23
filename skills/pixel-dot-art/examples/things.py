@@ -1,7 +1,7 @@
 """Single subjects in the lit style: items, a creature, a character. Copy the function nearest to what you need.
 
   dot.py paint things.py                all six, sharing one small set of colours
-  dot.py paint things.py draw knight    only the knight
+  dot.py paint things.py draw knight    only the knight: cloth, plate, blade, leather, a face and a hand, each laid in its own way
 
 Each function draws on a Frame around a foot point (x, y), so that the same thing can also stand in a scene (see street.py).
 """
@@ -14,8 +14,10 @@ RED, LEAF, WOOD, LINEN = Mat('#b9443c', .15), Mat('#5f8a3c', .3), Mat('#a06a45')
 STEEL, GOLD, IRON, LEATHER = Mat('#9aa3b4'), Mat('#cda045', .1), Mat('#4c5468'), Mat('#7a4c34')
 GLASS, WINE, CORK, GEL = Mat('#a9ccd2', .4), Mat('#a93350', .5), Mat('#c08a4c'), Mat('#62ac48', .5)
 SKIN, HAIR, BLUE, CREAM = Mat('#cc9478', flesh=True), Mat('#b07a3c', .2), Mat('#40709f', .1), Mat('#d9c7a4', .2)
+HIDE, CHEEK, BROW = Mat('#5c3a2c'), Mat('#b07a62', flesh=True), Mat('#dcac8e', flesh=True)      # dark leather; skin that turns away; skin that shines
 WHITE = Mat('#ffffff', flat=True)
-KEEP = ((WHITE, BASE), (SKIN, BASE), (SKIN, SHADE), (GOLD, BASE), (RED, BASE), (LEAF, BASE), (GEL, LIGHT), (GEL, SHADE), (CORK, BASE), (STEEL, LIGHT))
+KEEP = ((WHITE, BASE), (SKIN, BASE), (SKIN, SHADE), (GOLD, BASE), (RED, BASE), (LEAF, BASE), (GEL, LIGHT), (GEL, SHADE), (CORK, BASE), (STEEL, LIGHT),
+        (STEEL, BASE), (STEEL, SHADE), (STEEL, DEEP), (SKIN, DEEP), (CHEEK, BASE), (BROW, LIGHT), (HIDE, BASE), (HIDE, SHADE), (RED, DEEP))
 
 
 # ---- items -----------------------------------------------------------------------------------------------------------------
@@ -132,50 +134,126 @@ def slime(f, x, y):
 # ---- a character -----------------------------------------------------------------------------------------------------------
 def knight(f, X, Y, near=40):
     """86 dots high, sword up, shield before the body. The shield covers half of the body and the cape blows one way, so the
-    outline tells the story even as a plain shadow."""
+    outline tells the story even as a plain shadow. Every material has its own hand: cloth is calm, plate and face carry the detail."""
     def P(*pts):
         return [(X + q[0], Y + q[1], *q[2:]) for q in pts]
 
-    def put(shape, mat, z, part, bulge=2.5, **k):
+    def put(shape, mat, z, part, bulge=2.5, tone=None, **k):
+        """tone: fn(x, y) -> the step itself, for folds, bands and edges one dot wide (laid with `off`, so cleaning leaves them)"""
+        if tone:
+            k.update(face=(0, -.1, .99), shaded=False, off=lambda x, y: tone(x, y) - BASE)
         k.setdefault('thick', 7)
-        return f.put(shape, mat, near=near + z, bulge=bulge, part=part, actor=True, **k)
+        k.setdefault('actor', True)
+        return f.put(shape, mat, near=near + z, bulge=bulge, part=part, **k)
 
-    def folds(x, y):
-        t = math.atan2(y + .5 - (Y - 62), x + .5 - X)
-        return unit((-.75 if t * 5 % 1 < .62 else 1.1, -.1, .8))
+    def folds(ox, oy, n, turn, calm):
+        """cloth: folds start where it hangs and widen toward the hem; a lit ridge, a dark valley, a ridge"""
+        def step(x, y):
+            u, d = (math.atan2(y + .5 - oy, x + .5 - ox) * n + turn) % 1, math.hypot(x - ox, y - oy)
+            return SHADE if d < calm or .46 < u < .64 or u > .9 else BASE if u < .5 else DEEP if d > calm + 8 else SHADE
+        return step
+
+    def lames(cx, cy, r):
+        """plate: one broad bright mass on top, thin bent bands below it"""
+        def step(x, y):
+            v = y + .5 - cy - ((x + .5 - cx) / r) ** 2 * 1.8
+            return (LIGHT if x < cx + r * .3 else BASE) if v < 0 else DEEP if int(v) % 3 == 0 else BASE if x < cx - r * .1 else SHADE
+        return step
     put(blob(P((-10, -58), (10, -58), (20, -47), (30, -37), (37, -25, 0), (29, -21), (32, -11, 0), (20, -10), (14, -5, 0), (4, -13), (-8, -14), (-13, -30))), RED, -4,
-        'cape', 2, face=folds, least=12)
-    # sword arm, the blade in two halves: one for the light, one for the shade
-    put(poly(P((23, -76), (28, -76), (35, -104), (34, -108), (30, -104))), STEEL, 1, 'blade', 0, thick=2,
-        face=lambda x, y: (-.6, -.5, .6) if x + .5 - X < 25.6 + (Y - 76 - y) / 4 else (.7, .5, .4))
+        'cape', 2, tone=folds(X + 4, Y - 62, 4.6, .15, 16))
+
+    # the blade, across: a grey edge, a bright line (brighter near the hilt), two tones of the flat, a dark back of two dots
+    for k in range(33):
+        a, b = X + 23 + round(k / 3.2), Y - 77 - k
+        wide = max(1, X + 29 + round(min(k, 22) / 3.2 - max(0, k - 22) * .2) - a)
+        row = [SHADE, LIGHT, BASE, SHADE, DEEP, DEEP]
+        row = row[:wide - 1] + [DEEP]
+        for q, step in enumerate(row):
+            f.dots(a + q, b, ['x'], {'x': (WHITE if q == 1 and k < 13 else STEEL, step)})
     put(limb(P((18.6, -76.4, 3), (32, -73, 3)), smooth=False), GOLD, 3, 'guard', 1, thick=3)
-    put(limb(P((24.6, -74, 3), (23, -66, 3)), smooth=False), LEATHER, 2, 'grip', 1, thick=2)
-    put(limb(P((10, -55, 8), (20, -54.6, 7), (23, -65, 6.4))), STEEL, 2, 'sword arm')
-    put(ellipse(X + 23.4, Y - 68.6, 4, 3.6), LEATHER, 5, 'glove', 1)
-    # legs braced; the weight is on one of them
+    for a, b in ((20, -76), (30, -74)):
+        f.dots(X + a, Y + b, ['w'], {'w': (WHITE, BASE)})
+    put(limb(P((24.6, -74, 3), (22.4, -61, 3)), smooth=False), HIDE, 2, 'grip', 1, thick=2)
+    put(limb(P((10, -55, 8), (20, -54.6, 7), (22.6, -63, 6.4))), STEEL, 2, 'sword arm')
+    # legs braced; the weight is on one of them. Leather stays in its dark tones, a little light only where it swells
     for side, pts, foot in (('l', ((-5, -32, 10), (-10.6, -19, 8.4), (-13, -7, 7)), -14), ('r', ((5, -32, 10), (8, -19, 8.4), (8.6, -7, 7)), 9)):
         put(limb(P(*pts)), STEEL, 0, 'leg ' + side)
-        put(ellipse(X + pts[1][0], Y - 20, 4.8, 4.4), STEEL, 4, 'knee ' + side, 1)
-        put(blob(P((foot - 4.4, -9, 0), (foot + 4.4, -9, 0), (foot + 5.4, -4), (foot + 5.6, 0, 0), (foot - 6, 0, 0), (foot - 5.6, -4))), LEATHER, 3, 'boot ' + side)
-    # a coat over mail, belted
+        kx, ky = X + round(pts[1][0]), Y - 21
+        put(ellipse(kx, ky, 5, 5.6), STEEL, 4, 'knee ' + side, 1, tone=lames(kx, ky, 5))
+        put(blob(P((foot - 4.4, -9, 0), (foot + 4.4, -9, 0), (foot + 5.4, -4), (foot + 5.6, 0, 0), (foot - 6, 0, 0), (foot - 5.6, -4))), HIDE, 3, 'boot ' + side,
+            tone=lambda a, b, fx=X + foot: BASE if a < fx and Y - 7 < b < Y - 3 else DEEP if b == Y - 8 or a > fx + 3 else SHADE)
+        f.dots(kx - 4, ky - 4, ['..w.....', '........', '........', '.......w', '.......k', '..l.....'],
+               {'w': (WHITE, BASE), 'k': (STEEL, INK), 'l': (STEEL, LIGHT)})
+    # a coat over mail, belted: above the belt it lies smooth, below it hangs in folds
     put(blob(P((-10, -58), (-11, -48), (-8.4, -38, 0), (8.4, -38, 0), (11, -48), (10, -58), (0, -60.6))).tube(), STEEL, 2, 'mail', 4)
+    skirt = folds(X, Y - 58, 5., .3, 0)
     put(blob(P((-7.6, -58.6, 0), (-9, -47), (-7.6, -38), (-12.6, -25, 0), (-5, -22.6), (0, -25), (6, -22.6), (13, -25.4, 0), (7.8, -38), (9, -47), (7.6, -58.6, 0),
               (0, -55))), BLUE, 4, 'coat', 3,
-        face=lambda x, y: unit((-.6 if x < X - 3 else .16 if x < X + 3 + max(0, y - Y + 38) * .35 else 1.2, -.12, .75)), least=8)
-    put(limb(P((-8.4, -38.6, 3.4), (0, -37.4, 3.4), (8.4, -38.6, 3.4))), LEATHER, 8, 'belt', 1)
+        tone=lambda x, y: skirt(x, y) if y > Y - 37 else BASE if x < X + 3 - max(0, y - Y + 50) * .5 else SHADE if x < X + 6 else DEEP)
+    put(limb(P((-8.4, -38.6, 3.4), (0, -37.4, 3.4), (8.4, -38.6, 3.4))), HIDE, 8, 'belt', 1)
+    for a in (-6, -4, 4, 6):                                                 # stitches
+        f.dots(X + a, Y - 38, ['s'], {'s': (LEATHER, BASE)})
     put(rect(X - 2, Y - 40, 5, 5), GOLD, 10, 'buckle', 0)
-    put(ellipse(X + 11.4, Y - 55.6, 6, 5.2), STEEL, 8, 'shoulder r', 2)
-    put(ellipse(X - 11.4, Y - 55.6, 6, 5.2), STEEL, 8, 'shoulder l', 2)
-    # head: an open helmet; its brow shades the eyes, the light finds the chin
-    put(blob(P((-7.6, -77), (-8, -69), (-5.6, -62), (0, -59.4), (5.6, -62), (8, -69), (7.6, -77))), SKIN, 5, 'face', 1,
-        face=lambda x, y: (-.1, -.1, .98) if x < X + 3 else (.8, .2, .5))
-    put(blob(P((-10.4, -73, 0), (-10, -80), (-5.4, -86.4), (0, -87.6), (5.4, -86.4), (10, -80), (10.4, -73, 0), (0, -75.4))), STEEL, 9, 'helmet', 4)
-    put(blob(P((-10.4, -74, 0), (-6.6, -74, 0), (-7, -67), (-3.6, -60.4, 0), (-8, -62.4), (-10.4, -67))), STEEL, 9, 'cheek l', 1, thick=2)
-    put(blob(P((10.4, -74, 0), (6.6, -74, 0), (7, -67), (3.6, -60.4, 0), (8, -62.4), (10.4, -67))), STEEL, 9, 'cheek r', 1, thick=2)
-    put(limb(P((-10.6, -73, 3), (0, -75.6, 3), (10.6, -73, 3))), GOLD, 11, 'brow', 1)
-    put(blob(P((-3, -86, 0), (-1, -94), (7, -98.6), (15, -96), (20.6, -88, 0), (13, -90), (7, -88.6), (3, -85, 0))), RED, 6, 'plume', 3, least=6)
-    f.dots(X - 5, Y - 71, ['kk.....kk', 'kk.....kk', 'kk.....kk'], {'k': (LEATHER, INK)})
-    f.dots(X - 2, Y - 64, ['mmmm'], {'m': (SKIN, DEEP)})
+    f.dots(X - 1, Y - 39, ['w..', '.kk', '.k.'], {'w': (WHITE, BASE), 'k': (HIDE, SHADE)})
+    for side, cx in (('r', X + 12), ('l', X - 12)):
+        put(ellipse(cx, Y - 54, 7, 7), STEEL, 8, 'shoulder ' + side, 2, tone=lames(cx, Y - 55, 7))
+    # every single dot here has a name: a glint on the crown, a rivet (bright over dark) at the end of a band, light on a band's edge
+    f.dots(X + 6, Y - 60, ['.............',
+                           '....w........',
+                           '..........s..',
+                           '..w....w.....',
+                           '.............',
+                           '.........s...',
+                           '.w.........w.',
+                           '.k.........k.',
+                           '......l......',
+                           '..w.......l..',
+                           '..k..........',
+                           '.....l...w...',
+                           '.........k...'], {'w': (WHITE, BASE), 'k': (STEEL, INK), 'l': (STEEL, LIGHT), 's': (STEEL, SHADE)})
+
+    # Head: an open helmet. The lit triangle of the forehead tells which way it looks; two dark dots of lid, a white and a pupil
+    # make an eye, with shade beside it.
+    put(blob(P((-7.6, -79), (-8, -69), (-5.6, -62), (0, -59.4), (5.6, -62), (8, -69), (7.6, -79))), SKIN, 5, 'face', 1, fix=SHADE)
+    put(blob(P((-10.4, -76, 0), (-10, -82), (-5.4, -87.6), (0, -88.8), (5.4, -87.6), (10, -82), (10.4, -76, 0), (0, -78.4))), STEEL, 9, 'helmet', 4)
+    put(blob(P((-10.4, -77, 0), (-7, -77, 0), (-7.4, -67), (-4, -60.4, 0), (-8, -62.4), (-10.4, -67))), STEEL, 9, 'cheek l', 1, thick=2)
+    put(blob(P((10.4, -77, 0), (7, -77, 0), (7.4, -67), (4, -60.4, 0), (8, -62.4), (10.4, -67))), STEEL, 9, 'cheek r', 1, thick=2)
+    put(limb(P((-10.6, -76, 3), (0, -78.6, 3), (10.6, -76, 3))), GOLD, 11, 'brow', 1)
+    f.dots(X - 7, Y - 76, ['.dssssssssssd.',
+                           'dsllllllhhhhsd',
+                           'dhhllllhhhhhsd',
+                           'dkkkllhkkkhhsd',
+                           'dhhhllhhhhhhsd',
+                           'dskkblskkshhsd',
+                           'dswkbbswkshhsd',
+                           'hhhbbbhhhhhhss',
+                           'hbbbblshhbhhss',
+                           '.bbbbdsdhhhss.',
+                           '.hbbhhhhhhhss.',
+                           '..hdddddhhss..',
+                           '..hblbhhhhss..',
+                           '...hbbbhhss...',
+                           '....hhhsss....'],
+           {'l': (BROW, LIGHT), 'b': (SKIN, BASE), 'h': (CHEEK, BASE), 's': (SKIN, SHADE), 'd': (SKIN, DEEP), 'k': (HIDE, INK), 'w': (WHITE, BASE)})
+    for a, b, mat in ((-3, -87, 0), (-6, -84, 0), (-7, -81, 0),                              # glints on the crown, in the light
+                      (-8, -80, 1), (-3, -82, 1), (2, -82, 1), (7, -80, 1),                  # rivets over the brow
+                      (-9, -73, 1), (-9, -67, 1), (8, -73, 1), (8, -67, 1),                  # and on the cheek plates
+                      (-6, -78, 0), (4, -78, 0)):                                            # light on the gold
+        f.dots(X + a, Y + b, ['w', 'k'] if mat else ['w'], {'w': (WHITE, BASE), 'k': (STEEL, INK)})
+
+    # the plume, as hair: a dark mass, a middle tone on its crown, short bright strands
+    strands = {}
+    for step, lines in ((SHADE, (((0, -88, 2.6), (3, -93.4, 3.4), (9, -95.6, 3.4), (17, -91, 1)),)),
+                        (BASE, (((-.6, -90, 1.6), (1.6, -95, 2), (7, -97.6, 2), (11.6, -97, 1)), ((5.4, -94, 1.2), (12, -94.6, 1.6), (18, -90.4, 1)))),
+                        (LIGHT, (((1.4, -95.6, 1), (4.4, -97.4, 1.2), (7.6, -98, 1)),))):
+        for line in lines:
+            strands.update({q: step for q in limb(P(*line)).px})
+    put(blob(P((-3, -87, 0), (-1, -95), (7, -99.6), (15, -97), (21.6, -88, 0), (13, -91), (7, -89.6), (3, -86, 0))), RED, 6, 'plume', 3,
+        tone=lambda x, y: strands.get((x, y), DEEP))
+
+    # the fist: a dark row under each finger, one bright dot on its back; the gaps show in the outline
+    f.dots(X + 18, Y - 71, ['..oooooo.', '.ossssbdo', '..oddddso', '.ossssbdo', '..oddddso', '.ossssbdo', '..oddddso', '.ossssbo.', '..ooooo..'],
+           {'b': (LEATHER, LIGHT), 's': (HIDE, BASE), 'd': (HIDE, DEEP), 'o': (HIDE, INK)})
 
     # the shield: the nearest thing, bowed, so that one side of it turns from the light
     def bowed(x, y):
@@ -183,6 +261,9 @@ def knight(f, X, Y, near=40):
     put(blob(P((-25, -55, 0), (-15, -58), (-5, -55, 0), (-5, -44), (-9, -34), (-15, -27, 0), (-21, -34), (-25, -44))), GOLD, 16, 'shield', 2, face=bowed)
     put(blob(P((-23, -53.4, 0), (-15, -55.6), (-7, -53.4, 0), (-7, -44), (-10.4, -35.4), (-15, -30, 0), (-19.6, -35.4), (-23, -44))),
         lambda x, y: CREAM if (x < X - 15) == (y < Y - 44) else RED, 17, 'shield', 2, face=bowed)
+    f.dots(X - 17, Y - 46, ['.ggg.', 'gwggg', 'ggggk', 'gggkk', '.gkk.'], {'g': (GOLD, BASE), 'w': (WHITE, BASE), 'k': (GOLD, SHADE)})      # the boss
+    for a, b in ((-24, -53), (-15, -57), (-24, -44), (-20, -35), (-6, -53), (-7, -42)):      # rivets: a bright dot over a dark one
+        f.dots(X + a, Y + b, ['w', 'k'], {'w': (WHITE, BASE), 'k': (GOLD, DEEP)})
 
 
 SIZES = {'apple': (apple, 32, 32, 15, 30), 'potion': (potion, 40, 44, 18, 42), 'mushroom': (None, 48, 44, 0, 0), 'chest': (chest, 72, 44, 12, 40),
