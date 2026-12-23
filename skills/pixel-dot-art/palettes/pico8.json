@@ -72,6 +72,7 @@
   "blue": [
    "black",
    "darkblue",
+   "lavender",
    "blue",
    "blue",
    "white"
@@ -109,8 +110,9 @@
   "pink": [
    "black",
    "darkpurple",
+   "red",
    "pink",
-   "peach",
+   "pink",
    "white"
   ],
   "peach": [
@@ -136,13 +138,6 @@
    "darkpurple",
    "darkpurple",
    "pink"
-  ],
-  "lavender": [
-   "black",
-   "darkblue",
-   "lavender",
-   "lightgray",
-   "white"
   ],
   "white": [
    "black",

@@ -175,7 +175,7 @@ python3 SKILL_DIR/scripts/dot.py pixelize input.png --size 64 --outline --out ou
 ## 팔레트·화풍 바꾸기
 
 - 팔레트 JSON: `{"id", "name", "colors": [{"name", "hex"}...], "ramps": {...}}`.
-  `ramps`에 손으로 고정한 램프가 있으면 자동 램프보다 우선한다 (DB16은 피부·하늘·금색·초록을, PICO-8은 12색을 고정해 둠).
+  `ramps`에 손으로 고정한 램프가 있으면 자동 램프보다 우선한다 (DB16은 피부·하늘·금색·초록을, PICO-8은 11색을 고정해 둠).
   램프에 같은 색을 연달아 두 번 쓰면 밝은톤(+1) 단계를 건너뛴다 — 어울리는 밝은 색이 팔레트에 없을 때 쓴다 (PICO-8의 `blue`, `peach` 등).
   그래서 PICO-8로 하늘 그라데이션을 그릴 땐 그 도형에 `"ramp": ["black","darkblue","lavender","blue","lightgray","white"]`를 직접 준다.
   DB16의 `red`는 그림자가 `brown`이라 넓은 면에선 탁해 보일 수 있다 — 빨간 면이 넓으면 `contrast`를 낮춰 그림자 띠를 줄인다.
