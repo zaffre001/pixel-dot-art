@@ -1,7 +1,7 @@
 # Codex UI metadata (optional). Claude Code ignores this folder.
 interface:
   display_name: "Pixel Dot Art"
-  short_description: "프롬프트로 도트 그림(픽셀아트) 생성 — three.js 모형으로 자세를 잡고, 빛을 계산하는 셀 명암, 고정 격자, 적은 색, 외톨이 점 정리. 16색·디더링·PICO-8 모드"
+  short_description: "프롬프트로 도트 그림(픽셀아트) 생성 — three.js 모형으로 자세를 잡고, 재질마다 다섯 톤으로 칠하는 셀 명암, 고정 격자, 외톨이 점 정리. 16색·디더링·PICO-8 모드"
   brand_color: "#d04648"
   default_prompt: "기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼을 치켜든 모습으로."
 policy:

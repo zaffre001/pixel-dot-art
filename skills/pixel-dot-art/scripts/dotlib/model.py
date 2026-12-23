@@ -70,6 +70,7 @@ class View:
           fold    how deep a crease must be to be drawn as a dark line (0 = none; figures .55, places none)
           crease  how many tones darker that line is (1)          soft   how often the form is smoothed first (cloth 1-6)
           join    a part it belongs to: no shadow between them    line   draw an outline (figures yes, places no)
+          far    1-3: a far arm or leg, a layer behind (Frame.put)  top, wide, flat as in Frame.put
           and off, thick, least, face, texture, fix, tone, mat as in Frame.put; off may be a number or fn(x, y)"""
         look, self.base = look or {}, base
         for name, mat, figure in self.info:
@@ -84,7 +85,7 @@ class View:
             join = k.pop('join', name)
             if join != name and '/' in name and '/' not in join:
                 join = name.split('/')[0] + '/' + join
-            f.put(Shape({(x + dx, y + dy): n for (x, y), n in form.items()}), m, near=lambda x, y: got[x - dx, y - dy][1] + base, part=join, actor=line,
+            f.put(Shape({(x + dx, y + dy): n for (x, y), n in form.items()}), m, near=lambda x, y: got[x - dx, y - dy][1] + base, part=join, actor=line, figure=name.split('/')[0] if figure else name if line else None,
                   off=lambda x, y: (off(x, y) if callable(off) else off) - (crease if (x - dx, y - dy) in cut else 0), **{'thick': 9, **k})
         return f
 
@@ -93,6 +94,16 @@ class View:
         def dot(p):
             return (math.floor(p[0]), math.floor(p[1])) if isinstance(p[0], (int, float)) else [dot(q) for q in p]
         return dot(self.marks[mark])
+
+    def side(self, mark, day, dx=0, dy=0):
+        """fn(x, y) -> how many dots a place lies off a long axis (a mark of two points or more), + on the side of the light.
+        A blade, a feather, a leaf or a scale is split along it: one half light, the other in shade."""
+        (x0, y0), (x1, y1) = self.marks[mark][0][:2], self.marks[mark][-1][:2]
+        d = math.hypot(x1 - x0, y1 - y0) or 1
+        a, b = (y1 - y0) / d, (x0 - x1) / d
+        if a * day.key[0] + b * day.key[1] < 0:
+            a, b = -a, -b
+        return lambda x, y: (x + .5 - dx - x0) * a + (y + .5 - dy - y0) * b
 
     def facing(self, part, soft=0):
         """{(x, y): direction the surface faces}, to lay tones that the light alone does not make (glass, jelly)"""
@@ -105,23 +116,30 @@ class View:
             x, y = max(sorted(self.px[part]), key=lambda q: round(sum(a * b for a, b in zip(self.px[part][q][0], half)), 2) + .001 * self.px[part][q][1])
             f.dots(x + dx, y + dy, rows, {'w': (mat, step)})
 
-    def line(self, f, pts, part, mat, step=SHADE, dx=0, dy=0):
-        """A line on the surface of a part, through points of a mark: only the dots that can be seen from here are laid."""
+    def along(self, pts, part):
+        """the dots of a part that a line through the points of a mark runs over, as far as they can be seen from here"""
+        out = []
         for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
             n = max(1, math.ceil(max(abs(x1 - x0), abs(y1 - y0))))
             for i in range(n + 1):
                 t = i / n
-                x, y, z = math.floor(x0 + (x1 - x0) * t), math.floor(y0 + (y1 - y0) * t), z0 + (z1 - z0) * t
-                if (x, y) in self.px.get(part, ()) and z > self.px[part][x, y][1] - 1.4:
-                    f.dots(x + dx, y + dy, ['k'], {'k': (mat, step)})
+                q, z = (math.floor(x0 + (x1 - x0) * t), math.floor(y0 + (y1 - y0) * t)), z0 + (z1 - z0) * t
+                if q in self.px.get(part, ()) and z > self.px[part][q][1] - 1.4 and q not in out:
+                    out.append(q)
+        return out
 
-    def fingers(self, f, mark, part, mat, step=SHADE, dx=0, dy=0):
-        """The lines between four fingers. Where a finger is under two dots wide only the outer two are drawn, under one dot none:
-        lines without room between them turn a hand into a dark lump."""
+    def line(self, f, pts, part, mat, step=SHADE, dx=0, dy=0):
+        """A line of one tone on the surface of a part, through the points of a mark."""
+        for x, y in self.along(pts, part):
+            f.dots(x + dx, y + dy, ['k'], {'k': (mat, step)})
+
+    def fingers(self, f, mark, part, dx=0, dy=0):
+        """The lines between four fingers, one tone darker than the skin they lie on. Where a finger is under two dots wide only the outer
+        two are drawn, under one dot none: lines without room between them turn a hand into a dark lump."""
         gaps = self.marks[mark]
         room = math.dist(gaps[0][1][:2], gaps[1][1][:2])
-        for g in gaps if room >= 2 else gaps[::2] if room >= 1 else ():
-            self.line(f, g if room >= 2 else g[1:], part, mat, step - 1 if room >= 2 else step, dx, dy)
+        for x, y in {q for g in (gaps if room >= 2 else gaps[::2] if room >= 1 else ()) for q in self.along(g if room >= 2 else g[1:], part)}:
+            f.off[(y + dy) * f.w + x + dx] -= 1
 
 
 def _pinholes(ids, w, h, figure, planes, most=3):

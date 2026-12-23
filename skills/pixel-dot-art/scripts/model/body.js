@@ -64,10 +64,10 @@ export function trunkForm(b, girth = 1) {
   S.egg(C(-.3, 0, .4), [7*g, 9.9*g, 10], C.T); for (const s of [-1, 1]) S.egg(C(4*g, s*4.1*g, 3.2), [3.9*g, 4.7*g, 3.9], C.T, 2.5).egg(C(-3.9*g, s*4.6*g, 2.6), [3.6*g, 5*g, 6.4], C.T);
   S.egg(M(1.5*g, 0, 0), [7.9*g, 9*g, 8], M.T).egg(P(0, 0, .6), [6.7*g, 8.7*g, 6], P.T); for (const k of ['R', 'L']) S.bone(neck, sh[k], 3, 3.8*g).egg(sh[k], 4.6*g); return S;
 }
-/** both legs with the seat, wide enough for cloth; girth 1 = loose trousers */
-export function legForm(b, girth = 1) {
+/** both legs with the seat, wide enough for cloth; girth 1 = loose trousers. only: 'R' or 'L' for one leg, so that the far one can be painted darker */
+export function legForm(b, girth = 1, only) {
   const S = new Solid(2.4), g = girth;
-  for (const { hip, knee, ankle, back } of Object.values(b.leg)) S.bone(hip, mix(hip, knee, .55), 6.5*g, 5.6*g).bone(mix(hip, knee, .5), knee, 5.7*g, 4.5*g).egg(add(knee, back, -.6), 4.5*g).bone(knee, mix(knee, ankle, .4), 4.4*g, 4.6*g)
+  for (const { hip, knee, ankle, back } of only ? [b.leg[only]] : Object.values(b.leg)) S.bone(hip, mix(hip, knee, .55), 6.5*g, 5.6*g).bone(mix(hip, knee, .5), knee, 5.7*g, 4.5*g).egg(add(knee, back, -.6), 4.5*g).bone(knee, mix(knee, ankle, .4), 4.4*g, 4.6*g)
     .egg(add(mix(knee, ankle, .3), back, 1.4), 4.1*g).bone(mix(knee, ankle, .4), mix(knee, ankle, .72), 4.6*g, 4.3*g);
   return S.egg(b.P(0, 0, 0), [6.9*g, 8.9*g, 6.3], b.P.T);
 }

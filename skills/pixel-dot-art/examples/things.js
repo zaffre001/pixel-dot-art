@@ -16,7 +16,7 @@ const WORK = [43.5, -2, 37.6];                                     // the hot ir
 export function smith(name = 'lift') {
   const Q = SMITH[name], b = pose(Q), { P, C, mid, H, shoulder: sh, leg, hand } = b, G = group('smith'), { part, marks } = G, tong = unit(sub(WORK, Q.L.at));
   hold(b, 'R', { ...Q.R, r: 1.5 }); hold(b, 'L', { ...Q.L, axis: tong, wrist: [-.62, .1, .7], r: 1.1 });
-  const trunk = trunkForm(b), legs = legForm(b), both = ['R', 'L'];
+  const trunk = trunkForm(b), both = ['R', 'L'];
 
   // legs
   for (const k of both) {
@@ -24,8 +24,8 @@ export function smith(name = 'lift') {
     part('boot'+k, 'HIDE', bootForm(b, k)); part('cuff'+k, 'HIDE', new Solid(1).drum(add(ankle, shin, 7), along(shin, J.T[0]), 5.4, 1.4, .8));
     part('strap'+k, 'DARK', new Solid(.4).drum(st, along(add(shin, J.T[0], .9), J.T[1]), 3.95, .75, .4), { weight: 1.3 });
   }
-  legs.relief(folds(both.flatMap((k) => { const g = leg[k], th = unit(sub(g.hip, g.knee)); return [[mix(g.knee, g.ankle, .66), add(g.shin, [0, k === 'R' ? -1 : 1, 0], .35), 5.2, .75, 9], [g.knee, add(th, g.shin, .3), 6, .55, 8], [g.hip, add(th, [0, 1, 0], .5), 7, .5, 9]]; })));
-  part('trousers', 'IRON', legs);
+  const pleats = folds(both.flatMap((k) => { const g = leg[k], th = unit(sub(g.hip, g.knee)); return [[mix(g.knee, g.ankle, .66), add(g.shin, [0, k === 'R' ? -1 : 1, 0], .35), 5.2, .75, 9], [g.knee, add(th, g.shin, .3), 6, .55, 8], [g.hip, add(th, [0, 1, 0], .5), 7, .5, 9]]; }));
+  const legs = legForm(b).relief(pleats); for (const k of both) part('trousers'+k, 'DENIM', legForm(b, 1, k).relief(pleats));
 
   // arms and hands
   for (const k of ['L', 'R']) { part('arm'+k, 'SKIN', armForm(b, k)); part('hand'+k, 'SKIN', hand[k].S, { step: .32 }); marks['fingers'+k] = hand[k].gaps; }

@@ -4,7 +4,7 @@
 
 사람, 동물, 탈것, 공간처럼 **자세와 입체가 중요한 그림은 먼저 three.js로 모형을 만든다.** 화가가 모델을 세워 놓고 그리는 것과 같다.
 팔이 어디서 꺾이는지, 손가락이 자루를 어떻게 감싸는지, 앞치마가 허벅지 위로 어떻게 걸리는지를 머릿속에서 지어내지 않고 모형에서 읽는다.
-모형은 형태만 맡는다. 색과 명암은 `lit.py`가 정하고, 눈·입·못처럼 두 점보다 작은 것은 손으로 찍는다.
+모형은 형태만 맡는다. 색과 톤은 [`coloring.md`](coloring.md)의 규칙대로 `lit.py`가 정하고, 눈·입·못처럼 두 점보다 작은 것은 손으로 찍는다.
 
 three.js(r170)는 스킬에 들어 있다. Node.js와 네트워크는 필요 없고, **Chrome·Chromium·Edge 중 하나**만 있으면 된다. 파이썬이 창 없이 열고 닫는다.
 
@@ -57,13 +57,13 @@ export const views = { mug: () => ({ size: [34, 34], eye: flat(34, 34, { pitch: 
 from dotlib.lit import DAYS, Frame, Mat
 from dotlib.model import Reference
 
-M = {'CLAY': Mat('#b8654c'), 'BLUE': Mat('#40709f'), 'TEA': Mat('#8c5a34', .3), 'WHITE': Mat('#ffffff', flat=True)}   # 재질마다 고유색 하나
+M = {'CLAY': Mat('#c4664a'), 'BLUE': Mat('#3e6fc4'), 'TEA': Mat('#8c5a34'), 'WHITE': Mat('#ffffff', flat=True)}   # 재질마다 중간색 하나
 
 def draw():
     v = Reference(__file__)['mug']                                      # mug.ref의 'mug' 장면
     f = Frame(v.w, v.h, DAYS['day'])
     v.put(f, M, {'body': dict(soft=1), 'band': dict(line=False, thick=1), 'tea': dict(line=False)})   # 부분마다 다루는 법
-    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # 반짝임
+    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # 유약의 반짝임
     return f
 ```
 
@@ -125,17 +125,19 @@ part('armR', 'SKIN', armForm(b, 'R')); part('handR', 'SKIN', b.hand.R.S, { step:
 
 | 설정 | 뜻 |
 |---|---|
-| `soft` | 명암을 계산하기 전에 형태를 고르는 횟수. 천 1–6. 자잘한 얼룩이 넓은 면이 된다 |
+| `soft` | 톤을 놓기 전에 형태를 고르는 횟수. 천 1–6. 자잘한 얼룩이 넓은 면이 된다 |
 | `fold` | 이보다 깊이 접힌 곳만 어두운 선이 된다. 인물 .55, 손·얼굴 0(손으로 그린다), 0이면 없음 |
 | `line` | 윤곽선. 몸에 붙은 작은 것(끈, 소매, 고리)은 `False` |
 | `join` | 함께 붙은 부분의 이름. 둘 사이에 그림자가 지지 않는다 (콧수염 → 수염) |
-| `off, thick, least, face, texture, fix, tone` | `f.put`과 같다 (`lit-style.md` 3장) |
+| `far` | 먼 쪽 팔다리 `2`(어두운 세 톤만), 한 겹 뒤의 옷자락 `1`. 두 다리를 다르게 칠하려면 모형에서 부분을 나눈다: `legForm(b, 1, 'L')` |
+| `off, thick, least, face, texture, fix, tone, top, wide, flat` | `f.put`과 같다 (`lit-style.md` 3장) |
 
 손으로 찍기:
 - `v.at('smith/eyes')` — 이름표가 떨어진 도트. 눈·코·입을 `f.dots`로 찍는다. **얼굴은 모형의 명암에 맡기지 말고 꼭 직접 찍는다.**
-- `v.fingers(f, 'smith/fingersR', 'smith/handR', SKIN)` — 손가락 사이 선. 손이 작으면 알아서 줄인다.
+- `v.fingers(f, 'smith/fingersR', 'smith/handR')` — 손가락 사이 선. 그 자리의 피부보다 한 톤 어둡다. 손이 작으면 알아서 줄인다.
 - `v.glint(f, 부분, 재질)` — 빛이 되비치는 자리에 반짝임. `v.line(f, v.marks[...], 부분, 재질, 단계)` — 겉면을 따라가는 선.
-- `v.facing(부분)` — 도트마다 면의 방향. 유리나 젤리처럼 명암을 직접 정할 때.
+- `v.side('knight/ridge', f.day)` — 긴 축에서 떨어진 거리(빛 쪽이 +). 칼날, 깃털, 잎을 밝은 쪽과 그늘 쪽으로 가를 때 `tone`과 함께 쓴다.
+- `v.facing(부분)` — 도트마다 면의 방향. 톤을 직접 정할 때.
 
 견본: `examples/things.js` + `things.py`(인물 둘, 생물, 아이템), `examples/forge.js` + `forge.py`(방 하나, 두 자세, 세 시간대).
 
@@ -156,7 +158,7 @@ part('armR', 'SKIN', armForm(b, 'R')); part('handR', 'SKIN', b.hand.R.S, { step:
 - 정면에서 두 팔을 몸 앞에 둔다 → 그림자가 덩어리 하나가 된다. `place`의 yaw를 돌려 가장 잘 읽히는 쪽을 찾는다. 정해진 각도는 없다.
 - 머리카락을 한 덩어리로 만든다 → 투구처럼 보인다. 굵은 가닥 여러 개를 방향을 달리해 얹는다.
 - 바람을 한 방향으로만 준다 → 천이 판자처럼 뻗는다. `wind`에 자리마다 다른 값을 주는 함수를 쓴다.
-- 얼굴의 굴곡을 살리려고 `fold`를 켠다 → 늙고 지저분해진다. 얼굴은 두 톤과 손으로 찍은 눈·눈썹·입이면 된다.
+- 얼굴의 굴곡을 살리려고 `fold`를 켠다 → 늙고 지저분해진다. 얼굴은 옷과 같은 톤에 손으로 찍은 눈·눈썹·입이면 된다.
 - 부분 하나의 모형이 느리다 → `step`을 키운다. 멀거나 큰 것은 .8–1이면 충분하다.
 
 ## 9. Chrome이 없을 때

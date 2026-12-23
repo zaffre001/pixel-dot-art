@@ -6,36 +6,38 @@
 
 The model says which dots a thing covers, how it is turned and what lies in front. Here the materials are chosen, and everything smaller
 than two dots is laid by hand at the marks of the model: eyes, brows, a mouth, rivets, reflections.
-Faces keep to the same two or three tones as the clothes: a face shaded finer looks as if it came from a photograph.
+Each material is one middle colour; its other tones and where they go follow references/coloring.md. Faces have the same five tones as the clothes:
+a face shaded finer looks as if it came from a photograph.
 """
-from dotlib.lit import BASE, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Mat, math
+from dotlib.lit import BASE, BRIGHT, DAYS, DEEP, INK, LIGHT, SHADE, Frame, Mat, math
 from dotlib.model import Reference
 
 DAY = DAYS['day']
-M = {'SKIN': Mat('#d39c7e', flesh=True), 'HAIR': Mat('#9a5a34', .2), 'BEARD': Mat('#c0702c', .2), 'EYE': Mat('#39455f'), 'WHITE': Mat('#ffffff', flat=True),
-     'LINEN': Mat('#d6d2c8', .25), 'RED': Mat('#b9443c', .15), 'BLUE': Mat('#40709f', .1), 'WINE': Mat('#a93350', .5), 'HIDE': Mat('#7a4d38'), 'DARK': Mat('#553629'),
-     'STEEL': Mat('#9aa3b4'), 'IRON': Mat('#4c5468'), 'GOLD': Mat('#cda045', .1), 'WOOD': Mat('#a06a45'), 'PALE': Mat('#cf9c68'), 'HOT': Mat('#ffd75a', flat=True),
-     'JELLY': Mat('#b4609c', .45), 'LEAF': Mat('#5f8a3c', .3), 'GLASS': Mat('#a9ccd2', .4), 'GEM': Mat('#40709f', .5), 'SOOT': Mat('#5a3a38')}
-KEEP = [(M[n], s) for n in ('SKIN', 'HAIR', 'BEARD', 'STEEL', 'IRON', 'HIDE', 'RED', 'GOLD', 'LINEN') for s in (LIGHT, BASE, SHADE)] + [(M['EYE'], INK), (M['WHITE'], BASE), (M['SKIN'], DEEP), (M['HOT'], BASE)]
+# one middle tone for each material, as it is seen; every cloth keeps a hue of its own (references/coloring.md, rule 11)
+M = {'SKIN': Mat('#e3a373', 'skin'), 'HAIR': Mat('#b8602c', 'hair'), 'BEARD': Mat('#cc5f22', 'hair'), 'LINEN': Mat('#c9c2d8'), 'RED': Mat('#cc3440'), 'BLUE': Mat('#3e6fc4'), 'WINE': Mat('#b32a50'),
+     'HIDE': Mat('#8f5532'), 'DARK': Mat('#6b3c26'), 'STEEL': Mat('#8f9fce', 'metal'), 'IRON': Mat('#5b6690', 'metal'), 'DENIM': Mat('#46558c'), 'GOLD': Mat('#dba136', 'metal'), 'WOOD': Mat('#b87a3e'), 'PALE': Mat('#e4b474'),
+     'JELLY': Mat('#d264b4'), 'LEAF': Mat('#5a9a3c'), 'GLASS': Mat('#a6cfe0', 'metal'), 'GEM': Mat('#3e6fc4', 'metal'),
+     'SOOT': Mat('#4c3440'), 'HOT': Mat('#ffd75a', flat=True), 'WHITE': Mat('#ffffff', flat=True)}
+KEEP = [(M[n], s) for n in ('SKIN', 'HAIR', 'BEARD', 'STEEL', 'HIDE', 'RED', 'GOLD', 'LINEN') for s in (DEEP, SHADE, BASE, LIGHT, BRIGHT)] + [(M['WHITE'], BASE), (M['HOT'], BASE)]
 
-# how each part is handled: small things worn on the body get no outline of their own, cloth is calmed, hands get their lines by hand
-QUIET = dict(line=False, thick=1)
-LOOK = {'apron': dict(soft=6, fold=.3, least=14, thick=4), 'shirt': dict(soft=1, fold=.4, least=9), 'trousers': dict(soft=1, fold=.4, least=9), 'head': dict(soft=1, fold=0), 'neck': dict(fold=0, line=False),
-        'handR': dict(fold=0), 'handL': dict(fold=0), 'armR': dict(fold=.3), 'armL': dict(fold=.3), 'beard': dict(fold=.2), 'tash': dict(fold=0, off=1, join='beard', **QUIET), 'brows': dict(fold=0, line=False, thick=0),
-        'cap': dict(soft=1, fold=.5), 'rim': dict(fold=0, off=-1, **QUIET), 'log': dict(soft=1, fold=.4), 'body': dict(fold=.5), 'hammer': dict(thick=3), 'haft': dict(thick=3), 'tongs': dict(thick=2), 'iron': dict(thick=1), 'bootR': dict(fold=0), 'bootL': dict(fold=0),
-        **{k: QUIET for k in ('rollR', 'rollL', 'cuffR', 'cuffL', 'strapR', 'strapL', 'braceR', 'braceL', 'tie', 'hoop', 'rings')},
-        'cape': dict(soft=2, fold=.3, least=12, thick=3), 'skirt': dict(soft=1, fold=.3, least=8), 'hair': dict(fold=.3, least=5), 'knight/rim': dict(fold=0, thick=1), 'shield': dict(fold=0, thick=3), 'boss': dict(thick=1),
-        'blade': dict(fold=0, soft=1, thick=2), 'plate': dict(fold=.3, soft=1), 'belt': QUIET, 'hoop1': dict(line=False, thick=2), 'hoop2': dict(line=False, thick=2)}
+# how each part is handled. The left side of both figures is turned away or toward us: what lies on the far side gets the three dark tones only
+CALM, FAR = dict(soft=1, fold=.4), dict(far=2)
+LOOK = {'apron': dict(soft=5, fold=.3, least=12, wide=True, thick=4), 'shirt': CALM, 'trousersR': CALM, 'trousersL': {**CALM, **FAR}, 'cuffL': FAR, 'bootL': FAR, 'head': dict(soft=1, fold=0), 'neck': dict(fold=0),
+        'handR': dict(fold=0), 'handL': dict(fold=0), 'armR': dict(fold=.3), 'smith/armL': dict(fold=.3, **FAR), 'smith/sleeveL': FAR, 'rollL': FAR, 'beard': dict(fold=.2), 'tash': dict(fold=0, off=1, join='beard', line=False),
+        'brows': dict(fold=0, line=False, thick=0), 'cap': dict(soft=1, fold=.5), 'rim': dict(fold=0), 'log': dict(soft=1, fold=.4), 'body': dict(fold=.5), 'hammer': dict(thick=3), 'haft': dict(thick=3),
+        'tongs': dict(thick=2), 'iron': dict(thick=1, line=False), 'tie': dict(line=False),
+        'cape': dict(soft=3, fold=.45, least=12, far=1, thick=3), 'skirt': dict(soft=1, fold=.3, least=6), 'hair': dict(fold=.3, least=4), 'knight/rim': dict(fold=0), 'shield': dict(fold=0, thick=3),
+        **{'knight/' + k + 'R': FAR for k in ('sleeve', 'fore', 'elbow', 'cuff', 'hose', 'thigh', 'knee', 'shin', 'foot')}}
 
 
 def ink(hair):
     """letters for a face, all from the materials the figure already has"""
-    return {'e': (M['EYE'], INK), 'w': (M['WHITE'], BASE), 'b': (hair, DEEP), 'L': (M['SKIN'], LIGHT), 'n': (M['SKIN'], BASE), 's': (M['SKIN'], SHADE), 'd': (M['SKIN'], DEEP), 'm': (hair, INK)}
+    return {'e': (hair, INK), 'w': (M['WHITE'], BASE), 'b': (hair, DEEP), 'L': (M['SKIN'], BRIGHT), 'n': (M['SKIN'], LIGHT), 's': (M['SKIN'], SHADE), 'd': (M['SKIN'], DEEP), 'm': (hair, DEEP)}
 
 
-def hands(f, v, who, mat, dx=0, dy=0):
+def hands(f, v, who, dx=0, dy=0):
     for k in 'RL':
-        v.fingers(f, f'{who}/fingers{k}', f'{who}/hand{k}', mat, dx=dx, dy=dy)
+        v.fingers(f, f'{who}/fingers{k}', f'{who}/hand{k}', dx=dx, dy=dy)
 
 
 def smith_face(f, v, dx=0, dy=0):
@@ -52,13 +54,14 @@ def smith_face(f, v, dx=0, dy=0):
 
 def smith(f, v):
     v.put(f, M, LOOK)
-    hands(f, v, 'smith', M['SKIN'])
+    hands(f, v, 'smith')
     smith_face(f, v)
 
 
 def knight(f, v):
-    v.put(f, M, LOOK)
-    hands(f, v, 'knight', M['HIDE'])
+    off = v.side('knight/ridge', f.day)                                    # the blade is split along its ridge; brightest right inside the lit edge
+    v.put(f, M, {**LOOK, 'blade': dict(thick=2, tone=lambda x, y: BRIGHT if off(x, y) > 1.1 else LIGHT if off(x, y) > 0 else SHADE if off(x, y) > -1.6 else DEEP)})
+    hands(f, v, 'knight')
     k = ink(M['HAIR'])
     (x1, y1), (x2, y2), (xn, yn), (x, y) = *v.at('knight/eyes'), v.at('knight/nose'), v.at('knight/mouth')
     f.dots(x1, y1 - 1, ['e', 'e'], k)
@@ -66,25 +69,15 @@ def knight(f, v):
     f.dots(x2 - 1, y2 - 3, ['.bbb'], k)
     f.dots(xn, yn, ['ns'], k)
     f.dots(x, y, ['dd'], k)
-    v.line(f, v.marks['knight/ridge'], 'knight/blade', M['STEEL'], LIGHT)
-    for part in ('pauldronAR', 'pauldronAL', 'plate', 'kneeR', 'kneeL', 'rim', 'boss'):
-        v.glint(f, 'knight/' + part, M['WHITE'])
     for a, b in v.at('knight/studs'):
         f.dots(a, b, ['g'], {'g': (M['GOLD'], BASE)})
 
 
 def slime(f, v):
-    """light goes through it: the side toward the light is the deeper one, the far lower side glows"""
-    face, (lx, ly, lz) = v.facing('slime/body', 5), DAY.key
-
-    def tone(a, b):
-        n = face.get((a, b))
-        t = n[0] * lx + n[1] * ly + n[2] * lz if n else 0
-        return SHADE if t > .74 else BASE if t > .22 else LIGHT
-    v.put(f, M, {'body': dict(fold=0, tone=tone)})
-    k = {'w': (M['WHITE'], BASE), 'e': (M['EYE'], INK)}
+    v.put(f, M, {'body': dict(soft=4, fold=0, wide=True)})
+    k = {'w': (M['WHITE'], BASE), 'e': (M['WINE'], INK)}
     x, y = v.at('slime/shine')
-    f.dots(x - 3, y - 1, ['.www', 'www.', 'ww..', '....', 'w...'], k)
+    f.dots(x - 3, y - 1, ['.www', 'www.', 'ww..', '....', 'w...'], k)          # wet: the window of the light itself is reflected
     for a, b in v.at('slime/eyes'):
         f.dots(a - 1, b - 1, ['ee.', 'ewe', 'eee', '.e.'], k)
     a, b = v.at('slime/mouth')
@@ -92,41 +85,36 @@ def slime(f, v):
 
 
 def apple(f, v):
-    v.put(f, M, {'fruit': dict(soft=2, fold=0, least=8), 'leaf': dict(soft=1, fold=0), 'stem': dict(thick=2)})
-    x, y = v.at('apple/shine')
-    f.dots(x - 1, y - 1, ['.ww', 'ww.', 'w..', '...', 'w..'], {'w': (M['WHITE'], BASE)})
-    v.line(f, v.marks['apple/vein'], 'apple/leaf', M['LEAF'], SHADE)
+    off = v.side('apple/vein', f.day)                                      # a leaf is split along its vein
+    v.put(f, M, {'fruit': dict(soft=2, fold=0, least=8), 'leaf': dict(tone=lambda x, y: BRIGHT if off(x, y) > 1.4 else LIGHT if off(x, y) > 0 else SHADE), 'stem': dict(thick=2)})
 
 
 def potion(f, v):
-    """the glass is empty above the level; below it the far side of the wine glows"""
+    """the glass is empty above the level; wine and glass take the light from the same side"""
     (x, y), level = v.at('potion/middle'), v.at('potion/level')[1]
-
-    def tone(a, b):
-        if b < level:
-            return BASE if a < x + 5 else SHADE
-        d = math.hypot(a + .5 - x, b + .5 - y)
-        return SHADE if d > 11 else LIGHT if b == level or (a - x) + (b - y) > 8 else DEEP if (a - x) + (b - y) < -7 else BASE if (a - x) + (b - y) > 0 else SHADE
-    v.put(f, M, {'flask': dict(fold=0, mat=lambda a, b: M['WINE'] if b >= level and math.hypot(a + .5 - x, b + .5 - y) < 11 else M['GLASS'], tone=tone), 'lip': dict(fold=0), 'cork': dict(fold=0), 'string': QUIET})
+    v.put(f, M, {'flask': dict(fold=0, mat=lambda a, b: M['WINE'] if b >= level and math.hypot(a + .5 - x, b + .5 - y) < 11 else M['GLASS']), 'lip': dict(fold=0), 'cork': dict(fold=0)})
+    f.dots(x - 9, level, ['L' * 19], {'L': (M['WINE'], BRIGHT)})
     x, y = v.at('potion/shine')
     f.dots(x - 1, y - 2, ['..ww', '.ww.', 'ww..', 'w...', '....', 'w...'], {'w': (M['WHITE'], BASE)})
 
 
 def mushroom(f, v):
     calm = dict(soft=2, fold=0, least=8)
-    v.put(f, M, {'cap': calm, 'cap2': calm, 'stem': dict(soft=1, fold=0), 'stem2': dict(fold=0), 'gills': dict(fold=.2, line=False), 'gills2': dict(fold=.2, line=False), 'ruff': QUIET, 'ruff2': QUIET,
-                 'spots': dict(mat=M['LINEN'], fold=0, **QUIET), 'spots2': dict(mat=M['LINEN'], fold=0, **QUIET)})
+    v.put(f, M, {'cap': calm, 'cap2': calm, 'stem': dict(soft=1, fold=0), 'stem2': dict(fold=0), 'gills': dict(fold=.2), 'gills2': dict(fold=.2),
+                 'spots': dict(mat=M['LINEN'], fold=0, line=False), 'spots2': dict(mat=M['LINEN'], fold=0, line=False)})
 
 
 def chest(f, v):
-    v.put(f, M, {'*': dict(fold=0), 'inside': dict(line=False, fold=.25), 'planks': dict(thick=20), 'coins': dict(fold=.3, line=False, thick=2, off=-1), 'heap': dict(line=False, off=-1), 'gem': dict(thick=2), 'lock': dict(thick=2), 'bands': dict(thick=20), 'lidbands': dict(thick=3)})
+    box, coin = dict(fold=0, flat=True), Mat(M['GOLD'].color)                # coins lie in a heap: the heap has the tones, not each coin
+    v.put(f, M, {'*': dict(fold=0), 'inside': dict(mat=M['DARK'], fold=.25, far=2), 'planks': {**box, 'thick': 20}, 'bands': {**box, 'thick': 20}, 'lidbands': dict(thick=3), 'lid': dict(fold=.3),
+                 'coins': dict(mat=coin, soft=3, thick=2, join='heap'), 'heap': dict(mat=coin, soft=3), 'gem': dict(thick=2), 'lock': {**box, 'thick': 2}})
     x, y = v.at('chest/key')
     f.dots(x, y - 1, ['kk', 'kk', 'k.'], {'k': (M['IRON'], INK)})
     for a, b in v.at('chest/nails'):
         f.dots(a, b, ['w'], {'w': (M['STEEL'], LIGHT)})
     for a, b in v.at('chest/coins'):                                       # the topmost coins, each with its own edge
         if f.part[b * f.w + a] in ('chest/coins', 'chest/heap'):
-            f.dots(a - 2, b - 1, ['.gg.', 'gwgd', '.dd.'], {'g': (M['GOLD'], LIGHT), 'd': (M['GOLD'], SHADE), 'w': (M['WHITE'], BASE)})
+            f.dots(a - 2, b - 1, ['.gg.', 'gwgd', '.dd.'], {'g': (M['GOLD'], LIGHT), 'd': (M['GOLD'], SHADE), 'w': (M['GOLD'], BRIGHT)})
     x, y = v.at('chest/gem')
     f.dots(x - 1, y - 1, ['w'], {'w': (M['WHITE'], BASE)})
 

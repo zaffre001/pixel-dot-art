@@ -7,11 +7,11 @@
 ![Inside a forge: a red-bearded smith lifting a hammer over the anvil, a fire burns in a brick hearth, a water butt and a bench stand by](assets/forge.png)
 
 Like a painter with a sitter, the agent first **builds a model in three.js** and checks pose and form on it.
-Looking at that model, it writes a Python script that chooses the materials and lays the face and the small things; the engine **computes light, shadow and colour** and draws the dots.
+Looking at that model, it writes a Python script that chooses the materials and lays the face and the small things; the engine **splits every material into five tones** and draws the dots.
 
 ![From left: the smith as a clay model, the black figure that tests the pose, and the dots drawn from them](assets/model.png)
 
-Below is the same forge at other hours of the light. At night the hearth and the lantern light the room.
+Below is the same forge at other hours. The tones stay nearly the same and only the ramps of the colours are swapped. At night the hearth and the lantern light the room.
 
 ![The same picture before sunset](assets/forge_golden.png)
 
@@ -22,15 +22,15 @@ Below is the same forge at other hours of the light. At night the hearth and the
 | Rule | What it means |
 |---|---|
 | Model first | People, animals and rooms are built in three dimensions before they are drawn. No colour before the black figure alone tells what is happening |
-| Computed light | One sun or moon, plus lamps: lit faces, shade and cast shadows are computed from the form. No hand-painted shading, so everything belongs to one scene |
-| One local colour | Each material gets a single mid-tone. Sunlight makes its lit face, skylight its shade |
+| Shadow first | The shade is one large connected shape; light tones go only where it is not. Overlapping pieces are told apart by shade, not by lines |
+| Five tones | Each material gets one middle colour; the other four follow from rules for lightness and hue |
+| Bands make the material | Cloth gets darker one step at a time, metal gets dark and then light again, and hair is lighter the farther forward a strand lies |
 | Texture | Things wear in their own units: blocks, boards, tiles. No round stains |
-| Planes | Sky → far → middle → where things happen → right in front. Farther means paler and simpler |
-| Few colours | Only the colours the light really made are kept (5–30 for a single subject, 24–96 for a scene) |
+| Planes | Sky → far → middle → where things happen → right in front. Farther means fewer light tones and less detail |
 | Fixed grid | Dot sizes never mix inside one picture |
 | Cleanup | Lone dots without a meaning (dust) are removed and checked to be zero. Dots with a name, such as rivets, glints and eyes, are laid by hand and stay |
 
-The principles are distilled from [Pixelcore](https://github.com/xikhar/pixelcore) (MIT); colour follows James Gurney's *Color and Light* and Pixelcore.
+The first rule for colour is the [colouring know-how](skills/pixel-dot-art/references/coloring.en.md). The other principles, such as planes, shadows and texture, are distilled from [Pixelcore](https://github.com/xikhar/pixelcore) (MIT).
 A fixed 16-color palette, dithering and a PICO-8 game look can be chosen too.
 
 No image model and no external API. It runs on the **Python 3.8+ standard library**; only the step that builds a model opens
@@ -131,18 +131,19 @@ export const views = { mug: () => ({ size: [34, 34], eye: flat(34, 34, { pitch: 
 from dotlib.lit import DAYS, Frame, Mat
 from dotlib.model import Reference
 
-M = {'CLAY': Mat('#b8654c'), 'BLUE': Mat('#40709f'), 'TEA': Mat('#8c5a34', .3), 'WHITE': Mat('#ffffff', flat=True)}   # one local colour for each material
+M = {'CLAY': Mat('#c4664a'), 'BLUE': Mat('#3e6fc4'), 'TEA': Mat('#8c5a34'), 'WHITE': Mat('#ffffff', flat=True)}   # one middle colour for each material
 
 def draw():
     v = Reference(__file__)['mug']                                      # the view 'mug' of mug.ref
     f = Frame(v.w, v.h, DAYS['day'])
     v.put(f, M, {'body': dict(soft=1), 'band': dict(line=False, thick=1), 'tea': dict(line=False)})   # how each part is handled
-    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # a reflection
+    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # the glaze shines
     return f
 ```
 
 You can also draw from flat shapes without a model ([`lit-style.en.md`](skills/pixel-dot-art/references/lit-style.en.md), section 3).
 
+- Colouring rules: [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md)
 - Building models: [`references/model.en.md`](skills/pixel-dot-art/references/model.en.md)
 - Style guide and functions: [`references/lit-style.en.md`](skills/pixel-dot-art/references/lit-style.en.md)
 - 16-color, retro and PICO-8 mode, image conversion: [`references/classic-style.en.md`](skills/pixel-dot-art/references/classic-style.en.md),

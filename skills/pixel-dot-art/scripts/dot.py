@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel 'dot' art generator -- fixed grid, light computed from form, few colors, clean dots.
+"""Pixel 'dot' art generator -- fixed grid, five tones for each material placed by its form, clean dots.
 
 Commands
   model    MODEL.js            build a three.js reference model in Chrome: clay picture + MODEL.ref for the drawing script
@@ -112,7 +112,7 @@ class _Colors:
 
 def cmd_paint(args):
     """SCRIPT defines draw() -> Frame, or {name: Frame} for sprites that share their colors.
-    Colors: palette(*args) if the script has it, else PALETTE, else the few colors the light really makes
+    Colors: palette(*args) if the script has it, else PALETTE, else the tones that the picture really uses
     (KEEP = ((mat, step), ...) names small accents that must not be merged away)."""
     import importlib.util
     from dotlib import lit

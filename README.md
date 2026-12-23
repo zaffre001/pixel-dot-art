@@ -7,11 +7,11 @@
 ![대장간 안: 모루 앞에서 망치를 치켜든 붉은 수염의 대장장이, 불이 타는 벽돌 화덕, 물통과 작업대](assets/forge.png)
 
 화가가 모델을 세워 놓고 그리듯이, 에이전트가 먼저 **three.js로 입체 모형을 만들어** 자세와 형태를 확인합니다.
-그 모형을 보며 파이썬 스크립트로 재질을 고르고 얼굴과 작은 것을 찍으면, 엔진이 **빛과 그림자와 색을 계산해서** 도트로 그립니다.
+그 모형을 보며 파이썬 스크립트로 재질을 고르고 얼굴과 작은 것을 찍으면, 엔진이 **재질마다 다섯 톤으로 나누어** 도트로 그립니다.
 
 ![왼쪽부터: 찰흙으로 본 대장장이 모형, 자세를 확인하는 검은 그림자, 그것을 보고 그린 도트](assets/model.png)
 
-아래는 같은 대장간에서 빛의 시간대만 바꾼 것입니다. 밤에는 화덕과 등불이 방을 비춥니다.
+아래는 같은 대장간에서 시간대만 바꾼 것입니다. 톤은 거의 그대로 두고 색의 램프만 갈아 끼웁니다. 밤에는 화덕과 등불이 방을 비춥니다.
 
 ![같은 그림의 해 지기 전](assets/forge_golden.png)
 
@@ -22,15 +22,15 @@
 | 규칙 | 내용 |
 |---|---|
 | 모형 먼저 | 사람·동물·방은 입체로 만들어 보고 그립니다. 검은 그림자만으로 무슨 일인지 읽힐 때까지 색으로 넘어가지 않습니다 |
-| 빛은 계산 | 해나 달 하나와 등불이 만드는 밝은 면·그늘·드리운 그림자를 형태에서 계산합니다. 손으로 칠한 명암이 없어 한 장면으로 묶입니다 |
-| 고유색 하나 | 재질마다 중간 톤 하나만 정합니다. 밝은 면은 햇빛을, 그늘은 하늘빛을 받아 색이 만들어집니다 |
+| 그림자 먼저 | 그늘을 하나로 이어진 큰 모양으로 놓고, 밝은 톤은 남은 자리에만 놓습니다. 겹친 조각은 선이 아니라 그늘로 가릅니다 |
+| 다섯 톤 | 재질마다 중간색 하나만 정하면 나머지 네 톤이 명도 간격과 색상 규칙에서 나옵니다 |
+| 재질은 띠의 순서 | 천은 한 칸씩 어두워지고, 금속은 어두워졌다가 다시 밝아지고, 머리카락은 앞 가닥일수록 밝습니다 |
 | 질감 | 벽돌·널빤지·기와처럼 그 물건의 조각 단위로 낡습니다. 둥근 얼룩은 없습니다 |
-| 층 | 하늘 → 먼 곳 → 중간 → 활동하는 곳 → 바로 앞. 멀수록 옅고 단순해집니다 |
-| 적은 색 | 빛이 실제로 만든 색만 추려 거기에 맞춥니다 (단일 그림 5–30색, 장면 24–96색) |
+| 층 | 하늘 → 먼 곳 → 중간 → 활동하는 곳 → 바로 앞. 멀수록 밝은 톤이 빠지고 단순해집니다 |
 | 고정 격자 | 한 그림 안에서 도트 크기가 섞이지 않습니다 |
 | 정리 | 뜻 없는 외톨이 점(먼지)을 지우고 0개인지 확인합니다. 못·반사·눈처럼 이름 있는 점은 손으로 찍어 남깁니다 |
 
-화풍의 원리는 [Pixelcore](https://github.com/xikhar/pixelcore)(MIT)에서 증류했고, 색은 제임스 거니의 『컬러 앤 라이트』와 Pixelcore를 따랐습니다.
+색칠의 첫 번째 규칙은 [색칠하기 노하우](skills/pixel-dot-art/references/coloring.md)입니다. 층, 그림자, 질감 같은 나머지 원리는 [Pixelcore](https://github.com/xikhar/pixelcore)(MIT)에서 증류했습니다.
 16색 고정 팔레트·디더링·PICO-8 게임풍도 고를 수 있습니다.
 
 이미지 생성 모델이나 외부 API가 필요 없습니다. **Python 3.8+ 표준 라이브러리**로 동작하고, 모형을 만드는 단계에서만
@@ -130,18 +130,19 @@ export const views = { mug: () => ({ size: [34, 34], eye: flat(34, 34, { pitch: 
 from dotlib.lit import DAYS, Frame, Mat
 from dotlib.model import Reference
 
-M = {'CLAY': Mat('#b8654c'), 'BLUE': Mat('#40709f'), 'TEA': Mat('#8c5a34', .3), 'WHITE': Mat('#ffffff', flat=True)}   # 재질마다 고유색 하나
+M = {'CLAY': Mat('#c4664a'), 'BLUE': Mat('#3e6fc4'), 'TEA': Mat('#8c5a34'), 'WHITE': Mat('#ffffff', flat=True)}   # 재질마다 중간색 하나
 
 def draw():
     v = Reference(__file__)['mug']                                      # mug.ref의 'mug' 장면
     f = Frame(v.w, v.h, DAYS['day'])
     v.put(f, M, {'body': dict(soft=1), 'band': dict(line=False, thick=1), 'tea': dict(line=False)})   # 부분마다 다루는 법
-    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # 반짝임
+    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # 유약의 반짝임
     return f
 ```
 
 모형 없이 평평한 모양만으로 그릴 수도 있습니다 ([`lit-style.md`](skills/pixel-dot-art/references/lit-style.md) 3장).
 
+- 색칠하는 규칙: [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md)
 - 모형 만드는 법: [`references/model.md`](skills/pixel-dot-art/references/model.md)
 - 화풍 안내와 함수: [`references/lit-style.md`](skills/pixel-dot-art/references/lit-style.md)
 - 16색·레트로·PICO-8 방식과 이미지 변환: [`references/classic-style.md`](skills/pixel-dot-art/references/classic-style.md),

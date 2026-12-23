@@ -4,7 +4,7 @@
 
 For people, animals, vehicles and rooms, for **every picture in which pose and solidity matter, first build a model in three.js.** It is what a painter does who
 puts a sitter in front of the easel. Where an arm bends, how fingers close round a haft, how an apron hangs over a thigh: read it off the model, do not make it up.
-The model gives form only. `lit.py` decides colour, light and shade, and whatever is smaller than two dots (eyes, a mouth, rivets) is laid by hand.
+The model gives form only. `lit.py` decides colours and tones by the rules of [`coloring.en.md`](coloring.en.md), and whatever is smaller than two dots (eyes, a mouth, rivets) is laid by hand.
 
 three.js (r170) comes with the skill. No Node.js and no network are needed, only **one of Chrome, Chromium or Edge**; Python opens it without a window and closes it again.
 
@@ -57,13 +57,13 @@ export const views = { mug: () => ({ size: [34, 34], eye: flat(34, 34, { pitch: 
 from dotlib.lit import DAYS, Frame, Mat
 from dotlib.model import Reference
 
-M = {'CLAY': Mat('#b8654c'), 'BLUE': Mat('#40709f'), 'TEA': Mat('#8c5a34', .3), 'WHITE': Mat('#ffffff', flat=True)}   # one local colour for each material
+M = {'CLAY': Mat('#c4664a'), 'BLUE': Mat('#3e6fc4'), 'TEA': Mat('#8c5a34'), 'WHITE': Mat('#ffffff', flat=True)}   # one middle colour for each material
 
 def draw():
     v = Reference(__file__)['mug']                                      # the view 'mug' of mug.ref
     f = Frame(v.w, v.h, DAYS['day'])
     v.put(f, M, {'body': dict(soft=1), 'band': dict(line=False, thick=1), 'tea': dict(line=False)})   # how each part is handled
-    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # a reflection
+    v.glint(f, 'mug/body', M['WHITE'], rows=['w', 'w'])                 # the glaze shines
     return f
 ```
 
@@ -125,17 +125,19 @@ A `group` with a name counts as a figure: it gets an outline and its folds are r
 
 | Setting | Meaning |
 |---|---|
-| `soft` | how often the form is smoothed before the light is computed. Cloth 1–6. Small patches become broad faces |
+| `soft` | how often the form is smoothed before the tones are placed. Cloth 1–6. Small patches become broad faces |
 | `fold` | only creases deeper than this become a dark line. Figures .55, hands and faces 0 (drawn by hand); 0 = none |
 | `line` | the outline. `False` for small things worn on the body (straps, sleeves, rings) |
 | `join` | name of the part it belongs to; no shadow falls between the two (moustache → beard) |
-| `off, thick, least, face, texture, fix, tone` | as in `f.put` (`lit-style.en.md`, section 3) |
+| `far` | the far arm or leg `2` (only the three dark tones), a panel one layer behind `1`. To paint two legs differently, make them two parts of the model: `legForm(b, 1, 'L')` |
+| `off, thick, least, face, texture, fix, tone, top, wide, flat` | as in `f.put` (`lit-style.en.md`, section 3) |
 
 By hand:
 - `v.at('smith/eyes')` — the dot on which a mark lands. Lay eyes, nose and mouth there with `f.dots`. **Never leave a face to the shading of the model.**
-- `v.fingers(f, 'smith/fingersR', 'smith/handR', SKIN)` — the lines between the fingers; on a small hand it lays fewer.
+- `v.fingers(f, 'smith/fingersR', 'smith/handR')` — the lines between the fingers, one tone darker than the skin there; on a small hand it lays fewer.
 - `v.glint(f, part, material)` — a reflection where the surface throws the light back. `v.line(f, v.marks[...], part, material, step)` — a line along the surface.
-- `v.facing(part)` — the direction of the surface at each dot, for tones you decide yourself (glass, jelly).
+- `v.side('knight/ridge', f.day)` — the distance from a long axis (+ on the side of the light). With `tone` it splits blades, feathers and leaves into a light and a shaded side.
+- `v.facing(part)` — the direction of the surface at each dot, for tones you decide yourself.
 
 Worked examples: `examples/things.js` + `things.py` (two people, a creature, items), `examples/forge.js` + `forge.py` (a room, two poses, three hours).
 
@@ -156,7 +158,7 @@ Worked examples: `examples/things.js` + `things.py` (two people, a creature, ite
 - Both arms in front of the body, seen from the front → the figure is one lump. Turn the yaw in `place` until it reads best. There is no set angle.
 - Hair as one mass → a helmet. Lay several thick locks that point different ways.
 - Wind that blows evenly → cloth sticks out like a board. Give `wind` a function that differs from place to place.
-- `fold` on a face to keep its relief → old and dirty. Two tones and hand-laid eyes, brows and mouth are enough.
+- `fold` on a face to keep its relief → old and dirty. The tones of the clothes and hand-laid eyes, brows and mouth are enough.
 - One part takes long to build → raise its `step`. .8–1 is enough for far or large things.
 
 ## 9. Without Chrome

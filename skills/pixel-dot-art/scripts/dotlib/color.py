@@ -52,3 +52,28 @@ def chroma(lab):
 
 def hue_deg(lab):
     return math.degrees(math.atan2(lab[2], lab[1])) % 360.0
+
+
+def oklch_to_rgb(L, C, h):
+    """OKLCH (hue in degrees) -> 8-bit RGB. A color outside sRGB keeps its
+    lightness and hue and gives up chroma."""
+    def linear(c):
+        a, b = c * math.cos(math.radians(h)), c * math.sin(math.radians(h))
+        l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+        m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+        s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+        return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+    def inside(c):
+        return all(-1e-4 <= v <= 1 + 1e-4 for v in linear(c))
+    L = max(0.0, min(1.0, L))
+    if not inside(C):
+        lo, hi = 0.0, C
+        for _ in range(20):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if inside(mid) else (lo, mid)
+        C = lo
+    return tuple(round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+                 for v in (max(0.0, min(1.0, v)) for v in linear(C)))
