@@ -63,7 +63,7 @@
 
 ![같은 모양과 같은 다섯 색으로 칠한 천과 금속](coloring/material.png)
 
-왼쪽이 천, 오른쪽이 금속이다.
+왼쪽이 천, 오른쪽이 금속이다. 렌더러에서는 재질이나 도형에 `"surface": "metal"`을 적으면 금속 순서로 칠한다.
 
 | 재질 | 띠를 놓는 법 | 가장 밝은 톤의 자리 |
 |---|---|---|
@@ -86,6 +86,8 @@
 
 ![검은 선으로 가른 비늘과 그늘로 가른 비늘](coloring/overlap.png)
 
+렌더러에서는 같은 `group`의 조각마다 `"piece": true`를 적으면 선 대신 쐐기 그늘로 가른다.
+
 ## 5. 먼 것은 램프를 내려 쓴다
 
 > **핵심: 새 색을 만들지 않는다. 같은 램프에서 밝은 톤을 빼면 뒤로 물러난다.**
@@ -97,6 +99,8 @@
 | 옷자락은 한 겹 뒤로 갈 때마다 가장 밝은 톤을 한 칸 내린다 | 앞자락과 뒷자락에 같은 밝은 톤을 쓴다 |
 
 ![먼 날개를 같은 톤으로 칠한 것과 램프를 내려 칠한 것](coloring/depth.png)
+
+렌더러에서는 먼 도형에 `"far": true`를 적는다. 옷자락처럼 한 겹만 뒤면 `"far": 1`이다.
 
 ## 6. 면의 크기에 따라 톤을 나눈다
 
@@ -208,24 +212,34 @@
 
 ## 렌더러로 칠하기
 
-9번과 10번은 렌더러가 해 준다. 재질마다 중간색 하나만 적으면 나머지 네 톤을 만들고, `colorings`에 적은 만큼 색 변형을 뽑는다.
+열한 규칙 가운데 여덟은 렌더러가 맡는다. 재질마다 중간색 하나만 적으면 나머지 네 톤을 만들고, `colorings`에 적은 만큼 색 변형을 뽑는다.
 
 ```json
 "style": "costume",
 "materials": {
-  "cloak": "#a92a35",
-  "trim": {"mid": "#d09a3e", "opposite": "cloak"}
+  "feather": "#c4512f",
+  "plate": {"mid": "#7f92cf", "surface": "metal"}
 },
 "colorings": {
-  "white": {"cloak": "#bcb5c9"},
-  "navy": {"cloak": "#35457f"}
-}
+  "storm": {"feather": "#3a4a8c", "plate": {"mid": "#b9bccb"}}
+},
+"shapes": [
+  {"type": "capsule", "group": "wingFar", "material": "feather", "piece": true, "far": true, "x1": 40, "y1": 26, "x2": 50, "y2": 8, "w": 7},
+  {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 34, "x2": 14, "y2": 30, "w": 7},
+  {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 30, "x2": 16, "y2": 20, "w": 7},
+  {"type": "circle", "group": "helmet", "material": "plate", "cx": 40, "cy": 34, "r": 8}
+]
 ```
+
+![세 규칙을 끈 새와 켠 새](coloring/rules.png)
+
+두 그림은 도형과 색이 같다([`examples/eagle.json`](../examples/eagle.json)). 오른쪽만 투구를 금속으로, 깃털을 조각으로, 뒤쪽 날개를 먼 것으로 적었다.
 
 | 규칙 | 누가 하나 |
 |---|---|
 | 7 외곽선, 8 디더 끄기, 9 램프, 10 색 변형과 테두리 뒤집기 | 렌더러 (`costume` 화풍 + `materials`) |
+| 3 금속의 띠 순서, 4 겹친 조각의 그늘, 5 먼 것의 톤 | 렌더러. 어느 도형이 그런지는 `surface`, `piece`, `far`로 알려 준다 |
 | 2 한 칸씩 바꾸기 | 렌더러가 조명으로 칠한 면. 직접 `tone`을 준 도형은 직접 챙긴다 |
-| 1, 3, 4, 5, 6, 11 | 그리는 사람. 접힌 곳과 먼 부위는 `tone`을 준 도형이나 `line`으로 놓는다 |
+| 1 그림자의 큰 모양, 6 톤의 넓이, 11 색을 묶는 길 | 그리는 사람. 천의 주름과 금속의 이음선은 `tone`을 준 도형이나 `line`으로 놓는다 |
 
-자세한 형식은 [`scene-format.md`](scene-format.md)의 "재질 색과 색 변형"에 있다. 다 칠하면 1배 크기로 보면서 DON'T 칸을 하나씩 대조한다.
+자세한 형식은 [`scene-format.md`](scene-format.md)의 "재질 색과 색 변형", "금속, 겹친 조각, 먼 부위"에 있다. 다 칠하면 1배 크기로 보면서 DON'T 칸을 하나씩 대조한다.

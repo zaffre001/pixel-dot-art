@@ -17,6 +17,7 @@ import math
 
 from .color import hex_to_rgb, rgb_to_hex, rgb_to_oklab, chroma, hue_deg, oklch_to_rgb
 from .palette import Palette
+from .surface import SURFACES
 
 # lightness of the five tones, by the lightness of the middle one. Dark cloth
 # gets a narrow range, light cloth a wide one. .24-.82 is measured; the first
@@ -88,11 +89,13 @@ def set_against(mid, cloth):
 
 
 def _spec(name, v):
-    """'#hex' | [five '#hex'] | {'mid' or 'ramp', 'opposite'} -> dict with ramp/mid/opposite"""
+    """'#hex' | [five '#hex'] | {'mid' or 'ramp', 'opposite', 'surface'} -> dict of those keys"""
     v = dict(v) if isinstance(v, dict) else {'ramp': v} if isinstance(v, (list, tuple)) else {'mid': v}
-    unknown = set(v) - {'mid', 'ramp', 'opposite'}
+    unknown = set(v) - {'mid', 'ramp', 'opposite', 'surface'}
     if unknown:
-        raise ValueError(f"material '{name}': unknown key {', '.join(sorted(unknown))}; use mid, ramp, opposite")
+        raise ValueError(f"material '{name}': unknown key {', '.join(sorted(unknown))}; use mid, ramp, opposite, surface")
+    if v.get('surface', 'cloth') not in SURFACES:
+        raise ValueError(f"material '{name}': unknown surface {v['surface']!r}; use {', '.join(SURFACES)}")
     if 'ramp' in v and len(v['ramp']) != 5:
         raise ValueError(f"material '{name}': ramp needs five colors, dark to light")
     for c in list(v.get('ramp', [])) + [v[k] for k in ('mid',) if k in v]:
@@ -121,6 +124,9 @@ class MaterialPalette(Palette):
             for n in m:
                 if n not in self.specs:
                     raise ValueError(f"coloring '{c}': unknown material '{n}'; the scene has: {', '.join(self.specs)}")
+                if 'surface' in m[n]:
+                    raise ValueError(f"coloring '{c}': a coloring keeps every tone, so '{n}' cannot change its surface")
+        self.surfaces = {n: v['surface'] for n, v in self.specs.items() if 'surface' in v}
         self.slots = {}
         for n in self.specs:
             if n in base.name_to_idx:

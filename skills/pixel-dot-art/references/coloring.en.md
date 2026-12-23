@@ -63,7 +63,7 @@ The order is base tone → shadow → light tone → both extremes. Each later t
 
 ![Cloth and metal painted with the same shape and the same five colours](coloring/material.png)
 
-Left is cloth, right is metal.
+Left is cloth, right is metal. In the renderer, write `"surface": "metal"` on the material or the shape to get the metal order.
 
 | Material | How to place the bands | Where the lightest tone goes |
 |---|---|---|
@@ -86,6 +86,8 @@ Left is cloth, right is metal.
 
 ![Scales separated by black lines and scales separated by shade](coloring/overlap.png)
 
+In the renderer, write `"piece": true` on every piece of one `group`: they are told apart by a wedge of shade instead of a line.
+
 ## 5. Move far things down the ramp
 
 > **Core: make no new colours. Take the light tones out of the same ramp and the part steps back.**
@@ -97,6 +99,8 @@ Left is cloth, right is metal.
 | Lower the lightest tone by one step for every robe layer further back | Use the same light tone on the front and back panels |
 
 ![A far wing painted with the same tones and one painted lower on the ramp](coloring/depth.png)
+
+In the renderer, write `"far": true` on the far shapes. For something only one layer behind, such as a robe panel, use `"far": 1`.
 
 ## 6. Split the tones by the size of the surface
 
@@ -208,24 +212,34 @@ On the left each cloth keeps its own hue. In the middle all materials go from vi
 
 ## Painting with the renderer
 
-The renderer handles rules 9 and 10. Give each material one middle colour and it builds the other four tones, then makes every colour variant listed under `colorings`.
+The renderer takes care of eight of the eleven rules. Give each material one middle colour and it builds the other four tones, then makes every colour variant listed under `colorings`.
 
 ```json
 "style": "costume",
 "materials": {
-  "cloak": "#a92a35",
-  "trim": {"mid": "#d09a3e", "opposite": "cloak"}
+  "feather": "#c4512f",
+  "plate": {"mid": "#7f92cf", "surface": "metal"}
 },
 "colorings": {
-  "white": {"cloak": "#bcb5c9"},
-  "navy": {"cloak": "#35457f"}
-}
+  "storm": {"feather": "#3a4a8c", "plate": {"mid": "#b9bccb"}}
+},
+"shapes": [
+  {"type": "capsule", "group": "wingFar", "material": "feather", "piece": true, "far": true, "x1": 40, "y1": 26, "x2": 50, "y2": 8, "w": 7},
+  {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 34, "x2": 14, "y2": 30, "w": 7},
+  {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 30, "x2": 16, "y2": 20, "w": 7},
+  {"type": "circle", "group": "helmet", "material": "plate", "cx": 40, "cy": 34, "r": 8}
+]
 ```
+
+![A bird without the three rules and with them](coloring/rules.png)
+
+Both pictures have the same shapes and colours ([`examples/eagle.json`](../examples/eagle.json)). Only the right one marks the helmet as metal, the feathers as pieces and the wing behind as far.
 
 | Rule | Who does it |
 |---|---|
 | 7 outline, 8 no dithering, 9 ramps, 10 colour variants and flipped trim | The renderer (`costume` style + `materials`) |
+| 3 band order of metal, 4 shade between overlapping pieces, 5 tones of far things | The renderer. You tell it which shapes with `surface`, `piece` and `far` |
 | 2 one step at a time | The renderer, on surfaces it lights. Look after shapes you gave a `tone` yourself |
-| 1, 3, 4, 5, 6, 11 | You. Place folds and far parts with shapes that have a `tone`, or with `line` |
+| 1 the large shape of the shadow, 6 area per tone, 11 which way to hold the colours together | You. Place cloth folds and metal seams with shapes that have a `tone`, or with `line` |
 
-The full format is under "Material colours and colour variants" in [`scene-format.en.md`](scene-format.en.md). When you are done, look at 1× size and go through the DON'T column.
+The full format is under "Material colours and colour variants" and "Metal, overlapping pieces, far parts" in [`scene-format.en.md`](scene-format.en.md). When you are done, look at 1× size and go through the DON'T column.

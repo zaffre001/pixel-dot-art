@@ -6,7 +6,7 @@
 1. Top-level structure
 2. Coordinates
 3. Shape types
-4. Common attributes (material, form, role, group, shading controls, material colours and colour variants)
+4. Common attributes (material, form, role, group, shading controls, material colours and colour variants, metal, overlapping pieces, far parts)
 5. Recipes (things you draw often)
 6. Common mistakes
 
@@ -102,6 +102,21 @@ Turn this on when each material should have its own colours instead of the 16 pa
 - To see ramps only: `python3 scripts/dot.py ramps --from "#a92a35" "#bcb5c9" --out ramps.png`
 
 Which middle color to choose and where to put the tones is covered in [`coloring.en.md`](coloring.en.md).
+
+### Metal, overlapping pieces, far parts
+Three coloring rules that light alone does not give. They act only on the shapes that ask for them and work with the fixed palette as well as with `materials`. Example: `examples/eagle.json`
+
+| Attribute | What it does |
+|---|---|
+| `"surface": "metal"` | Light → middle → dark, then light again at the rim. Write it on the shape, or on the material in `materials` (`{"mid": "#7f92cf", "surface": "metal"}`). The shape's own value wins (`"cloth"` turns it off) |
+| `"piece": true` | Overlapping pieces: feathers, scales, locks of hair, cloth panels. **Put them in one `group` and mark every piece.** No line is drawn between them; the lower piece gets shade that is thick at its root and gone at its tip |
+| `"root": [x, y]` | Where the piece is attached. If you leave it out, it is the middle of the part that other shapes cover. Set it when the shade is thick in the wrong place |
+| `"far": true` | The wing, arm or leg behind the body. Drops the tones one step and uses nothing lighter than the base tone. Numbers work too: `1` one layer behind (only the lightest tone goes), `2` is the same as `true`, `3` the lining behind that |
+
+- Metal bands need a round form (`cylinder`, `sphere`, `dome`) that is at least 5 dots wide. `flat` and thinner shapes are lit as usual. Metal does not need `shiny`.
+- Pieces thinner than 14 dots are split along their length, one side light and the other in shade. Larger pieces follow their own form.
+- A piece later in the list lies on top. List feathers and scales from the tip towards the root, starting with the ones underneath.
+- Tones set by these rules get no dithering or stippling. They never use the palette's black, because a black band would merge with the outline and eat the shape.
 
 ### form (how the surface normal is built)
 | form | Shape | Good for |

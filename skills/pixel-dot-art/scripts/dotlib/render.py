@@ -18,6 +18,7 @@ from collections import Counter
 from .raster import Shape
 from .cleanup import (fix_stuck, merge_islands, components, neighbours, l_corners, lint, N4, N8)
 from . import dither as D
+from . import surface as S
 
 DEFAULT_STYLE = {
     'name': 'default',
@@ -101,10 +102,19 @@ class SceneRenderer:
         ol = None if mode == 'none' else (self.pal.darkest() if mode == 'black'
                                           else self.tone_of(sh, self.st['outline_tone']))
         m = -2
+        if sh.far:              # a far part keeps its dark tones: it may sink into its outline
+            return self.floor(sh)
         while m < 0 and ol is not None and self.tone_of(sh, m) == ol:
             m += 1
         sh._min_level = m
         return m
+
+    def floor(self, sh):
+        """Lowest tone for metal bands, far parts and the shade under a piece.
+        They may use the outline's color, but not the palette's black: a black
+        band would eat the silhouette."""
+        dark = self.pal.darkest()
+        return next((m for m in (-2, -1) if self.tone_of(sh, m) != dark), 0)
 
     def tone_of(self, sh, level):
         r, b = sh.ramp, sh.base
@@ -124,6 +134,8 @@ class SceneRenderer:
             # under 5 dots across there is no room for a light-to-shadow ramp:
             # shade it flat so it reads as one clean color blob
             sh.small = min(x1 - x0, y1 - y0) < 5
+            sh.far = S.far_steps(sh)
+            sh.metal = S.is_metal(sh, pal)
             if sh.role == 'shadow':
                 sh.ramp, sh.base, sh.fixed = ([pal.index(sh.spec['color'])], 0, True) if 'color' in sh.spec \
                     else ([pal.darkest()], 0, True)
@@ -136,7 +148,7 @@ class SceneRenderer:
                 continue
             if sh.type == 'line':
                 col = pal.index(sh.spec['color']) if 'color' in sh.spec else \
-                    self.tone_of(sh, int(sh.spec.get('tone', st['outline_tone'])))
+                    self.tone_of(sh, S.far_level(int(sh.spec.get('tone', st['outline_tone'])), sh.far))
                 for x, y in mask:
                     details[y * W + x] = col
                     self._detail_is_line[y * W + x] = True
@@ -205,6 +217,8 @@ class SceneRenderer:
         lsy = -1 if L[1] < -0.2 else (1 if L[1] > 0.2 else 0)
         inten = [None] * N
         level = [None] * N
+        pieces = S.Pieces(owner, shapes, W, H, L)
+        ruled = set()       # dots whose tone comes from a rule, not from the light: no dither or stipple there
         for p in range(N):
             o = owner[p]
             if o is None or p in line_px:
@@ -214,7 +228,8 @@ class SceneRenderer:
             if sh.form == 'gradient':
                 I = sh.gradient_value(x, y)
             else:
-                n = (0.0, 0.0, 1.0) if sh.small else sh.normal(x, y)
+                turned = pieces.normal(sh, x, y)
+                n = turned or ((0.0, 0.0, 1.0) if sh.small else sh.normal(x, y))
                 I = st['ambient'] + (1 - st['ambient']) * max(0.0, _dot(n, L)) * st['diffuse_max']
                 I += st['bounce'] * max(0.0, _dot(n, Lb))
                 # per-shape contrast squeezes (<1) or widens (>1) the light and
@@ -235,6 +250,7 @@ class SceneRenderer:
                         h = _n3((h[0] - d * ax[0], h[1] - d * ax[1], h[2] - d * ax[2]))
                     I += shiny * max(0.0, _dot(n, h)) ** st['spec_power']
             I += float(sh.spec.get('light', 0))
+            in_cast = 0
             if cs and sh.role == 'sprite' and cs.get('offset', 0) > 0:
                 for k in range(1, int(cs['offset']) + 1):
                     qx, qy = x + lsx * k, y + lsy * k
@@ -243,14 +259,25 @@ class SceneRenderer:
                         if b is not None and b > o and shapes[b].role == 'sprite' \
                                 and shapes[b].group != sh.group and shapes[b].spec.get('cast', True):
                             I *= cs.get('strength', 0.6)
+                            in_cast = 1
                             break
             inten[p] = I
             if 'tone' in sh.spec:
                 level[p] = int(sh.spec['tone'])
+            elif sh.metal and not sh.small and not sh.fixed:
+                level[p] = max(-2, S.metal_level(sh, n, L, turned is not None) - in_cast)
+                ruled.add(p)
             elif sh.fixed:
                 level[p] = 0
             else:
                 level[p] = max(self.min_level(sh), -2 + sum(1 for t in self.ths(sh) if I >= t))
+            if sh.far:
+                level[p] = S.far_level(level[p], sh.far)
+            if p in pieces.shade:
+                level[p] = min(level[p], pieces.shade[p])
+                ruled.add(p)
+            if (sh.far or p in ruled) and 'tone' not in sh.spec:
+                level[p] = max(level[p], self.floor(sh))
         self.inten = inten
 
         # -- 5. tone clean-up -----------------------------------------
@@ -266,6 +293,8 @@ class SceneRenderer:
                 q = max((q for q in neighbours(p, W, H) if is_sil[q]), key=lambda q: owner[q])
                 if level[q] is not None and level[q] >= 1 and q not in line_px:
                     outline[p] = self.tone_of(shapes[owner[q]], lit_tone)
+
+        fixed_px |= ruled
 
         # -- 6. dither ------------------------------------------------
         dith = st.get('dither') or {}
