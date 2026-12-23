@@ -6,7 +6,7 @@ import { lady, gentleman, sitter, rower } from './people.js';
 import { group, place, deep } from 'scene';
 
 const UP = [[1, 0, 0], [0, 0, 1], [0, 1, 0]], ROUND = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], BANK = 12;
-const eye = () => deep(320, 180, { left: -160, bottom: -12, eye: 94, far: 460, x: 0 });
+const eye = () => deep(352, 180, { left: -176, bottom: -12, eye: 94, far: 460, x: 0 });          // 24 dots more on either side than the picture shows: room for the camera to move
 const X = (dot) => (dot-160)*2, box = (x0, x1, y0, y1, z, d = 4) => ({ c: [(x0+x1)/2, (y0+y1)/2, z-d/2], h: [Math.abs(x1-x0)/2, (y1-y0)/2, d/2] });
 
 // ---- the far side: houses, a bridge, the belfry ----
@@ -42,6 +42,10 @@ function town() {
   const cap = new Solid(.5).own([mid, 30, z], 130, (x, y, q) => { const t = 44-((x-mid)/112)**2*17; return Math.max(y-t-2.4, t-1.6-y, Math.abs(q-z)-11, Math.abs(x-mid)-114); }, .5); part('coping', 'LIME', cap, { step: 1.2 });
   const ringS = new Solid(.3); for (const s of [-1, 1]) for (let i = 0; i <= 12; i++) { const a = Math.PI*i/12; ringS.box([mid+s*37+Math.cos(a)*29.5, -1+Math.sin(a)*29.5, z+9], [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1]], [2.4, 3.6, 1.4], .3); }
   part('voussoirs', 'LIME', ringS, { step: 1 });
+  return G;
+}
+function tower() {
+  const G = group(), { part } = G;
   // the belfry: two square stages and an eight-sided lantern with small spires
   const bx = 34, bz = -800, T = [], L = [], Q = [], t = (a, b, y0, y1, d = 0) => box(bx+a, bx+b, y0, y1, bz+d, 40);
   T.push(t(-32, 32, 0, 150), t(-25, 25, 150, 222)); L.push(t(-34, 34, 148, 154, 2), t(-27, 27, 220, 226, 2));
@@ -60,10 +64,14 @@ function crown(c, r, n, seed, size = .46) {
   const S = new Solid(r*.12); for (let i = 0; i < n; i++) { const a = rnd(i, seed)*6.283, b = Math.acos(1-1.7*rnd(i, seed, 2)), q = .72; S.egg([c[0]+Math.cos(a)*Math.sin(b)*r*q, c[1]+Math.cos(b)*r*q*.86, c[2]+Math.sin(a)*Math.sin(b)*r*q], r*size*(.8+rnd(i, seed, 3)*.45)); }
   const k = 9/r; return S.egg(c, r*.72).relief((x, y, z) => lump(x*k, y*k, z*k)*r*.05);
 }
-function trees() {
+function groves() {
   const G = group(), { part } = G;
   // behind the bridge and along the far end of the bank: low, so that heads and shoulders stand before the light
   [[92, 30, -560, 24], [140, 22, -600, 26], [190, 27, -540, 25], [244, 22, -500, 27], [300, 31, -470, 30], [352, 44, -470, 34]].forEach(([x, y, z, r], i) => part('grove '+i, 'FOLIAGE', crown([x, y, z], r, 16, i+3), { step: 2.4 }));
+  return G;
+}
+function row() {
+  const G = group(), { part } = G;
   // a row on the bank, their stems like bars in front of the light
   [[183, -300, 6], [226, -190, 6.6]].forEach(([x, z, r], i) => { part('stem '+i, 'BARK', new Solid(1).path([[x, BANK-2, z], [x-2, 60, z], [x+3, 130, z]], r, r*.6)); part('crown '+i, 'FOLIAGE', crown([x+4, 156-i*2, z], 48, 22, 11+i), { step: 2.4 }); });
   return G;
@@ -79,7 +87,7 @@ function near() {
 // ---- what stands before everything: a dark frame at the edges of the picture ----
 function frame() {
   const G = group(), { part } = G, z = 62, b = -90, Q = [];
-  for (let i = 0; i < 22; i++) { const w = i%2 ? 24 : 21.4; Q.push({ c: [-146+w/2-6, i*8.4, z], h: [w/2+6, 4, 8] }); }          // the corner of a house, its stones long and short in turn
+  for (let i = 0; i < 22; i++) { const w = i%2 ? 28.6 : 26; Q.push({ c: [-146+w/2-6, i*8.4, z], h: [w/2+6, 4, 8] }); }          // the corner of a house, its stones long and short in turn
   part('pier', 'STONE', boxes(Q));
   const I = new Solid(.4).bone([-126, 144, z], [b+5, 144, z], 1, .8).path([[-126, 120, z], [-118, 121, z], [-110, 127, z], [-105, 136, z], [-99, 142, z], [-93, 143, z]], .8, .6).path([[-118, 143, z], [-113, 139, z], [-114, 134, z], [-118, 134, z], [-118.6, 137.4, z]], .7, .5).egg([b+6, 144, z], [1.6, 1.6, 1.6]).bone([b, 144, z], [b, 138, z], .6);
   I.drum([b, 135, z], UP, (h) => 4-h*.95, 3, .3).egg([b, 138.6, z], [1.3, 1.6, 1.3]).drum([b, 118.6, z], UP, 4.6, .9, .3).bone([b, 118, z], [b, 114.6, z], 1.5, .4);
@@ -123,15 +131,22 @@ function swan(name) {
 const madam = (name, o) => lady(name, { hat: 'COAT', arms: { R: { hand: [14.5, -5, 66], pole: [-.5, -.7, -1], dir: [.2, .1, 1] }, L: { hand: [12, 7, 58], pole: [-1, .4, -.3], dir: [1, -.5, 0] } }, sun: [[14.8, -4.6, 68], [-.17, .02, 1], 45, 24, 'NIGHT'], ...o });
 const angler = () => lady('angler', { dress: 'BLUE', arms: { R: { hand: [16, -2, 62], pole: [-.6, -.5, -1], dir: [.9, .2, .3] }, L: { hand: [21, 2, 65], pole: [-.5, .5, -1], dir: [.9, -.2, .3] } }, extra: (G) => { G.part('rod', 'WOOD', new Solid(.2).path([[10, -1, 60.5], [48, 0, 73.5], [84, 0, 81]], .9, .55), { step: .7, weight: 1.9 }); G.marks.tip = [84, 0, 81]; } });
 const MAN = .76, WOMAN = .72;                                              // one height for everybody: who stands farther off is smaller only by the eye
-const folk = () => [
-  place(madam('madam'), [86, BANK, 32], 172, WOMAN), place(gentleman('sir'), [124, BANK, 12], 172, MAN), place(dog('dog'), [44, BANK, 58], 178, .66),
-  place(sitter('sitter'), [66, BANK, -42], 168, WOMAN), place(rower('rower'), [2, BANK, 34], 173, MAN), place(angler(), [54, BANK, -164], 174, WOMAN),
+// two pictures for the people, so that nobody is hidden by a neighbour: the camera shows what is behind
+const folk = () => [place(madam('madam'), [86, BANK, 32], 172, WOMAN), place(sitter('sitter'), [66, BANK, -42], 168, WOMAN), place(rower('rower'), [2, BANK, 34], 173, MAN)];
+const others = () => [place(gentleman('sir'), [124, BANK, 12], 172, MAN), place(dog('dog'), [44, BANK, 58], 178, .66), place(angler(), [54, BANK, -164], 174, WOMAN)];
+const strollers = () => [
   place(madam('bridge lady', { dress: 'ROBE', hat: 'STRAW', sun: [[14.8, -4.6, 68], [-.17, .02, 1], 45, 24, 'PARASOL'] }), [-52, 39.5, -430], 176, .27), place(gentleman('bridge man'), [-39, 41, -430], 176, .285),
 ];
 const swans = () => [place(swan('swan'), [-84, 0, -44], 172, .95), place(swan('mate'), [-52, 0, -150], 12, .9)];
 /** the world upside down: what the still water shows */
 const flip = (G) => ({ ...G, name: G.name || 'm', spot: new THREE.Matrix4().makeScale(1, -1, 1).multiply(G.spot ?? new THREE.Matrix4()) });
-const S = (groups) => () => ({ size: [480, 270], eye: eye(), groups: groups() });
+const S = (groups) => () => ({ size: [528, 270], eye: eye(), groups: groups() });
 const water = () => { const G = group(); G.part('water', 'WATER', sheet([[-900, 900, 120], [-900, 900, -480]], 0)); return G; };
-const land = () => [town(), trees(), bank()];
-export const views = { canal: S(() => [...land(), water(), ...folk()]), front: S(() => [water(), near(), frame()]), mirror: S(() => [...land(), ...folk()].map(flip)), swans: S(() => [water(), ...swans()]), below: S(() => swans().map(flip)) };
+// every group is built once, however many pictures show it
+const once = {}, get = (...f) => f.flatMap((g) => once[g.name] ??= [g()].flat());
+/** A picture for each plane the camera moves apart from the others; `all` is the whole scene, for the shade they throw on each other. m...: the same planes in the water.
+ *  The bank stands in the pictures of the trees and the people only to cover what is under the ground; paint.py leaves it out there. */
+export const views = {
+  all: S(() => get(town, tower, groves, row, bank, water, folk, others, strollers)), tower: S(() => get(tower, water)), town: S(() => get(town, groves, strollers, water)), ground: S(() => get(bank, water)), row: S(() => get(row, bank, water)),
+  folk: S(() => get(folk, bank, water)), others: S(() => get(others, bank, water)), swans: S(() => get(water, swans)), front: S(() => get(water, near, frame)),
+  mtower: S(() => get(tower).map(flip)), mtown: S(() => get(town, groves).map(flip)), mbank: S(() => get(row, bank, folk, others).map(flip)), mswans: S(() => get(swans).map(flip)) };

@@ -1,17 +1,19 @@
-"""An afternoon in Bruges: 464 x 261 dots, a loop of 32 pictures in which only the water and the reeds move.
+"""An afternoon in Bruges: 464 x 261 dots, a loop of 96 pictures: the camera goes a little to the right, to the left and back while the water turns round three times.
 Staged in planes like the screen of a metroidvania: a dark frame at the edges (pier, lantern, reeds, tree), the people against the light with the strongest
-contrast and their heads before the pale sky, the town behind without its light tones. Painted on the block-out in canal.js / people.js by the skill's references/coloring.md: every material in the five tones of its own ramp, shade first,
-planes with clean edges, no dither, no lone dot. Needs numpy and Pillow, unlike the skill itself.
+contrast and their heads before the pale sky, the town behind without its light tones. Every plane is a picture of its own and is painted once; the camera
+moves it by whole dots, the near ones far, the belfry hardly, the sky not at all. Painted on the block-out in canal.js / people.js by the skill's
+references/coloring.md: every material in the five tones of its own ramp, shade first, planes with clean edges, no dither, no lone dot. Needs numpy and Pillow, unlike the skill itself.
 
     python3 ../../skills/pixel-dot-art/scripts/dot.py model canal.js --out /tmp/clay      after a change of the model (writes canal.ref)
     python3 paint.py                                                                       writes bruges.png and bruges.gif here, three screen dots to a dot
-    python3 paint.py front                                                                 the people lit from the front; writes over the same two files
+    python3 paint.py still                                                                 the camera stands: 32 pictures. Writes over the same two files
+    python3 paint.py front                                                                 the people lit from the front; the same, and goes together with `still`
 """
 import math, os, sys, time; import numpy as np; from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.dont_write_bytecode=True; sys.path.insert(0,os.path.join(HERE,'..','..','skills','pixel-dot-art','scripts'))
 from dotlib import ramps; from dotlib.color import oklch_to_rgb; from dotlib.model import Reference
-W,H=480,270; U=320/W; EYE,FAR=94.,460.; HOR=H-(EYE+12)/U; TO_SUN=np.array([-.80,.46,.38]); TO_SUN/=np.linalg.norm(TO_SUN); BEHIND=np.array([-.36,.36,-.86]); BEHIND/=np.linalg.norm(BEHIND)     # the far side is lit from the front, what stands on the bank from behind
-XX,YY=np.meshgrid(np.arange(W),np.arange(H)); SX=-160+(XX+.5)*U; SY=-12+(H-YY-.5)*U; _T=np.random.default_rng(7).random((256,256))
+W,H=528,270; U=352/W; LEFT=-176; CROP=40; EYE,FAR=94.,460.; HOR=H-(EYE+12)/U; TO_SUN=np.array([-.80,.46,.38]); TO_SUN/=np.linalg.norm(TO_SUN); BEHIND=np.array([-.36,.36,-.86]); BEHIND/=np.linalg.norm(BEHIND)     # the far side is lit from the front, what stands on the bank from behind
+XX,YY=np.meshgrid(np.arange(W),np.arange(H)); SX=LEFT+(XX+.5)*U; SY=-12+(H-YY-.5)*U; _T=np.random.default_rng(7).random((256,256))
 # ---- what the block-out tells about every dot ----
 def vn(x,y):
     i,j=np.floor(x).astype(int),np.floor(y).astype(int); f,g=x-i,y-j; f=f*f*(3-2*f); g=g*g*(3-2*g); t=lambda a,b:_T[a&255,b&255]
@@ -34,14 +36,15 @@ class View:
         s.Z=FAR-dist
     def where(s,*w): return np.isin(s.part,[k for k,n in enumerate(s.names) if any(n==q or n.startswith(q+'*') or (q.endswith('*') and n.startswith(q[:-1])) or n.endswith('/'+q) for q in w)])
     def of(s,*m): return np.isin(s.part,[k for k,n in enumerate(s.names) if s.mats[n] in m])
-def shadow(v,to=TO_SUN,own=None,steps=90,reach=150):
-    """walk from every dot toward the sun and see whether something stands in the way (own: what a dot belongs to; its own body does not count)"""
-    hit=np.zeros((H,W)); top=np.where(v.on,v.dist,9e3); fat=np.where(v.of('FOLIAGE'),46.,np.where(v.of('BARK'),14.,np.where(v.of('ROSE','CREAM','BRICK','OCHRE','TOWER','STONE'),30.,13.))); up=1
+def shadow(v,to=TO_SUN,own=None,steps=90,reach=150,by=None,theirs=None):
+    """walk from every dot toward the sun and see whether something stands in the way (own: what a dot belongs to; its own body does not count)
+    by: the view whose things throw the shade, the whole scene for a picture of one plane; theirs: `own` of that view"""
+    b=by or v; theirs=own if theirs is None else theirs; hit=np.zeros((H,W)); top=np.where(b.on,b.dist,9e3); fat=np.where(b.of('FOLIAGE'),46.,np.where(b.of('BARK'),14.,np.where(b.of('ROSE','CREAM','BRICK','OCHRE','TOWER','STONE'),30.,13.))); up=1
     for i in range(1,steps+1):
-        t=1.6+reach*(i/steps)**1.5; x,y,z=v.X+to[0]*t,v.Y+to[1]*t,v.Z+to[2]*t; k=FAR/np.maximum(FAR-z,60); px=np.round((x*k+160)/U-.5).astype(int)
+        t=1.6+reach*(i/steps)**1.5; x,y,z=v.X+to[0]*t,v.Y+to[1]*t,v.Z+to[2]*t; k=FAR/np.maximum(FAR-z,60); px=np.round((x*k-LEFT)/U-.5).astype(int)
         sy=EYE-(EYE-(y if not v.flip else -y))*k if not v.flip else EYE-(EYE+y)*k; py=np.round(H-(sy+12)/U-.5).astype(int)
         if v.flip: py=H-1-py
-        ok=(px>=0)&(px<W)&(py>=0)&(py<H); d=np.where(ok,top[np.clip(py,0,H-1),np.clip(px,0,W-1)],9e3); fa=fat[np.clip(py,0,H-1),np.clip(px,0,W-1)]; q=(FAR-z)-d; hit=np.maximum(hit,((q>1.2)&(q<fa if own is None else q<fa+9)&(True if own is None else own[np.clip(py,0,H-1),np.clip(px,0,W-1)]!=own))*1.)
+        ok=(px>=0)&(px<W)&(py>=0)&(py<H); d=np.where(ok,top[np.clip(py,0,H-1),np.clip(px,0,W-1)],9e3); fa=fat[np.clip(py,0,H-1),np.clip(px,0,W-1)]; q=(FAR-z)-d; hit=np.maximum(hit,((q>1.2)&(q<fa if own is None else q<fa+9)&(True if own is None else theirs[np.clip(py,0,H-1),np.clip(px,0,W-1)]!=own))*1.)
     return hit
 def hollow(v):
     z=np.where(v.on,v.near,-60.); o=np.zeros((H,W))
@@ -105,10 +108,10 @@ def tidy(t,key,least):
                 for i,j in pc: T[j][i]=n
     return np.array(T)
 TUFT=[[(0,0),(0,-1),(1,0)],[(0,0),(1,0),(1,-1),(2,0)],[(0,0),(-1,0),(0,-1),(1,-1)],[(0,0),(1,0),(0,1)],[(0,0),(1,0),(2,0),(1,1)],[(0,0),(1,-1),(1,0),(2,-1)]]
-def against(v,t,key,obj,size,near,body,p,ao):
+def against(v,t,key,obj,size,near,body,p,ao,by=None):
     """Backlight. A thing shows the side that lies in its own shade, two dark tones; the sun only catches the edges that look its way, one or two dots wide.
     Thin cloth lets it through: the bright parasol glows. -> tones, tone of the lit edge (0: none), what lies in the shadow thrown toward us"""
-    n=soften(v.n,p,3); sb=blur(shadow(v,BEHIND,np.unique(body,return_inverse=True)[1].reshape(H,W),110,230),1)>.5; fill=n@(np.array([-.25,.72,.65])); t=np.where(near,np.where((fill<.62)|(ao>.42),DEEP,SHADE),t); rim=np.zeros((H,W),int); dist=v.dist
+    n=soften(v.n,p,3); sb=blur(shadow(v,BEHIND,whose(v),110,230,by,whose(by) if by else None),1)>.5; fill=n@(np.array([-.25,.72,.65])); t=np.where(near,np.where((fill<.62)|(ao>.42),DEEP,SHADE),t); rim=np.zeros((H,W),int); dist=v.dist
     for (w,m),i in obj.items():
         r=(key==i)&near
         if not r.any(): continue
@@ -122,13 +125,16 @@ def against(v,t,key,obj,size,near,body,p,ao):
     for (w,m),i in obj.items():
         if w and (m in('SKIN','ORANGE') or size[i]<24): tone[key==i]=LIGHT if m in('SKIN','ORANGE') else BASE
     on&=~np.isin(key,[i for (w,m),i in obj.items() if m in('PARASOL','WOOD')]); return t,np.where(on,tone,0),sb
-def paint(v,seed=7):
-    """-> index of the colour of every dot (-1: empty)"""
+WHO=('madam','sir','sitter','rower','angler','dog','bridge lady','bridge man','swan','mate')
+def whose(v): return np.array([WHO.index(n.split('/')[0])+1 if n.split('/')[0] in WHO else 0 for n in v.names]+[0])[v.part]
+def paint(v,seed=7,by=None):
+    """-> index of the colour of every dot (-1: empty); by: the whole scene, if v shows one plane of it"""
     rng=np.random.default_rng(seed); X,Y,Z=v.X,v.Y,v.Z; nm=np.array(v.names+['']); mats=[('DOG' if n.startswith('dog') else v.mats[n]) for n in v.names]; p=v.part
     fig=np.array([n.split('/')[0] if '/' in n and not n.startswith('m/') else '' for n in v.names]+['']); body=fig[p]; folk=body!=''; obj={}; key=np.full((H,W),-1)
     for k,(n,m) in enumerate(zip(v.names,mats)): key[p==k]=obj.setdefault((fig[k],m) if fig[k] else ('',n),len(obj))
     is_=lambda *m:np.isin(p,[k for k,q in enumerate(mats) if q in m]); g=is_('GRASS')
-    n=soften(v.n,p,4); s=shadow(v); s=blur(s,1)>.5; ao=hollow(v); f=n@TO_SUN; t=np.full((H,W),BASE)
+    n=soften(v.n,p,4); s=shadow(v,by=by); s=blur(s,1)>.5; ao=hollow(v); f=n@TO_SUN; t=np.full((H,W),BASE)
+    if by: seen=np.array(by.names+['?'])[by.part]==np.array(v.names+['-'])[p]; ao=np.where(seen&v.on,hollow(by),ao)      # corners between planes: feet on the grass
     # 1. shade first, as one connected shape; 2. the light only on what is left (rule 1)
     dark=(f<.16)|s|(ao>.42); t=np.where(dark,SHADE,BASE); t=np.where(~dark&(f>.80),LIGHT,t); t=np.where((ao>.60)|(dark&(f<-.35)),DEEP,t); t=np.where(~dark&(f>.93)&(n[...,2]>.2),BRIGHT,t)
     size=np.bincount(key[key>=0],minlength=len(obj)); skin={}
@@ -140,7 +146,7 @@ def paint(v,seed=7):
         if hi==LIGHT and (t[r]==LIGHT).mean()>.22: c=np.quantile(f[r],.82); t[r&(t==LIGHT)&(f<c)]=BASE
     t=np.where(folk,vote(t,key,2),t)
     bank=folk&~np.char.startswith(body,'bridge')&BACKLIT; rim=np.zeros((H,W),bool)
-    if BACKLIT: t,rim,sb=against(v,t,key,obj,size,bank,body,p,ao)
+    if BACKLIT: t,rim,sb=against(v,t,key,obj,size,bank,body,p,ao,by)
     # places: walls in the sun, courses of stone and brick as short runs of a darker or lighter tone
     wall=is_('ROSE','CREAM','BRICK','OCHRE','TILE'); stone=is_('STONE','TOWER'); w=wall|stone
     side=(n[...,0]>.35)|s; t[w]=np.where(side,SHADE,BASE)[w]; 
@@ -237,16 +243,17 @@ def ahead(v):
                 if 0<=i<W and 0<=j<H and not(c[j,i] and not f[j,i]): idx[j,i]=L+q
     return idx
 _r=np.random.default_rng(21); BLADES=[]
-for lo,hi,many,tall in((14,96,46,(26,74)),(90,172,40,(7,15)),(404,452,34,(8,20)),(446,482,30,(20,46))):      # reeds on the left, grass along the edge, a tuft under the tree
-    for _ in range(many): x=_r.uniform(lo,hi); u=(x-lo)/(hi-lo); u=1-u if lo<200 else u; BLADES.append((x,tall[0]+(tall[1]-tall[0])*(u*.75+.25)*_r.uniform(.45,1.),_r.uniform(-9,11),_r.random()*6.283,_r.random(),tall[1]>40))
+for lo,hi,many,tall in((14,96,46,(26,74)),(90,172,40,(7,15)),(404,452,34,(8,20)),(446,482,30,(20,46)),(-8,14,14,(62,74)),(482,504,20,(40,52))):      # reeds on the left, grass along the edge, a tuft under the tree
+    for _ in range(many): x=_r.uniform(lo,hi); u=(x-lo)/(hi-lo); u=1-u if lo<200 else u; BLADES.append((x+24,tall[0]+(tall[1]-tall[0])*(u*.75+.25)*_r.uniform(.45,1.),_r.uniform(-9,11),_r.random()*6.283,_r.random(),tall[1]>40))
 BLADES.sort(key=lambda q:-q[1])
-def fringe(o,t):
+def fringe(o,t,go=0):
     """reeds and grass at the lower edge, drawn blade by blade; the tips give way by a dot"""
     G=NAMES.index('LEAVES')*6
     def dot(x,y,c):
+        x+=go
         if 0<=x<W and 0<=y<H: o[y,x]=c
     for k,(x,h,lean,ph,r,big) in enumerate(BLADES):
-        lean=lean*min(1,h/30)+(math.sin(6.283*t+ph)*1.3 if big else 0); tone=LOW if k<len(BLADES)*.5 or r<.35 else DEEP; lit=big and r>.72; head=big and h>40 and r<.30; n=int(h)
+        lean=lean*min(1,h/30)+(math.sin(6.283*t+ph)*1.3 if big else 0); tone=LOW if k<len(BLADES)*.5 or r<.35 else DEEP; lit=big and r>.72; head=big and h>40 and r<.30 and x<200; n=int(h)
         for i in range(n+1):
             s_=i/h; cx=round(x+lean*(s_*.35 if head else s_**1.9)); y=262-i; w=(5 if big else 4) if i<(9 if big else 1+r*5) else 1 if head or s_>.62 else 2 if s_>.25 else 3
             for a in range(w): dot(cx+a,y,G+(BASE if lit and a==0 and s_>.45 else tone))
@@ -258,75 +265,102 @@ def fringe(o,t):
     return o
 def heaven():
     """-> index and the same one step darker for the water; rows count up from the horizon"""
-    h=np.arange(175)[:,None]*1.+0*np.arange(W)[None]; x=np.arange(W)[None]*1.+0*h; u,w=x*.010,np.sqrt(h+10)*.60; q=fbm(u*.8+9,w*.8,3)*.8; f=fbm(u+q+4.3,w*1.25+1.7,4); up=fbm(u+q+4.3-.05,w*1.25+1.7+.16,4)
+    h=np.arange(175)[:,None]*1.+0*np.arange(W)[None]; x=np.arange(W)[None]-24.+0*h; u,w=x*.010,np.sqrt(h+10)*.60; q=fbm(u*.8+9,w*.8,3)*.8; f=fbm(u+q+4.3,w*1.25+1.7,4); up=fbm(u+q+4.3-.05,w*1.25+1.7+.16,4)
     b=np.clip(np.maximum((165-h)/165,0)**1.15*8+(fbm(x*.006,h*.11,2)-.5)*1.5,0,7.99).astype(int); a=b.copy(); c=(f>.545)&(h>16); lit=(f-up)>-.012; thick=f>.60; k=np.where(c,np.where(lit&thick,2,np.where(lit|thick,1,0)),-1)
     kk=np.where(np.ones_like(k,bool),k+1,0); 
     for _ in range(3):
         n=np.stack([sum((sh(kk,i,j)==m).astype(int) for i in(-2,-1,0,1,2) for j in(-1,0,1)) for m in range(4)]); kk=n.argmax(0)
     k=kk-1; A=np.array(AIRS); P=np.array(POND); return np.where(k>=0,np.array(CLOUD)[np.maximum(k,0)],A[a]),np.where(k>=0,np.array([POND[3],POND[5],POND[7]])[np.maximum(k,0)],P[np.minimum(a,7)])
+# ---- the planes: how far each one moves when the camera moves by one dot at z = 0 (the distance of the picture's plane over its own distance) ----
+from functools import lru_cache
+PLACE={'madam':32,'sir':12,'dog':58,'sitter':-42,'rower':34,'angler':-164,'swan':-44,'mate':-150}; ROW=np.clip((EYE-SY)/(EYE-12),.495,1.4)          # the grass: every line of dots has a distance of its own
+PACE={'tower':.37,'town':.51,'row':.655,'front':1.3}                          # what stands before everything moves faster than its distance says, as in a game
+@lru_cache(None)
+def reference(): return Reference(os.path.join(HERE,'canal'))
+@lru_cache(None)
+def whole(): return View('all')
+def paces(name,v):
+    if name in PACE: return np.full((H,W),PACE[name])
+    f=np.array([FAR/(FAR-PLACE[n.split('/')[0]]) if n.split('/')[0] in PLACE else 0. for n in v.names]+[0.])[v.part]
+    return np.where(f>0,f,ROW if name=='ground' else np.where(v.of('GRASS','EARTH'),np.clip(FAR/v.dist,.495,1.4),PACE['row']))
 def job(name):
-    t=time.time()
     if name=='sky': return heaven()
-    if name=='front': return ahead(View('front'))
-    c=View('canal') if name in('canal','mirror') else View('swans')
-    if name in('canal','swans'): v=c
-    else:
-        r=Reference(os.path.join(HERE,'canal'))[name]; pick=('wall 1','wall 2','wall 3') if name=='mirror' else('swan/body','mate/body'); z=[q for p in pick for _,q,_ in c.v.px[p].values()]; q=[q for p in pick for _,q,_ in r.px[p if p in r.px else 'm/'+p].values()]; v=View(name,lo=c.lo+np.median(z)-np.median(q),flip=True)
-    i,p=paint(v); wet=p==v.names.index('water') if 'water' in v.names else np.zeros((H,W),bool); 
-    if name=='mirror': b=np.isin(p,[k for k,n in enumerate(v.names) if n.startswith('m/bars')]); i=np.where(b,KEY('PANE',BASE),i); i=np.where(i//6==NAMES.index('PANE'),KEY('PANE',LIGHT),i)
-    if name=='canal':
-        i=faces(v,i); TIP=v.v.at('angler/tip')
+    if name=='front': return ahead(View('front')),paces(name,None)
+    if name[0]!='m': v=View(name)
+    else:                                                                       # the same plane upside down; its depth is set by a piece that both pictures show
+        c=View({'mbank':'row','mswans':'swans'}.get(name,name[1:])); w=reference()[name]; pick={'mtower':('belfry',),'mtown':('wall 1','wall 2','wall 3'),'mbank':('stem 0','stem 1'),'mswans':('swan/body','mate/body')}[name]
+        z=[q for p in pick for _,q,_ in c.v.px[p].values()]; q=[q for p in pick for _,q,_ in w.px[p if p in w.px else 'm/'+p].values()]; v=View(name,lo=c.lo+np.median(z)-np.median(q),flip=True)
+    i,p=paint(v,by=whole() if name in('tower','town','ground','row','folk','others') else None); tip=None
+    if name=='mtown': b=np.isin(p,[k for k,n in enumerate(v.names) if n.startswith('m/bars')]); i=np.where(b,KEY('PANE',BASE),i); i=np.where(i//6==NAMES.index('PANE'),KEY('PANE',LIGHT),i)
+    if name in('folk','others'):
+        i=faces(v,i)
         for k,n in enumerate(v.names):                                        # a hole of one dot in a ribbon closes
             if '/' in n and 0<(p==k).sum()<24:
-                for y,x in zip(*np.nonzero((p!=k)&(sum((sh(p,a,b)==k).astype(int) for a,b in((1,0),(-1,0),(0,1),(0,-1)))>=3))): i[y,x]=KEY(v.mats[n],SHADE)
-    if name in('swans','below'): i=np.where(np.isin(p,[k for k,n in enumerate(v.names) if '/' in n]),i,-1)
+                for y,x in zip(*np.nonzero((p!=k)&(sum((sh(p,a,b)==k).astype(int) for a,b in((1,0),(-1,0),(0,1),(0,-1)))>=3))): i[y,x]=KEY(v.mats[n],SHADE); v.part[y,x]=k
+        if name=='others': tip=v.v.at('angler/tip')
     if name=='swans':
         for w in('swan','mate'): x,y=v.v.at(w+'/eye'); i[y,x]=INKC
-    i=np.where(wet,-1,i); i=i[::-1] if v.flip else i; return i,wet,v.X,v.Z,v.dist,(TIP if name=='canal' else None)
-LAYERS=('canal','mirror','swans','below','sky','front')
+    if not v.flip: i=np.where(v.of('WATER',*(() if name=='ground' else('GRASS','EARTH')))&np.isin(i//6,[NAMES.index(m) for m in('WATER','GRASS','EARTH')]),-1,i)      # water is laid by frame(), the ground is a plane of its own
+    f=paces(name[1:] if name in('mtower','mtown') else name,v); 
+    if v.flip: i,f=i[::-1],f[::-1]
+    return i,f,tip
+LAYERS=('town','folk','others','mbank','mtown','ground','row','swans','tower','front','mtower','mswans','sky')
 def painted():
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as P: return dict(zip(LAYERS,P.map(job,LAYERS)))
+def slide(o,i,f,cam,lift=None):
+    """lay a plane over the picture o as a camera sees it that stands `cam` dots further right: whole dots, the near pieces last"""
+    go=-np.round(cam*f).astype(int); 
+    for g in sorted(set(go[i>=0].tolist()),key=abs):
+        for up,m in(lift or {0:True}).items(): k=sh(np.where((go==g)&m,i,-1),g,up); o=np.where(k>=0,k,o)
+    return o
 def darker(i):                                                                # what the water shows of a thing: the next tone down of its own ramp (rule 5: no new colour)
     k=len(NAMES)*6; return np.where((i>=0)&(i<k),np.where(i%6>DEEP,i-1,i),i)
-def frame(d,t):
-    img,wet,X,Z,dist,tip=d['canal']; mi,sw,be=d['mirror'][0],d['swans'][0],d['below'][0]; sky,pond=d['sky']; r=np.random.default_rng(3); step=dist**2/(FAR*EYE)*U; sz=np.zeros((H,W)); sx=sz.copy()
+POOL=SY<EYE-FAR*EYE/940; FARW=FAR*EYE/np.maximum(EYE-SY,20.); XW,ZW=SX*FARW/FAR,FAR-FARW; STEP=FARW**2/(FAR*EYE)*U; NONE=np.full((H,W),-1)      # the water, level as far as the houses
+def frame(d,t,cam=0.):
+    """t: 0..1, the water; cam: how many dots the camera stands to the right"""
+    sky,pond=d['sky']; r=np.random.default_rng(3); sz=np.zeros((H,W)); sx=sz.copy(); X=XW+cam*U; Z=ZW; img=NONE
+    for w in('tower','town','ground','row'): img=slide(img,*d[w][:2],cam)
+    a,b=d['others'],d['folk']; img=slide(img,np.where(a[1]<.9,a[0],-1),a[1],cam); img=slide(slide(img,*b[:2],cam),np.where(a[1]>=.9,a[0],-1),a[1],cam); wet=(img<0)&POOL
     for lam in(92,66,47,34,25,18,13,9.5):
         for _ in range(2):
-            th=.18+r.normal(0,.34); ph=r.random()*6.283; n=1 if lam>24 else int(r.integers(1,3)); kz,kx=math.cos(th)*6.283/lam,math.sin(th)*6.283/lam*.5; w=np.cos(kx*X+kz*Z+ph+6.283*n*t)*np.exp(-(2.2*step/lam)**2)*(lam/40)**.15; sz+=w; sx+=w*math.sin(th)*2
+            th=.18+r.normal(0,.34); ph=r.random()*6.283; n=1 if lam>24 else int(r.integers(1,3)); kz,kx=math.cos(th)*6.283/lam,math.sin(th)*6.283/lam*.5; w=np.cos(kx*X+kz*Z+ph+6.283*n*t)*np.exp(-(2.2*STEP/lam)**2)*(lam/40)**.15; sz+=w; sx+=w*math.sin(th)*2
     calm=.55+.75*fbm(X*.012+5,Z*.02,3); sz=sz*.088*calm; sx=sx*.06; row=YY-HOR; K=3.+row*.12; dy=sz*K*1.7; dx=sx*K; bob,mob=round(math.sin(6.283*t)*.8),round(math.sin(6.283*t+2.)*.8)
-    lift=lambda q:np.where(XX<150,np.roll(q,bob,0),np.roll(q,mob,0)); sw,be=lift(sw),lift(be); yy=np.clip(np.round(YY+dy),0,H-1).astype(int); xx=np.clip(np.round(XX+dx),0,W-1).astype(int); h=np.clip(np.round(row*1.02+dy*1.5),0,174).astype(int)
+    lift=lambda f:{bob:f>.85,mob:f<=.85} if bob!=mob else {bob:True}; sw,be=(slide(NONE,i,f,cam,lift(f)) for i,f,_ in(d['swans'],d['mswans'])); mi=NONE
+    for w in('mtower','mtown','mbank'): mi=slide(mi,*d[w][:2],cam)
+    yy=np.clip(np.round(YY+dy),0,H-1).astype(int); xx=np.clip(np.round(XX+dx),0,W-1).astype(int); h=np.clip(np.round(row*1.02+dy*1.5),0,174).astype(int)
     a=pond[h,xx]; m=mi[yy,xx]; a=np.where(m>=0,darker(m),a); b=be[yy,xx]; a=np.where(b>=0,darker(b),a); a=np.where(sz>.25,np.where(row<34,POND[7],POND[5]),a); a=np.where(sz<-.28,np.where(m>=0,darker(darker(m)),POND[2]),a)
     top=wet&~sh(wet,0,1); a=np.where(top,POND[0],np.where(wet&sh(top,0,1),darker(a),a))
     for _ in range(3): l,q=sh(a,1,0),sh(a,-1,0); a=np.where((l==q)&(a!=l),l,a)                      # waves lie in long flat dashes
     for _ in range(2): same=sum((sh(a,i,0)==a).astype(int) for i in(-1,1)); a=np.where(same==0,sh(a,1,0),a)
     o=np.where(img>=0,img,sky[np.clip(np.round(HOR-YY),0,174).astype(int),XX]); o=np.where(wet,a,o); o=np.where((sw>=0)&wet,sw,o)
-    x,y=tip; wood=[KEY('WOOD',k) for k in range(6)]; e=x+14; r=y+int(np.nonzero(np.isin(o[y:y+12,e],wood))[0][0])
+    x,y=d['others'][2]; x-=int(np.round(cam*FAR/(FAR-PLACE['angler']))); wood=[KEY('WOOD',k) for k in range(6)]; e=x+14; r=y+int(np.nonzero(np.isin(o[y:y+12,e],wood))[0][0])
     for q in range(x-1,e): o[y+round((r-y)*(q-x+1)/(e-x+1)),q]=KEY('WOOD',DEEP)                    # the thin end of the rod, up to where the model shows it whole
     foot=y+44+round(math.sin(6.283*t+1))                                            # the line, and the ring where it enters the water
     for j in range(y+1,foot): o[j,x-1]=KEY('LIME',LIGHT) if wet[j,x-1] else KEY('LIME',SHADE)
     ring=2+int(t*2%1*5)
     if wet[foot,x-1]: o[foot,x-1-ring:x+ring]=np.where(np.abs(np.arange(-ring,ring+1))>ring-3,POND[6],o[foot,x-1-ring:x+ring])
-    f=d['front']; o=fringe(np.where(f>=0,f,o),t); return o[0:261,16:480]
+    i,f=d['front']; return fringe(slide(o,i,f,cam),t,-int(np.round(cam*PACE['front'])))[0:261,CROP:CROP+464]
 RGB=np.array(PAL,int).astype(np.uint8)
 def crumbs(i):
     """dots that match none of their eight neighbours take the colour most of them have (hand-laid ones, eyes, stay)"""
-    c=RGB[i].astype(int)@[65536,256,1]; lone=np.ones(c.shape,bool); 
+    c=np.pad(RGB[i].astype(int)@[65536,256,1],1,constant_values=-1); lone=np.ones(c.shape,bool); h,w=i.shape
     for a,b in _N8: lone&=sh(c,a,b)!=c
-    lone&=(i!=INKC); i=i.copy()
-    for y,x in zip(*np.nonzero(lone)): q=[i[min(max(y+b,0),i.shape[0]-1),min(max(x+a,0),i.shape[1]-1)] for a,b in((1,0),(-1,0),(0,1),(0,-1))]; i[y,x]=max(q,key=q.count)
+    lone=lone[1:-1,1:-1]&(i!=INKC); i=i.copy()
+    for y,x in zip(*np.nonzero(lone)): q=[i[y+b,x+a] for a,b in((1,0),(-1,0),(0,1),(0,-1)) if 0<=y+b<h and 0<=x+a<w]; i[y,x]=max(q,key=q.count)
     return i,int(lone.sum())
 def done(a):
     i,n=crumbs(a); m=n
     for _ in range(8):
         if m: i,m=crumbs(i)
     return i,m
-def picture(a): return done(frame(*a))
-N,MS=32,110
+WAVES,MS=32,110; STILL='still' in sys.argv; N=WAVES if STILL else WAVES*3; REACH=0 if STILL else 11      # the camera goes there and back once while the water turns round three times
+D=None
+def picture(k): return done(frame(D,k/WAVES%1,REACH*math.sin(6.2832*k/N)))
 if __name__=='__main__':
-    from concurrent.futures import ProcessPoolExecutor; t0=time.time(); d=painted()
-    with ProcessPoolExecutor(4) as P: got=list(P.map(picture,[(d,k/N) for k in range(N)],chunksize=4))
-    st=np.stack([i for i,_ in got]); used=np.unique(st); to=np.zeros(len(PAL),np.uint8); to[used]=np.arange(len(used)); pal=RGB[used].reshape(-1).tolist(); L=[]
+    import multiprocessing; t0=time.time(); D=painted(); t1=time.time()
+    with multiprocessing.get_context('fork').Pool(4) as P: got=P.map(picture,range(N),4)
+    t2=time.time(); st=np.stack([i for i,_ in got]); used=np.unique(st); to=np.zeros(len(PAL),np.uint8); to[used]=np.arange(len(used)); pal=RGB[used].reshape(-1).tolist(); L=[]
     for i,_ in got: im=Image.fromarray(to[i].repeat(3,0).repeat(3,1),'P'); im.putpalette(pal+[0]*(768-len(pal))); L.append(im)
     L[0].convert('RGB').save(os.path.join(HERE,'bruges.png')); L[0].save(os.path.join(HERE,'bruges.gif'),save_all=True,append_images=L[1:],duration=MS,loop=0,optimize=False,disposal=1)
-    step=(st!=np.roll(st,1,0)).mean((1,2)); print('lone dots',sum(m for _,m in got),'| colours',len(used),'| dots that change from picture to picture: %.3f-%.3f, over the seam %.3f'%(step.min(),step.max(),step[0]),'|',round(time.time()-t0,1),'s')
+    step=(st!=np.roll(st,1,0)).mean((1,2)); print('lone dots',sum(m for _,m in got),'| colours',len(used),'| dots that change from picture to picture: %.3f-%.3f, over the seam %.3f'%(step.min(),step.max(),step[0]),'| planes %.1f s, pictures %.1f s, files %.1f s'%(t1-t0,t2-t1,time.time()-t2))
