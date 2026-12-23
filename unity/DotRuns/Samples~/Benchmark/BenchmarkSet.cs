@@ -53,6 +53,9 @@ namespace DotRuns.Benchmark
         public NativeArray<DotFrame> nativeFrames;
         public NativeArray<uint> palettes;
 
+        /// <summary>공격 흉내: 맨 앞 파츠가 12틱 중 2틱 동안 옆으로 뻗어, 자세에 따라 캐릭터 크기가 달라진다.</summary>
+        const int Reach = 60;
+
         readonly byte[][] compressedIndex;
         readonly byte[] inflated;
         readonly NativeArray<byte>[] index;
@@ -78,6 +81,7 @@ namespace DotRuns.Benchmark
                 largest = Math.Max(largest, f.width * f.height);
             }
             bottom++;   // 애니메이션 흉내로 파츠가 1픽셀 내려간다
+            right = Math.Max(right, frames[partCount - 1].left + Reach + frames[partCount - 1].width);
             slotWidth = right - left; slotHeight = bottom - top;
             slotAnchorX = -left; slotAnchorY = -top;
             canvasWidth = Math.Max(256, slotWidth); canvasHeight = Math.Max(256, slotHeight);
@@ -138,47 +142,93 @@ namespace DotRuns.Benchmark
             }
         }
 
-        public DrawCharactersJob NewDrawJob(NativeArray<DotPart> parts, NativeArray<int> changed, NativeArray<uint> slots) =>
+        /// <summary>캐릭터 count명을 런으로 그리는 데 필요한 배열을 만들어 잡에 담는다. 다 쓰면 DisposeJob을 부른다.</summary>
+        public DrawCharactersJob NewDrawJob(int count) =>
             new DrawCharactersJob
             {
-                runs = runs, frames = nativeFrames, palettes = palettes, parts = parts, changed = changed, slots = slots,
-                partCount = partCount, slotWidth = slotWidth, slotHeight = slotHeight,
-                anchorX = slotAnchorX, anchorY = slotAnchorY
+                runs = runs, frames = nativeFrames, palettes = palettes, partCount = partCount,
+                slotWidth = slotWidth, slotHeight = slotHeight, anchorX = slotAnchorX, anchorY = slotAnchorY,
+                parts = new NativeArray<DotPart>(count * partCount, Allocator.Persistent),
+                changed = new NativeArray<int>(count, Allocator.Persistent),
+                slots = new NativeArray<uint>(count * DrawCharactersJob.SlotPixels(slotWidth, slotHeight), Allocator.Persistent),
+                vertices = new NativeArray<DotVertex>(count * DrawCharactersJob.SlotVertices(slotHeight), Allocator.Persistent),
+                pictures = new NativeArray<DotPicture>(count, Allocator.Persistent)
             };
 
-        /// <summary>애니메이션 흉내: 홀수 번째 파츠가 한 틱마다 1픽셀씩 오르내린다.</summary>
-        public static int Bob(int part, int tick) => part & tick & 1;
+        public static void DisposeJob(DrawCharactersJob job)
+        {
+            job.parts.Dispose(); job.changed.Dispose(); job.slots.Dispose(); job.vertices.Dispose(); job.pictures.Dispose();
+        }
+
+        /// <summary>애니메이션 흉내: 홀수 번째 파츠는 한 틱마다 1픽셀씩 오르내린다.</summary>
+        public static int MoveDown(int part, int tick) => part & tick & 1;
+        public int MoveRight(int part, int tick) => part == partCount - 1 && tick % 12 >= 10 ? Reach : 0;
 
         public void SetParts(NativeArray<DotPart> parts, int character, int tick)
         {
             for (int p = 0; p < partCount; p++)
-                parts[character * partCount + p] = new DotPart { frame = p, palette = p, dy = (short)Bob(p, tick) };
+                parts[character * partCount + p] = new DotPart
+                {
+                    frame = p, palette = p, dx = (short)MoveRight(p, tick), dy = (short)MoveDown(p, tick)
+                };
         }
 
-        /// <summary>캔버스들을 차례로 겹친 그림과 런으로 그린 칸이 한 픽셀도 다르지 않은지 확인한다.</summary>
+        public static NativeArray<uint> Pixels(in DrawCharactersJob job, int character)
+        {
+            DotPicture picture = job.pictures[character];
+            return job.slots.GetSubArray(character * DrawCharactersJob.SlotPixels(job.slotWidth, job.slotHeight),
+                                         picture.textureWidth * picture.textureHeight);
+        }
+
+        /// <summary>캔버스들을 차례로 겹친 그림과 런으로 그린 그림이 한 픽셀도 다르지 않은지 확인한다.</summary>
         public bool PicturesMatch()
         {
-            using var parts = new NativeArray<DotPart>(partCount, Allocator.TempJob);
-            using var changed = new NativeArray<int>(1, Allocator.TempJob);
-            using var slot = new NativeArray<uint>(slotWidth * slotHeight, Allocator.TempJob);
-            for (int tick = 0; tick < 2; tick++)
+            DrawCharactersJob job = NewDrawJob(1);
+            try
             {
-                SetParts(parts, 0, tick);
-                NewDrawJob(parts, changed, slot).Run(1);
-                for (int y = 0; y < slotHeight; y++)
-                    for (int x = 0; x < slotWidth; x++)
-                    {
-                        uint expected = 0;
-                        for (int p = 0; p < partCount; p++)
+                foreach (int tick in new[] { 0, 1, 10, 11 })
+                {
+                    SetParts(job.parts, 0, tick);
+                    job.Run(1);
+                    DotPicture picture = job.pictures[0];
+                    for (int y = 0; y < slotHeight; y++)
+                        for (int x = 0; x < slotWidth; x++)
                         {
-                            int cx = x - slotAnchorX + canvasAnchorX, cy = y - Bob(p, tick) - slotAnchorY + canvasAnchorY;
-                            if (cy >= 0)
-                                expected = DotRun.Over(canvases[p][(canvasHeight - 1 - cy) * canvasWidth + cx], expected);
+                            uint expected = 0;
+                            for (int p = 0; p < partCount; p++)
+                            {
+                                int cx = x - MoveRight(p, tick) - slotAnchorX + canvasAnchorX;
+                                int cy = y - MoveDown(p, tick) - slotAnchorY + canvasAnchorY;
+                                if (cx >= 0 && cy >= 0)
+                                    expected = DotRun.Over(canvases[p][(canvasHeight - 1 - cy) * canvasWidth + cx], expected);
+                            }
+                            int px = x - slotAnchorX - picture.left, py = y - slotAnchorY - picture.top;
+                            bool inside = px >= 0 && py >= 0 && px < picture.width && py < picture.height;
+                            uint actual = inside ? job.slots[(picture.height - 1 - py) * picture.textureWidth + px] : 0;
+                            if (actual != expected) return false;
                         }
-                        if (slot[(slotHeight - 1 - y) * slotWidth + x] != expected) return false;
-                    }
+                }
+                return true;
             }
-            return true;
+            finally { DisposeJob(job); }
+        }
+
+        /// <summary>기본 자세에서 GPU가 칠하는 픽셀 수(원본 크기 기준): 캔버스, 여백 자름, 런</summary>
+        public (int canvas, int trimmed, int runs) FilledPixels()
+        {
+            DrawCharactersJob job = NewDrawJob(1);
+            SetParts(job.parts, 0, 0);
+            job.Run(1);
+            float area = 0;
+            for (int v = 0; v < job.pictures[0].vertexCount; v += 4)
+            {
+                Vector3 a = job.vertices[v].position, b = job.vertices[v + 2].position;
+                area += (b.x - a.x) * (b.y - a.y);
+            }
+            DisposeJob(job);
+            int trimmed = 0;
+            foreach (var f in frames) trimmed += f.width * f.height;
+            return (canvasWidth * canvasHeight * partCount, trimmed, Mathf.RoundToInt(area));
         }
 
         public void Dispose()

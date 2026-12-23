@@ -3,9 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Debug = UnityEngine.Debug;
 
 namespace DotRuns.Benchmark
@@ -37,11 +37,10 @@ namespace DotRuns.Benchmark
         int countIndex = 1, count;
         GameObject stage;
         Transform[] partTransforms;
-        Texture2D[] slotTextures;
+        PictureView[] views;
+        TexturePool textures;
         int[] ticks;
-        NativeArray<DotPart> parts;
-        NativeArray<int> changed;
-        NativeArray<uint> slots;
+        DrawCharactersJob draw;
 
         float modeStart, windowStart;
         int windowFrames;
@@ -92,10 +91,9 @@ namespace DotRuns.Benchmark
             bool match = s.PicturesMatch();
             var canvasDecode = new List<double>(); var canvasUpload = new List<double>();
             var runsDraw = new List<double>(); var runsUpload = new List<double>();
-            var oneParts = new NativeArray<DotPart>(s.partCount, Allocator.Persistent);
-            var oneChanged = new NativeArray<int>(1, Allocator.Persistent);
-            var oneSlot = new NativeArray<uint>(s.slotWidth * s.slotHeight, Allocator.Persistent);
-            var texture = BenchmarkSet.NewTexture(s.slotWidth, s.slotHeight);
+            DrawCharactersJob one = s.NewDrawJob(1);
+            var pool = new TexturePool();
+            var view = new PictureView(new GameObject("Measure"), material, s, 0);
             try
             {
                 for (int i = 0; i < Warmup + Samples; i++)
@@ -105,11 +103,10 @@ namespace DotRuns.Benchmark
                     long t1 = Stopwatch.GetTimestamp();
                     s.UploadCanvases();
                     long t2 = Stopwatch.GetTimestamp();
-                    s.SetParts(oneParts, 0, i);
-                    s.NewDrawJob(oneParts, oneChanged, oneSlot).Run(1);
+                    s.SetParts(one.parts, 0, i);
+                    one.Run(1);
                     long t3 = Stopwatch.GetTimestamp();
-                    texture.SetPixelData(oneSlot, 0);
-                    texture.Apply(false, false);
+                    view.Show(one, 0, pool);
                     long t4 = Stopwatch.GetTimestamp();
                     if (i >= Warmup)
                     {
@@ -121,13 +118,16 @@ namespace DotRuns.Benchmark
             }
             finally
             {
-                oneParts.Dispose(); oneChanged.Dispose(); oneSlot.Dispose();
-                Destroy(texture);
+                BenchmarkSet.DisposeJob(one);
+                view.Dispose();
+                pool.Dispose();
             }
+            var fill = s.FilledPixels();
             string report =
                 $"[{s.name}] 파츠 {s.partCount}개, 그림 일치: {(match ? "예" : "아니오 (결과를 믿지 마세요)")}\n" +
                 $"  캔버스: 해제 {Stats(canvasDecode)} + 업로드 {Stats(canvasUpload)}, {s.CanvasBytes / 1024f:F0}KB\n" +
-                $"  런: 그리기 {Stats(runsDraw)} + 업로드 {Stats(runsUpload)}, 칸 {4f * s.slotWidth * s.slotHeight / 1024:F0}KB, 저장 {s.RunBytes / 1024f:F1}KB\n";
+                $"  런: 그리기 {Stats(runsDraw)} + 업로드 {Stats(runsUpload)}, 저장 {s.RunBytes / 1024f:F1}KB\n" +
+                $"  칠하는 픽셀: 캔버스 {fill.canvas:N0} / 여백 자름 {fill.trimmed:N0} / 런 {fill.runs:N0}\n";
             cpuReport += report;
             Debug.Log("[DotRuns] " + report);
         }
@@ -147,10 +147,6 @@ namespace DotRuns.Benchmark
             Clear();
             set = next;
             count = CharacterCounts[countIndex];
-            int slotSize = set.slotWidth * set.slotHeight;
-            parts = new NativeArray<DotPart>(count * set.partCount, Allocator.Persistent);
-            changed = new NativeArray<int>(count, Allocator.Persistent);
-            slots = new NativeArray<uint>(count * slotSize, Allocator.Persistent);
             ticks = Enumerable.Repeat(-1, count).ToArray();
             stage = new GameObject("Stage");
 
@@ -162,12 +158,15 @@ namespace DotRuns.Benchmark
 
             if (mode == Mode.Runs)
             {
-                slotTextures = new Texture2D[count];
+                draw = set.NewDrawJob(count);
+                textures = new TexturePool();
+                views = new PictureView[count];
                 for (int c = 0; c < count; c++)
                 {
-                    slotTextures[c] = Track(BenchmarkSet.NewTexture(set.slotWidth, set.slotHeight));
-                    var rect = new Rect(0, 0, set.slotWidth, set.slotHeight);
-                    NewRenderer(slotTextures[c], rect, set.slotAnchorX, set.slotAnchorY, positions[c], c);
+                    var o = new GameObject("Dot");
+                    o.transform.SetParent(stage.transform, false);
+                    o.transform.localPosition = positions[c];
+                    views[c] = new PictureView(o, material, set, c);
                 }
             }
             else
@@ -220,25 +219,22 @@ namespace DotRuns.Benchmark
             {
                 int tick = Mathf.FloorToInt(Time.time * animationFps + c / (float)count);
                 if (tick == ticks[c]) continue;
-                if (mode == Mode.Runs) { set.SetParts(parts, c, tick); changed[n++] = c; }
+                if (mode == Mode.Runs) { set.SetParts(draw.parts, c, tick); draw.changed[n++] = c; }
                 else
                     for (int p = 0; p < set.partCount; p++)
                     {
-                        int move = BenchmarkSet.Bob(p, tick) - (ticks[c] < 0 ? 0 : BenchmarkSet.Bob(p, ticks[c]));
-                        if (move != 0) partTransforms[c * set.partCount + p].localPosition += Vector3.down * move;
+                        int before = Math.Max(ticks[c], 0);   // 틱 0에서는 아무 파츠도 움직이지 않는다
+                        int right = set.MoveRight(p, tick) - set.MoveRight(p, before);
+                        int down = BenchmarkSet.MoveDown(p, tick) - BenchmarkSet.MoveDown(p, before);
+                        if (right != 0 || down != 0)
+                            partTransforms[c * set.partCount + p].localPosition += new Vector3(right, -down, 0);
                     }
                 ticks[c] = tick;
             }
             if (n > 0)
             {
-                set.NewDrawJob(parts, changed, slots).Schedule(n, 1).Complete();
-                int size = set.slotWidth * set.slotHeight;
-                for (int i = 0; i < n; i++)
-                {
-                    Texture2D texture = slotTextures[changed[i]];
-                    texture.SetPixelData(slots.GetSubArray(changed[i] * size, size), 0);
-                    texture.Apply(false, false);
-                }
+                draw.Schedule(n, 1).Complete();
+                for (int i = 0; i < n; i++) views[draw.changed[i]].Show(draw, draw.changed[i], textures);
             }
             Record(Ms(Stopwatch.GetTimestamp() - start));
         }
@@ -298,9 +294,11 @@ namespace DotRuns.Benchmark
             if (stage != null) Destroy(stage);
             foreach (var o in created) Destroy(o);
             created.Clear();
-            if (parts.IsCreated) parts.Dispose();
-            if (changed.IsCreated) changed.Dispose();
-            if (slots.IsCreated) slots.Dispose();
+            if (views == null) return;
+            foreach (var view in views) view.Dispose();
+            textures.Dispose();
+            BenchmarkSet.DisposeJob(draw);
+            views = null;
         }
 
         void OnDestroy()
