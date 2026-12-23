@@ -1,0 +1,11 @@
+{
+ "name": "pico8",
+ "description": "PICO-8 cart look, set from sprite statistics of public carts: no outline or inner lines, no dither, no stipple; one flat base color, one narrow hard-edged shadow, a small glint on shiny parts. Overlapping parts are told apart by their cast shadow. Uses the pico8 palette.",
+ "palette": "pico8",
+ "outline": "none",
+ "inner_lines": false,
+ "bounce": 0,
+ "thresholds": [0.1, 0.32, 0.96, 1.06],
+ "dither": {"mode": "none"},
+ "stipple": {"mode": "none"}
+}
