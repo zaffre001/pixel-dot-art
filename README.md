@@ -4,16 +4,16 @@
 
 **프롬프트 한 줄로 도트 그림(픽셀아트)을 만드는 에이전트 스킬** — Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작합니다.
 
-![바닷가 골목: 바람에 모자를 잡고 걷는 사람, 과일 가게, 담장 위의 고양이](assets/street.png)
+![산기슭 대장간: 부러진 칼을 든 기사, 새 칼을 벼리는 대장장이, 칼끝이 머리에 박힌 채 따라온 슬라임](assets/forge.png)
 
 에이전트가 짧은 파이썬 그림 스크립트를 쓰면, 엔진이 **빛과 그림자와 색을 계산해서** 도트로 찍습니다.
-아래는 같은 골목에서 빛의 시간대와 하늘·바다 색을 바꾼 것입니다. 밤에는 등불을 켜고 별을 띄웠습니다.
+아래는 같은 대장간에서 빛의 시간대와 하늘색을 바꾼 것입니다. 밤에는 화덕 불을 키우고 등불을 켜고 별을 띄웠습니다.
 
-![같은 그림의 해 지기 전](assets/street_golden.png)
+![같은 그림의 해 지기 전](assets/forge_golden.png)
 
-![같은 골목의 밤: 과일 가게 전구와 벽의 등불이 켜져 있다](assets/street_night.png)
+![같은 대장간의 밤: 화덕과 처마 밑 등불이 켜져 있다](assets/forge_night.png)
 
-![기사, 물약, 버섯, 사과, 슬라임, 보물상자](assets/things.png)
+![기사, 대장장이, 물약, 버섯, 사과, 슬라임, 보물상자](assets/things.png)
 
 | 규칙 | 내용 |
 |---|---|
@@ -90,10 +90,10 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 
 ```bash
 cd skills/pixel-dot-art
-python3 scripts/dot.py paint examples/street.py --out out/                 # 기준 그림 (320×180)
-python3 scripts/dot.py paint examples/street.py draw golden --out out/     # 같은 그림, 해 지기 전
-python3 scripts/dot.py paint examples/street.py draw night --out out/      # 같은 골목, 등불 켜진 밤
-python3 scripts/dot.py paint examples/things.py --out out/                 # 사과·물약·버섯·상자·슬라임·기사
+python3 scripts/dot.py paint examples/forge.py --out out/                 # 기준 그림 (320×180)
+python3 scripts/dot.py paint examples/forge.py draw golden --out out/     # 같은 그림, 해 지기 전
+python3 scripts/dot.py paint examples/forge.py draw night --out out/      # 같은 대장간, 불 켜진 밤
+python3 scripts/dot.py paint examples/things.py --out out/                 # 기사·대장장이·슬라임·사과·물약·버섯·상자
 python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16색 방식: 장면 JSON → 도트 그림
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # 이미지 → 도트
 python3 scripts/dot.py dump out/apple.png                                  # 좌표가 붙은 텍스트 맵

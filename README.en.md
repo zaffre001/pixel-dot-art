@@ -4,16 +4,16 @@
 
 **An agent skill that turns a one-line prompt into pixel art** — the same folder works in both Claude Code and OpenAI Codex.
 
-![A street by the sea: someone walks into the wind holding their hat, a fruit shop, a cat on the wall](assets/street.png)
+![A forge at the foot of a hill: a knight with a broken sword, a smith hammering a new one, a slime that followed with the lost tip still in its head](assets/forge.png)
 
 The agent writes a short Python drawing script; the engine **computes light, shadow and colour** and lays the dots.
-Below is the same street with the hour of the light and the colours of sky and sea changed. At night the lamps are lit and the stars are out.
+Below is the same forge with the hour of the light and the colours of the sky changed. At night the fire burns higher, a lantern is lit and the stars are out.
 
-![The same picture before sunset](assets/street_golden.png)
+![The same picture before sunset](assets/forge_golden.png)
 
-![The same street at night: a bulb over the fruit shop and a lantern on the wall](assets/street_night.png)
+![The same forge at night: the furnace and a lantern under the eave](assets/forge_night.png)
 
-![Knight, potion, mushrooms, apple, slime, treasure chest](assets/things.png)
+![Knight, smith, potion, mushroom, apple, slime, treasure chest](assets/things.png)
 
 | Rule | What it means |
 |---|---|
@@ -91,10 +91,10 @@ The scripts work without an agent too.
 
 ```bash
 cd skills/pixel-dot-art
-python3 scripts/dot.py paint examples/street.py --out out/                 # the reference picture (320×180)
-python3 scripts/dot.py paint examples/street.py draw golden --out out/     # the same picture before sunset
-python3 scripts/dot.py paint examples/street.py draw night --out out/      # the same street by lamplight
-python3 scripts/dot.py paint examples/things.py --out out/                 # apple, potion, mushrooms, chest, slime, knight
+python3 scripts/dot.py paint examples/forge.py --out out/                 # the reference picture (320×180)
+python3 scripts/dot.py paint examples/forge.py draw golden --out out/     # the same picture before sunset
+python3 scripts/dot.py paint examples/forge.py draw night --out out/      # the same forge by firelight
+python3 scripts/dot.py paint examples/things.py --out out/                 # knight, smith, slime, apple, potion, mushroom, chest
 python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16-color mode: scene JSON -> pixel art
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # image -> pixel art
 python3 scripts/dot.py dump out/apple.png                                  # text map with coordinates

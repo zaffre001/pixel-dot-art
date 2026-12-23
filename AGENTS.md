@@ -14,19 +14,20 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 
 ## Rules
 - Python 3.8+ standard library only. No third-party imports in `scripts/` (Pillow is optional, import-guarded).
-- The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`), approved by the maintainer. `examples/street.py` is its
-  reference picture: changes to the engine must not change that picture unless that is the point of the change.
+- The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`), approved by the maintainer. `examples/forge.py` is its
+  reference picture (new; the maintainer has not confirmed this picture yet): changes to the engine must not change that picture unless that is the point of the change.
 - It has no fixed view, proportions or faces; do not write such rules into it.
+- One number of tones over a whole figure: the maintainer rejected a knight whose face alone was painted finer ("only the face is realistic").
 - The hints for each material and the lone-dot shares in `references/lit-style.md` (sections 6 and 7) come from the maintainer. The shares are for
   comparison: never scatter dots to reach them. `orphan_dots` counts only dust and must stay 0.
 - The 16-color mode (`render`, `pixelize`) is an option the user asks for. Its default palette is DawnBringer 16 (`db16`); do not change it
   without the maintainer's OK.
 - After changing drawing code, render every example and keep the numbers at zero:
   ```bash
-  for f in street things; do
+  for f in forge things; do
     python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/$f.py --out out/ | grep -o '"orphan_dots": [0-9]*'
   done
-  python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/street.py draw night --out out/ | grep -o '"orphan_dots": [0-9]*'   # lamps
+  python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/forge.py draw night --out out/ | grep -o '"orphan_dots": [0-9]*'   # lamps
   for f in skills/pixel-dot-art/examples/classic/*.json; do
     python3 skills/pixel-dot-art/scripts/dot.py render "$f" --out out/ | grep -E '"(orphan_dots|stuck_dots|l_corners)"'
   done

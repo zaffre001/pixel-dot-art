@@ -30,8 +30,8 @@ references는 한국어판(`이름.md`)과 영어판(`이름.en.md`)의 내용�
 2. 스크립트를 쓰기 전에 네 줄로 정한다: 무엇을 하고 있는 장면인가 / 빛은 어디서 오는가 / 먼 것부터 가까운 것까지의 층 /
    단색 그림자로만 봐도 무엇인지 알 수 있는 윤곽.
 3. 가장 비슷한 견본 함수를 `examples/`에서 찾아 시작한다.
-   - `things.py` — 사과, 물약, 버섯, 보물상자, 슬라임, 기사 (단일 그림)
-   - `street.py` — 바닷가 골목 320×180 (배경·인물·동물·소품이 있는 장면, 기준 그림). `draw night`는 같은 골목의 등불 켜진 밤
+   - `things.py` — 기사, 대장장이, 슬라임, 사과, 물약, 버섯, 보물상자 (단일 그림)
+   - `forge.py` — 산기슭 대장간 320×180 (배경·인물·소품이 있는 장면, 기준 그림). `draw night`는 화덕과 등불이 켜진 밤
 4. `paint`로 렌더한다.
 5. **결과 PNG를 직접 열어 보고** 고친다 (보통 2–4회).
 6. 결과를 보고한다.
@@ -58,7 +58,7 @@ python3 SKILL_DIR/scripts/dot.py paint mug.py --out out/
 ```
 
 - `draw()`는 `Frame` 하나, 또는 색을 함께 쓸 스프라이트 묶음 `{이름: Frame}`을 돌려준다.
-- 다른 함수나 인자도 부를 수 있다: `paint street.py draw golden`, `paint street.py draw night`, `paint street.py sprites`.
+- 다른 함수나 인자도 부를 수 있다: `paint forge.py draw golden`, `paint forge.py draw night`, `paint forge.py sprites`.
 - 옵션: `--name`, `--base 512`(긴 변의 출력 px), `--unit 8`(도트 1개의 px), `--bg "#d6e2e8"`(기본은 투명).
 
 출력 (`out/`): `이름.png`(1배 원본, 게임에 넣는 파일), `이름@8x.png`(정수배 확대), `이름_preview.png`(격자·쓴 색·실제 크기 썸네일),
@@ -86,6 +86,7 @@ python3 SKILL_DIR/scripts/dot.py paint mug.py --out out/
 4. 큰 면이 통째로 그늘에 묻히지 않았는가? (앞 물건의 `near`·`thick`을 줄이거나 면의 `face`를 빛 쪽으로)
 5. 작은 강조색이 옆 색으로 합쳐지지 않았는가? (`KEEP`에 넣는다)
 6. 재질마다 다루는 법이 다른가? 천은 조용하고, 갑옷·얼굴·손에는 이름 있는 점(못, 반사, 눈)이 있는가? (`references/lit-style.md` 6–7장)
+   **얼굴만 옷보다 곱게 칠하지 않았는가?** 얼굴도 두 톤이다 — 톤이 많아지면 그곳만 사진처럼 뜬다.
 7. `orphan_dots`가 0인가? 단일 그림은 5–30색, 장면은 24–96색 안인가?
 
 정확한 좌표가 필요하면 `python3 SKILL_DIR/scripts/dot.py dump out/이름.png --region 10,5,40,30`,

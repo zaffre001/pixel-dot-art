@@ -410,7 +410,7 @@ class Frame:
         self.lamps = []
 
     def put(self, shape, mat, near=0., thick=8., face=None, off=0, part=None, bulge=0., fix=None, actor=False, shaded=True, least=4,
-            texture=None):
+            texture=None, tone=None):
         """shape: a Shape or a dict / set of dots.   mat: a Mat, or fn(x, y) -> Mat or None (a hole).
         near: how close to the viewer, in dots; number or fn(x, y). bulge: how much a round form comes forward.
         thick: how deep the thing is for its cast shadow (thin things throw short shadows, 0 none).
@@ -419,11 +419,15 @@ class Frame:
         fix: one step whatever the light (sky, far things, deep openings); number or fn(x, y).
         part: dots of one part cast no shadow on each other. actor=True keeps a line on the side away from the light.
         shaded=False: nothing throws a shadow on it.   least: a patch of light or shade under so many dots is dropped.
+        tone: fn(x, y) -> the step itself, for folds, bands and edges that you lay yourself; lines one dot wide and the outline stay.
         texture: what it is built of (courses, boards, tiles, streaks, flecks, or your own fn(x, y) -> (steps of the local colour, cell))."""
         if part is None:
             self.count += 1
             part = self.count
         px = shape.px if isinstance(shape, Shape) else shape
+        if tone:
+            face, shaded = (0, -.1, .99), False
+            off = lambda x, y: tone(x, y) - BASE                                              # noqa: E731
         for x, y in px:
             if not (0 <= x < self.w and 0 <= y < self.h):
                 continue
@@ -437,6 +441,7 @@ class Frame:
             self.off[i] = off(x, y) if callable(off) else off
             self.fix[i] = fix(x, y) if callable(fix) else fix
             self.wear[i], self.cell[i] = texture(x, y) if texture else (0, None)
+            self.meant.discard((x, y))                       # a dot laid by hand that is now covered
         if actor:
             self.actors.add(part)
         if not shaded:
@@ -445,8 +450,12 @@ class Frame:
             self.least[part] = least
         return shape
 
-    def dots(self, x, y, rows, legend):
-        """dots laid by hand over what is there (eyes, a mouth, a glint); '.' and space are empty. legend: letter -> (Mat, step)"""
+    def dots(self, x, y, rows, legend, near=None, thick=8., part=None):
+        """Dots laid by hand over what is there (eyes, a mouth, a glint); '.' and space are empty. legend: letter -> (Mat, step).
+        With near they are a thing of their own that stands in the picture, such as a head: it throws a shadow and takes lamplight."""
+        if near is not None:
+            cells = {(int(x) + i, int(y) + j): legend[ch][0] for j, r in enumerate(rows) for i, ch in enumerate(r) if ch not in '. '}
+            self.put(Shape(cells).puff(6), lambda a, b: cells[a, b], near=near, thick=thick, part=part, bulge=2, fix=BASE)
         for j, r in enumerate(rows):
             for i, ch in enumerate(r):
                 p = (int(x) + i, int(y) + j)
@@ -501,13 +510,14 @@ class Frame:
         something stands between. The rings are whole steps; each block of a texture takes them a little earlier or later."""
         W, H, near, out = self.w, self.h, self.near, []
         for lamp in self.lamps:
-            level, R = {}, lamp.reach
+            level, laid, R = {}, {}, lamp.reach
             for y in range(max(0, int(lamp.y - R)), min(H, int(lamp.y + R) + 1)):
                 for x in range(max(0, int(lamp.x - R)), min(W, int(lamp.x + R) + 1)):
                     i = y * W + x
                     if self.mat[i] is None or self.mat[i].flat:
                         continue
                     level[x, y] = 0
+                    laid[x, y] = max(-1, min(1, self.fix[i] - BASE if (x, y) in self.meant else self.off[i]))
                     dx, dy, dz = lamp.x - x - .5, lamp.y - y - .5, lamp.near - near[i]
                     D = math.sqrt(dx * dx + dy * dy + dz * dz)
                     if D >= R or lamp.hood is not None and -dy < lamp.hood * math.hypot(dx, dz):
@@ -517,6 +527,7 @@ class Frame:
                     k = (1 - (D / R) ** 2) ** 1.6 * max(0., .28 + .72 * facing)
                     c = self.cell[i]
                     k *= 1 + (.24 * (noise(c[0], c[1], 11) - .5) if c else .08 * math.sin(x * .31 + y * .23))
+                    k *= 1 + .3 * laid[x, y]                                   # folds, bands and faces keep their tones in lamplight
                     if k < .08:
                         continue
                     flat = math.hypot(dx, dy)
@@ -529,7 +540,7 @@ class Frame:
                                 break
                     else:
                         level[x, y] = 4 if k > .68 else 3 if k > .42 else 2 if k > .21 else 1
-            every = {(x, y): (self.part[y * W + x], self.cell[y * W + x] and 1) for x, y in level}
+            every = {(x, y): (self.part[y * W + x], self.cell[y * W + x] and 1, laid[x, y]) for x, y in level}
             size = {}
             for key in every.values():
                 size[key] = size.get(key, 0) + 1

@@ -69,7 +69,8 @@ Colour:
 | `texture` | what it is built of: one function from the table below. Moves the local colour by single steps, not the light |
 | `off` | pattern: moves the tone by whole steps (`-1` = gap between boards); number or `fn(x, y)` |
 | `fix` | one step whatever the light: `INK DEEP SHADE BASE LIGHT`. Sky, far things, deep holes, transparent things |
-| `actor=True` | gives an outline (people) |
+| `tone` | `fn(x, y) -> step`: lay the tones yourself, for folds, bands and edges. Lines one dot wide and the outline survive cleanup, and the tones still differ in lamplight |
+| `actor=True` | gives an outline (people, items that stand on their own) |
 | `least` | patches of light or shade smaller than this are dropped (default 4). 8–14 for faces that must stay calm, such as folds |
 | `shaded=False` | no shadow falls on it (clouds) |
 
@@ -89,9 +90,10 @@ In place of the material you may pass `fn(x, y) -> Mat` (or `None` for a hole): 
 
 ### Others
 - `f.dots(x, y, ['k..k', 'k..k'], {'k': (HAIR, INK)})` — lays dots by hand. They are exempt from cleanup. Every single dot that means something is laid this way.
+  With `near=` they become a thing that stands in the scene, throws a shadow and takes lamplight: heads and fists are laid whole in this way.
 - `f.overhead.append(shape)` — something outside the picture of which only the shade on the floor is seen. Name the floor's `part` with `f.floors.add('floor')`.
 - `KEEP = ((material, step), ...)` — small accents that must not be merged away.
-- A function `palette(*args)` fixes the list of colours, so that a scene and its sprites share them (`examples/street.py`).
+- A function `palette(*args)` fixes the list of colours, so that a scene and its sprites share them (`examples/forge.py`).
 
 ## 4. Materials and light
 
@@ -157,7 +159,9 @@ f.lamps.append(Lamp(64.5, 73, 30, color=(1.5, .80, .28), reach=130, halo=9))
 
 ## 6. Hints for each material
 
-These tell where the dots go. They do not fix sizes, proportions or what a face looks like. Worked example: `knight` in `examples/things.py`.
+These tell where the dots go. They do not fix sizes, proportions or what a face looks like. Worked examples: `knight` and `smith` in `examples/things.py`, `rock` in `examples/forge.py`.
+
+**Keep one number of tones over the whole body.** A face breaks into light and shade like the clothes, two tones; add no middle tones on cheeks, forehead or under the eyes. A face painted finer than the rest looks as if it came from a photograph.
 
 | Material | Hint |
 |---|---|
@@ -167,12 +171,13 @@ These tell where the dots go. They do not fix sizes, proportions or what a face 
 | Face | The lit triangle of the forehead tells which way the head looks. An eye is 1 white dot and 1 pupil under 2 dark dots of lid. Put shade beside the eye |
 | Hair | Start from a dark mass, a middle tone on the crown, short bright strands on that. Strands that fall in front of the face are lit on their own |
 | Hand | The gaps between the fingers must show in the outline. For each finger one row of dark dots and one bright dot on its back |
-| Leather | Two or three dark tones only, a faint lighter one where it swells. Choose a dark local colour to begin with (`#5c3a2c`) |
+| Leather | Two or three dark tones only, a faint lighter one where it swells. Choose a dark local colour to begin with (`#6d4634`) |
 | Rock | One dent is a pair: a bright dot above, a dark dot below. Two or three on a face are enough |
 
 In code:
-- **Lines one dot wide** (folds, bands, edges) are laid with `off`. Laid with `fix` they are cleaned away, and an actor loses its outline.
-  `face=(0, -.1, .99), shaded=False, off=lambda x, y: step(x, y) - BASE` lets you choose the step directly (`tone=` in `knight`).
+- **Lines one dot wide** (folds, bands, stripes) are laid with `tone=`. Laid with `fix` they are cleaned away, and an actor loses its outline.
+  `things.py` has functions ready to use: `folds` (cloth), `plate` (armour), `hide` (leather), `glints` (rivets and reflections), `sword`.
+- Do not build faces, hair and hands from shapes; lay them as rows of letters (`YOUNG`, `BEARDED`, `FIST`).
 - Put the colours of small details in `KEEP`. Rare colours are merged into a similar common one.
 
 ## 7. How dense the dots are
@@ -204,4 +209,6 @@ The shares are something to compare with, not a target. Never scatter dots to re
 - The same shape stamped in a row → looks like a stamp. Vary size, spacing and number.
 - Strong texture on every face → nowhere to look. Keep it faint on big walls; none on people, cloth, sky or far things.
 - A lamp without a hood under an awning → the wall above lights up too and the night loses its contrast. Give it a `hood`.
+- Many tones on the face alone → it looks like a photograph there. Bring it down to the two tones of the clothes; the look comes from the shapes of eyes, brows and mouth.
+- Sun on the wall under a roof → a blotched wall. Keep inside walls at `fix=SHADE` and let only the lamps light them.
 - Black outlines → they kill the light. Separate from the background by value.
