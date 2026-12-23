@@ -6,13 +6,14 @@ Story: a girl walks into the wind holding her hat, two oranges have jumped out o
 
   dot.py paint street.py                   the picture (320 x 180)
   dot.py paint street.py draw golden       the same picture before sunset: only the light is changed
+  dot.py paint street.py draw night        the same street by lamplight: a weak moon, a bulb over the fruit, a lantern on the wall
   dot.py paint street.py sprites           its people and things on their own, transparent, in the same colours
 """
 import math
 import random
 
-from dotlib.lit import (BASE, DAYS, DEEP, INK, LIGHT, SHADE, UP, Frame, Mat, Shape, blob, curve, ellipse, limb, palette_of, poly,
-                        rect, unit)
+from dotlib.lit import (BASE, DAYS, DEEP, INK, LIGHT, SHADE, UP, Frame, Lamp, Mat, Shape, blob, boards, courses, curve, ellipse, flecks,
+                        limb, noise, palette_of, poly, rect, rgb, streaks, unit)
 
 W, H = 320, 180
 
@@ -29,9 +30,16 @@ SKIN, HAIR, CAT = Mat('#cc9478', flesh=True), Mat('#8c4a30', .2), Mat('#454a68')
 
 # sky and sea show the light itself, so they belong to the hour: sky from the top down, sea from the horizon to the glints
 AIR = {'day': (('#4a8fcb', '#66a7d8', '#86bfe2', '#abd4e6', '#d3e6e4'), ('#3e7fb4', '#4a93bf', '#62abc6', '#7fbecb', '#cfe6e0')),
+       'night': (('#101a40', '#162350', '#1f2f62', '#2b3f74', '#3c5488'), ('#132650', '#18305e', '#1f3b6c', '#294a7c', '#8fa8d8')),
        'golden': (('#6f7fb4', '#9a8fb8', '#cb9fae', '#eeb596', '#fbd29a'), ('#77789f', '#8f84a4', '#ad92a3', '#cda49d', '#ffdc9f'))}
 ACCENTS = ((STRAW, BASE), (STRAW, LIGHT), (RED, BASE), (RED, SHADE), (SKIN, BASE), (SKIN, SHADE), (SKIN, DEEP),
-           (ORANGE, BASE), (ORANGE, SHADE), (PINK, BASE), (HAIR, BASE), (HAIR, SHADE), (HAIR, INK), (LINEN, BASE), (LINEN, SHADE))
+           (ORANGE, BASE), (ORANGE, SHADE), (PINK, BASE), (HAIR, BASE), (HAIR, SHADE), (HAIR, INK), (LINEN, BASE), (LINEN, SHADE),
+           (WALL, LIGHT), (WALL, BASE))
+
+# ---- textures: each follows what the thing is built of
+PLASTER, OLD_PLASTER, STEP_WALL = courses(15, 6, .12, .16, 1), courses(14, 6, .30, .26, 4), courses(16, 6, .14, .14, 8)
+PLANKS, DOOR, CLAY, WORN = boards(4, 22, 'x', .3, 2), boards(4, 90, 'y', .35, 5), streaks(5, .3, 'x', 3), flecks(.04, 6)
+FLAME, PANE, STAR = (Mat(c, flat=True) for c in ('#fff0b8', '#ffc868', '#c9d8f4'))      # they shine, so they are what they are
 
 SKYLINE, GROUND = 84, 132                       # the horizon; the row where the ground meets the walls
 FAR = -400
@@ -46,18 +54,17 @@ def area(x0, y0, x1, y1, face=(0, 0, 1)):
     return {(x, y): face for x in range(x0, x1) for y in range(y0, y1)}
 
 
-def noise(x, y, s=0):
-    return (math.sin(x * 12.9898 + y * 78.233 + s * 37.7) * 43758.5453) % 1
-
-
 # ---- far planes ----------------------------------------------------------------------------------------------------------
-def sky(f, colors):
+def sky(f, colors, night=False):
     bands = [Mat(c, flat=True) for c in colors]
 
     def tone(x, y):
         e = y + 2.2 * math.sin(x * .045 + 1) + 1.4 * math.sin(x * .11)
         return bands[0 if e < 16 else 1 if e < 36 else 2 if e < 56 else 3 if e < 74 else 4]
     f.put(area(0, 0, W, 92), tone, near=FAR * 3, fix=BASE)
+    if night:
+        for x, y in ((124, 6), (141, 13), (158, 5), (171, 19), (186, 9), (201, 4), (224, 5), (131, 39), (226, 40), (163, 28)):
+            f.dots(x, y, ['s'], {'s': (STAR, BASE)})
     cloud(f, [(150, 66, 9), (163, 58, 14), (180, 46, 19), (200, 53, 16), (216, 61, 12), (229, 67, 8), (190, 62, 14), (172, 66, 10)], 74)
     cloud(f, [(118, 24, 6), (127, 20, 8), (137, 23, 6)], 27)
 
@@ -91,7 +98,7 @@ def sea(f, colors):
         f.put(poly([(x - 5 * s, y + .4), (x + 5 * s, y + .4), (x + 3 * s, y + 2.6 * s), (x - 3 * s, y + 2.6 * s)]), hull, near=FAR + 1, fix=BASE)
 
 
-def town(f, rnd):
+def town(f, rnd, night=False):
     leaf, wall, roof, dark = LEAF.at(.34), WALL.at(.26), ROOF.at(.28), IRON.at(.42)
 
     def hill(x):
@@ -112,11 +119,11 @@ def town(f, rnd):
         f.put(poly([(x - 1, y - h + 1), (x + 1.5, y - h - 3), (x + w - 2, y - h - 3), (x + w - 1.6, y - h + 1)]), roof, near=FAR + 23, fix=BASE)
         f.put(poly([(x + w - 2.4, y - h + 1), (x + w - 2, y - h - 3), (x + w + .6, y - h + 1)]), roof, near=FAR + 23, fix=SHADE)
         for k in range(x + 1, x + w - 4, 3):
-            f.put(rect(k, y - h + 3, 1, 2), dark, near=FAR + 23, fix=SHADE)
+            f.put(rect(k, y - h + 3, 1, 2), PANE if night and noise(k, y) < .45 else dark, near=FAR + 23, fix=SHADE)
     f.put(rect(214, 47, 6, 26), wall, near=FAR + 22, fix=BASE)
     f.put(rect(220, 47, 2, 26), wall, near=FAR + 22, fix=SHADE)
     f.put(rect(213, 52, 10, 1), wall, near=FAR + 22, fix=SHADE)
-    f.put(rect(216, 48, 2, 3), dark, near=FAR + 22, fix=SHADE)
+    f.put(rect(216, 48, 2, 3), PANE if night else dark, near=FAR + 22, fix=SHADE)
     f.put(blob([(213, 47, 0), (214, 42), (218, 39), (222, 42), (223, 47, 0)]), BLUE.at(.26), near=FAR + 23,
           fix=lambda x, y: BASE if x < 219 else SHADE)
 
@@ -131,7 +138,7 @@ def paving(f):
         u = (x - 160) / size + (j % 2) * .5 + .13 * math.sin(j * 5)
         return j, math.floor(u), y < rows[j] + 1 or (u % 1) * size < 1
     f.put(area(0, GROUND, W, H, UP), lambda x, y: STONE2 if slab(x, y)[2] is False and noise(slab(x, y)[1], slab(x, y)[0]) < .3 else STONE,
-          near=ground, part='floor', off=lambda x, y: -1 if slab(x, y)[2] else 0)
+          near=ground, part='floor', off=lambda x, y: -1 if slab(x, y)[2] else 0, texture=lambda x, y: (WORN(x, y)[0], slab(x, y)[:2]))
     f.floors.add('floor')
 
 
@@ -140,7 +147,7 @@ def parapet(f):
     for y, widths in ((113, (13, 20, 14, 22, 16, 21, 14)), (120, (21, 15, 20, 13, 23, 15, 12)), (127, (11, 19, 22, 14, 20, 17, 17))):
         x = 118
         for w in widths:
-            f.put(rect(x, y, w - 1, 7 if y == 127 else 6), STONE if noise(x, y + 6) < .3 else WALL, near=5, thick=9, part='parapet')
+            f.put(rect(x, y, w - 1, 7 if y == 127 else 6), STONE if noise(x, y + 6) < .3 else WALL, near=5, thick=9, part='parapet', texture=WORN)
             x += w
     f.put(rect(116, 109, 122, 4), STONE, near=8, thick=9, face=lambda x, y: UP if y < 112 else (0, 0, 1))
 
@@ -151,14 +158,16 @@ def bare_stones(f, spots, near=-.5, part=None):
         f.put(rect(x, y, w, 4), STONE, near=near, thick=1, part=part)
 
 
-def left_house(f):
-    f.put(rect(0, 0, 108, 133), WALL, thick=30)
-    f.put(poly([(108, 0), (120, 0), (120, 134), (108, 134)]), WALL, near=lambda x, y: -(x - 108) * 1.5, face=(.8, 0, .6), thick=30)
+def left_house(f, night=False):
+    f.put(rect(0, 0, 108, 133), WALL, thick=30, texture=PLASTER)
+    f.put(poly([(108, 0), (120, 0), (120, 134), (108, 134)]), WALL, near=lambda x, y: -(x - 108) * 1.5, face=(.8, 0, .6), thick=30, texture=PLASTER)
     bare_stones(f, ((2, 96, 9), (2, 101, 6), (98, 116, 9), (94, 121, 7), (99, 126, 9), (101, 70, 7), (98, 75, 6)))
     f.put(rect(0, 126, 108, 7), BLUE, near=1.5, thick=2, off=lambda x, y: -1 if y == 126 else 0)
     for x, y, w, h in ((30, 2, 15, 22), (78, 2, 15, 22)):
         f.put(rect(x - 1, y - 1, w + 2, h + 2), WALL, near=2.5, thick=3)
-        f.put(rect(x, y, w, h), IRON, near=-6, thick=2, fix=lambda a, b, y=y, h=h: DEEP if b - y < h * .5 else SHADE)
+        f.put(rect(x, y, w, h), PANE if night and x < 60 else IRON, near=-6, thick=2, fix=lambda a, b, y=y, h=h: DEEP if b - y < h * .5 else SHADE)
+        if night and x < 60:                                                # someone is at home: light leaves by the window
+            f.lamps.append(Lamp(x + w / 2, y + h * .6, 9, (1.0, .56, .22), 30, halo=0, free=12))
         f.put(rect(x + w // 2, y, 1, h), BLUE, near=-1, thick=1)
         f.put(rect(x, y + h // 2, w, 1), BLUE, near=-1, thick=1)
         for a in (x - w * .62 - 1, x + w + 1):
@@ -166,7 +175,7 @@ def left_house(f):
         f.put(rect(x - 3, y + h + 1, w + 6, 2), STONE, near=6, thick=4)
 
 
-def shop(f, rnd):
+def shop(f, rnd, night=False):
     f.put(rect(10, 58, 76, 75), IRON, near=-26, thick=4, fix=lambda x, y: DEEP if y < 84 else SHADE)
     f.put(rect(8, 56, 3, 77), WOOD, near=2, thick=3)
     f.put(rect(85, 56, 3, 77), WOOD, near=2, thick=3)
@@ -179,6 +188,11 @@ def shop(f, rnd):
                   fix=lambda a, b, x=x, w=w: SHADE if a < x + w * .55 else DEEP)
             x += w + rnd.choice((1, 2, 3))
     keeper(f, 49, 125)
+    f.put(rect(64, 58, 1, 11), IRON, near=22, thick=1, fix=DEEP)              # a bulb under a tin shade, over the fruit
+    f.put(poly([(60, 72), (62, 68), (67, 68), (69, 72)]), ROOF, near=23, thick=1, fix=SHADE)
+    f.put(rect(63, 72, 3, 2), FLAME if night else LINEN, near=22, thick=1, fix=SHADE)
+    if night:
+        f.lamps.append(Lamp(64.5, 74, 52, (1.4, .98, .58), 185, halo=7, free=10, hood=.08))
     awning(f, 8, 88, 38, 56, 1.35)
     f.put(rect(6, 36, 84, 2), WOOD, near=4, thick=3)
     crate(f, rnd, 13, 134, 24, 13, (ORANGE,), 3.2)
@@ -208,7 +222,8 @@ def awning(f, x0, x1, y0, y1, slope):
 
 def crate(f, rnd, x, y, w, h, fruit, r, near=26):
     """boards in front, fruit heaped behind the edge, no two alike"""
-    f.put(rect(x, y - h, w, h), WOOD, near=near, thick=20, off=lambda a, b: -1 if (y - b) % 4 == 0 or a in (x, x + w - 1) else 0)
+    f.put(rect(x, y - h, w, h), WOOD, near=near, thick=20, off=lambda a, b: -1 if (y - b) % 4 == 0 or a in (x, x + w - 1) else 0,
+          texture=lambda a, b: (max(-1, PLANKS(a - x, b - y)[0]) if (y - b) % 4 else 0, (x, (y - b) // 4)))
     top = y - h
     f.put(poly([(x, top), (x + 2, top - 7), (x + w - 2, top - 7), (x + w, top)]), WOOD, near=lambda a, b: near - (top - b) * 1.2, thick=6, fix=DEEP)
     n = int((w - 2) / (r * 1.9))
@@ -225,36 +240,38 @@ def crate(f, rnd, x, y, w, h, fruit, r, near=26):
     f.put(rect(x + w // 2 - 2, y - 6, 4, 1), IRON, near=near + 2, thick=1, fix=SHADE)
 
 
-def right_house(f):
-    f.put(poly([(228, 0), (236, 0), (236, 133), (228, 129)]), OCHRE, near=lambda x, y: -(236 - x) * 1.4, face=(-.8, 0, .6), thick=30)
-    f.put(rect(236, 0, 84, 133), OCHRE, thick=30)
+def right_house(f, night=False):
+    f.put(poly([(228, 0), (236, 0), (236, 133), (228, 129)]), OCHRE, near=lambda x, y: -(236 - x) * 1.4, face=(-.8, 0, .6), thick=30, texture=OLD_PLASTER)
+    f.put(rect(236, 0, 84, 133), OCHRE, thick=30, texture=OLD_PLASTER)
     bare_stones(f, ((237, 104, 10), (237, 109, 7), (238, 60, 8), (238, 65, 11), (309, 74, 11), (312, 79, 8), (237, 22, 7)))
     for i in range(15):
         f.put(ellipse(226 + i * 7, 3.4, 3.8, 3.6), ROOF, near=10, thick=9, bulge=2)
     f.put(rect(228, 0, 92, 3), ROOF, near=8)
     f.put(blob([(270, 96, 0), (270, 62), (281, 51), (292, 62), (292, 96, 0)]), STONE, near=2.5, thick=3)
     f.put(blob([(273, 96, 0), (273, 63), (281, 55), (289, 63), (289, 96, 0)]), BLUE, near=-5, thick=2,
-          off=lambda x, y: -1 if (x - 273) % 4 == 3 or y in (72, 73) else 0)
+          off=lambda x, y: -1 if (x - 273) % 4 == 3 or y in (72, 73) else 0, texture=lambda x, y: (max(-1, DOOR(x - 274, y)[0]), None))
     f.put(rect(285, 80, 2, 2), STRAW, near=-3, thick=1)
     f.put(rect(251, 41, 2, 12), IRON, near=2, thick=2)                                      # lantern
     f.put(limb([(252, 42, 1.6), (259, 40, 1.6), (262, 44, 1.6)]), IRON, near=8, thick=2)
     f.put(poly([(258, 48), (260, 44), (264, 44), (266, 48)]), IRON, near=12, thick=4)
-    f.put(poly([(258.6, 48), (265.4, 48), (264, 57), (260, 57)]), STRAW, near=11, thick=4)
+    f.put(poly([(258.6, 48), (265.4, 48), (264, 57), (260, 57)]), FLAME if night else STRAW, near=11, thick=4)
     f.put(rect(260, 57, 4, 2), IRON, near=12, thick=4)
     f.put(rect(261, 48, 1, 9), IRON, near=12, thick=1)
+    if night:
+        f.lamps.append(Lamp(262, 53, 22, reach=130, halo=12, free=10))
 
 
 def stairs(f, rnd):
     n = 8
     steps = [(236 + i * 7, round(132 - i * 4.7)) for i in range(n + 1)]
     flank = {(x, y) for i, (sx, sy) in enumerate(steps) for x in range(sx, sx + 7 if i < n else W) for y in range(sy, 151)}
-    f.put(flank, WALL, near=26, thick=28, part='flank')
+    f.put(flank, WALL, near=26, thick=28, part='flank', texture=STEP_WALL)
     for i, (x, y) in enumerate(steps):                       # treads jut out, so each throws its own short shade
         f.put(rect(x - 1, y - 1, 8 if i < n else W - x, 3), STONE, near=32, face=lambda a, b, y=y: UP if b < y + 1 else (0, 0, 1), part=('tread', i))
     bare_stones(f, ((243, 139, 12), (256, 139, 9), (249, 134, 10), (300, 112, 11), (306, 117, 14), (296, 117, 9), (283, 132, 10)), 25.6, 'flank')
     f.put(rect(236, 144, 84, 7), BLUE, near=26.5, thick=2, off=lambda x, y: -1 if y == 144 else 0)
     f.put(blob([(299, 151, 0), (299, 134), (307, 126), (315, 134), (315, 151, 0)]), IRON, near=10, thick=2, fix=lambda x, y: DEEP if y < 140 else SHADE)
-    f.put(rect(302, 143, 9, 8), WOOD, near=22, thick=6, off=lambda x, y: -1 if y in (145, 149) else 0)
+    f.put(rect(302, 143, 9, 8), WOOD, near=22, thick=6, off=lambda x, y: -1 if y in (145, 149) else 0, texture=CLAY)
     for i in range(9):
         x, y = round(240 + i * 6.5), round(131 - i * 4.5)
         f.put(rect(x, y - 17, 1, 17), IRON, near=28, thick=2)
@@ -270,7 +287,7 @@ def stairs(f, rnd):
 
 def pot(f, rnd, x, y, r, flower, near, full=1.):
     """a clay pot; leaves as a dark mass, clumps over their own shade, lit crowns, flowers last"""
-    f.put(blob([(x - r, y - r * 1.5, 0), (x + r, y - r * 1.5, 0), (x + r * .72, y, 0), (x - r * .72, y, 0)]).tube(), ROOF, near=near, thick=r * 2, bulge=r)
+    f.put(blob([(x - r, y - r * 1.5, 0), (x + r, y - r * 1.5, 0), (x + r * .72, y, 0), (x - r * .72, y, 0)]).tube(), ROOF, near=near, thick=r * 2, bulge=r, texture=CLAY)
     f.put(rect(round(x - r - 1), round(y - r * 1.5 - 1), round(2 * r + 2), 2), ROOF, near=near + r + 1, thick=3)
     cy = y - r * 2.6
     f.put(ellipse(x, cy, r * 1.7, r * 1.45), LEAF, near=near, thick=r * 2, fix=DEEP)
@@ -453,19 +470,21 @@ def bunting_shade(f):
 # ---- the pictures -----------------------------------------------------------------------------------------------------------
 def draw(hour='day'):
     f, rnd = Frame(W, H, DAYS[hour]), random.Random(7)
-    sky(f, AIR[hour][0])
+    night = hour == 'night'
+    sky(f, AIR[hour][0], night)
     sea(f, AIR[hour][1])
-    town(f, rnd)
+    town(f, rnd, night)
     paving(f)
     parapet(f)
-    left_house(f)
-    shop(f, rnd)
-    right_house(f)
+    left_house(f, night)
+    shop(f, rnd, night)
+    right_house(f, night)
     stairs(f, rnd)
     laundry(f)
     vine(f, rnd, [(318, 12, 15), (303, 9, 11), (312, 27, 10), (319, 40, 8), (292, 8, 8), (315, 52, 5), (283, 7, 5)], 14, PINK)
-    gull(f, 216, 14)
-    gull(f, 199, 22, .7)
+    if not night:
+        gull(f, 216, 14)
+        gull(f, 199, 22, .7)
     cat(f, 222, 110)
     girl(f, 163, 172)
     orange(f, 197, 169, 7)
@@ -477,7 +496,10 @@ def draw(hour='day'):
 
 def palette(hour='day'):
     """the few colours that this light really makes in the picture; the picture and every sprite snap to them"""
-    return palette_of([draw(hour).render()], keep=[DAYS[hour].tone(*a) for a in ACCENTS] + [c for band in AIR[hour] for c in band])
+    f, day = draw(hour), DAYS[hour]
+    skin = [c for lamp in f.lamps if lamp.halo for c in lamp.tones(day, SKIN)]
+    return palette_of([f.render()], keep=[day.tone(*a) for a in ACCENTS] + [c for band in AIR[hour] for c in band] + skin
+                      + [rgb(m.color) for m in (FLAME, PANE)])
 
 
 def sprites(hour='day'):

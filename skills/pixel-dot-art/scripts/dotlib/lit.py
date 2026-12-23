@@ -9,6 +9,8 @@ Method distilled from Pixelcore (github.com/xikhar/pixelcore, MIT), written new 
   4. Things are told apart by value and depth, not by lines. Only actors keep a line, on the side away from the light.
   5. An actor is a body doing something, readable as a silhouette; big shapes and light first, details last.
   6. Marks are clusters of two dots or more. About 70 % of a picture is calm; detail gathers where the eye should go.
+  7. Texture follows structure: every patch of tone is a run of the thing's own blocks, boards or tiles, never a round stain.
+     It moves the local colour, not the light. A lamp's rings of light break on the same blocks.
 
 Colour is computed too (James Gurney, "Color and Light", and Pixelcore agree on this):
   - a material has ONE local colour, a mid-tone as it looks without light. Nobody picks a colour for its light or shade
@@ -73,17 +75,18 @@ class Day:
         self.gamut = gamut and [(c * math.cos(math.radians(h)), c * math.sin(math.radians(h))) for h, c in gamut]
         self.seen = {}
 
-    def tone(self, m, step):
-        """the colour of a material in this light, one of seven steps"""
-        k = (m.color, m.through, m.flesh, m.air, m.flat, step)
+    def tone(self, m, step, wear=0, lamp=None):
+        """The colour of a material in this light, one of seven steps.
+        wear: steps of the local colour itself (texture).   lamp: extra light that arrives, linear rgb."""
+        k = (m.color, m.through, m.flesh, m.air, m.flat, step, wear, lamp)
         if k not in self.seen:
-            self.seen[k] = self._tone(m, step)
+            self.seen[k] = self._tone(m, step, wear, lamp or (0., 0., 0.))
         return self.seen[k]
 
-    def _tone(self, m, step):
+    def _tone(self, m, step, wear, lamp):
         if m.flat:
             return m.color
-        local = _lin(m.color)
+        local = [c * .66 ** -wear for c in _lin(m.color)]
         direct = {BASE: .72, LIGHT: 1.}.get(step, 0.)
         fill = {INK: .17, DEEP: .56}.get(step, 1.)
         out = []
@@ -91,11 +94,12 @@ class Day:
             sky = self.sky[i] * {COOL: 1.12, WARM: .62}.get(step, .92)
             floor = self.bounce[i] * {COOL: .1, WARM: 1.}.get(step, .35)
             v = c * (self.sun[i] * direct + (sky + floor) * fill)
+            glow = c * lamp[i] * {INK: .12, DEEP: .6}.get(step, 1.)
             if not direct and step != INK:
                 v += m.through * c ** 1.35 * self.sun[i] * fill               # light that comes through
                 if m.flesh:
                     v *= (1.72, 1.06, .80)[i]
-            v *= self.expose
+            v = (v + glow) * self.expose
             v = v if v < .72 else .72 + .28 * (1 - math.exp(-(v - .72) / .28))   # bright tones bend, they do not clip
             out.append(v + (self.haze[i] - v) * m.air)
         return self.mask(_enc(out))
@@ -129,6 +133,8 @@ DAYS = {
     # afternoon: a warm sun against a blue sky; shade is lit by the sky alone, so it turns cool
     'day': Day(key=(-.58, -.66, .48), sun=(1.50, 1.30, .96), sky=(.32, .43, .80), bounce=(.24, .17, .10), haze=(.56, .70, .82),
                gamut=((25, .19), (60, .17), (95, .16), (135, .13), (245, .14), (290, .11), (350, .15))),
+    # a clear night: weak moonlight, everything else is up to the lamps
+    'night': Day(key=(-.58, -.66, .48), sun=(.13, .23, .56), sky=(.050, .068, .25), bounce=(.03, .02, .06), haze=(.06, .10, .28)),
     # the hour before sunset: a low orange sun, violet shade, dusty rose air
     'golden': Day(key=(-.72, -.58, .46), sun=(1.72, 1.04, .50), sky=(.27, .25, .54), bounce=(.24, .12, .07), haze=(.82, .55, .44),
                   gamut=((20, .19), (55, .17), (90, .15), (130, .08), (265, .10), (305, .11))),
@@ -288,7 +294,108 @@ def limb(pts, smooth=True):
     return Shape(out)
 
 
+# ---- texture ---------------------------------------------------------------
+def noise(x, y=0, seed=0):
+    """a fixed number 0..1 for a cell"""
+    return (math.sin(x * 12.9898 + y * 78.233 + seed * 37.719) * 43758.5453) % 1
+
+
+def drift(x, y, seed=0):
+    """slow noise 0..1 between whole numbers"""
+    a, b = math.floor(x), math.floor(y)
+    u, v = x - a, y - b
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    return ((noise(a, b, seed) * (1 - u) + noise(a + 1, b, seed) * u) * (1 - v)
+            + (noise(a, b + 1, seed) * (1 - u) + noise(a + 1, b + 1, seed) * u) * v)
+
+
+def courses(w, h, worn=.3, joints=.4, seed=0):
+    """Texture of blocks in rows: masonry, or plaster over masonry (few joints). worn: share of the wall whose blocks are darker;
+    joints: share of the wall where the gaps between blocks show. A texture is fn(x, y) -> (steps of the local colour, cell)."""
+    def at(x, y):
+        j = math.floor(y / h)
+        u = (x + noise(j, 1, seed) * w * .6 + (j % 2) * w * .5) / w
+        i = math.floor(u)
+        cut = .16 * (noise(i, j, seed + 2) - .5)                         # no two blocks of one length
+        if u - i < .16 + cut and i % 3 == 0:
+            i -= 1
+        cx, cy = (i + .5) * w, (j + .5) * h
+        old = drift(cx / (w * 2.1), cy / (h * 1.9), seed + 5) * .68 + noise(i, j, seed + 7) * .32
+        open_ = drift(cx / (w * 2.6), cy / (h * 3.4), seed + 9)
+        gap = y - j * h < 1 or (u - i) * w < 1
+        step = -1 if old < .22 + worn * .5 else 1 if old > .86 else 0
+        if gap and open_ < .15 + joints * .62:
+            step -= 1
+        return step, (i, j)
+    return at
+
+
+def boards(w, length=40, along='x', worn=.3, seed=0):
+    """Texture of boards that run along x or y: each its own tone, thin streaks of grain, dark gaps, butt ends."""
+    def at(x, y):
+        a, b = (x, y) if along == 'x' else (y, x)
+        j = math.floor(b / w)
+        u = a / length + noise(j, 3, seed)
+        i = math.floor(u)
+        if b - j * w < 1 or (u - i) * length < 1:
+            return -2, (i, j)
+        tone = noise(i, j, seed)
+        streak = drift(a / 7, math.floor(b) * 1.9, seed + 4)
+        return (-1 if tone < worn else 0) + (-1 if streak < .2 else 1 if streak > .87 else 0), (i, j)
+    return at
+
+
+def tiles(w, h, worn=.3, seed=0):
+    """Texture of overlapping rounded lobes, each shading the row under it: roof tiles, scales."""
+    def at(x, y):
+        j = math.floor(y / h)
+        v = y / h - j
+        up = (x + .5) / w + (j - 1) % 2 * .5                               # the lobe of the row above hangs into this one
+        hang = .5 * math.sqrt(max(0., 1 - (2 * (up % 1) - 1) ** 2))
+        if v < hang:
+            i, j, shade = math.floor(up), j - 1, 0
+        else:
+            i, shade = math.floor((x + .5) / w + j % 2 * .5), v < hang + 1.2 / h
+        return (-1 if noise(i, j, seed) < worn else 0) - shade, (i, j)
+    return at
+
+
+def streaks(length=9, amount=.25, along='x', seed=0):
+    """Texture of long thin lenses of another tone: weathered plaster, bark, brushed metal, water."""
+    def at(x, y):
+        a, b = (x, y) if along == 'x' else (y, x)
+        k = drift(a / length, math.floor(b / 2) * 1.7, seed)
+        return -1 if k < amount * .8 else 1 if k > 1 - amount * .35 else 0, (math.floor(a / length), math.floor(b / 2))
+    return at
+
+
+def flecks(amount=.05, seed=0):
+    """Texture of sparse marks two dots wide: stone, sand, paving."""
+    def at(x, y):
+        here = amount * (.3 + 1.4 * drift(x / 23, y / 11, seed + 1))
+        return -1 if noise(math.floor(x / 2), y, seed) < here else 0, (math.floor(x / 9), math.floor(y / 5))
+    return at
+
+
 # ---- picture ---------------------------------------------------------------
+class Lamp:
+    """A light inside the picture. x, y, near: where the flame is.   color: linear rgb.   reach: dots until it is gone.
+    halo: radius of the glow in the air around the flame.   Dots within `free` of the flame never block it (its own glass and frame).
+    hood: a shade over the flame, as the slope at which its light leaves (0 = nothing above the flame, .5 = a cone); None = bare."""
+
+    def __init__(self, x, y, near, color=(1.5, .80, .28), reach=60, halo=9, free=6, hood=None):
+        self.x, self.y, self.near, self.color, self.reach, self.halo, self.free = x, y, near, color, reach, halo, free
+        self.hood = hood
+
+    def add(self, level, light=(0., 0., 0.)):
+        """the light on a surface after this lamp has added one of its four steps"""
+        return tuple(round(g + c * (0., .14, .32, .62, 1.)[level], 3) for g, c in zip(light, self.color))
+
+    def tones(self, day, mat, step=BASE):
+        """the colours of a material in this lamp's light: accents to keep in the palette, such as skin"""
+        return [day.tone(mat, step, 0, self.add(k)) for k in (1, 2, 3, 4)]
+
+
 class Frame:
     """The dots of a picture, each with its material, facing, nearness and part. Put surfaces from the farthest to the nearest."""
 
@@ -298,9 +405,12 @@ class Frame:
         self.mat, self.part, self.fix = [None] * n, [None] * n, [None] * n
         self.near, self.thick, self.off, self.face = [-1e6] * n, [0] * n, [0] * n, [(0, 0, 1)] * n
         self.actors, self.unshaded, self.meant, self.least, self.count = set(), set(), set(), {}, 0
+        self.wear, self.cell = [0] * n, [None] * n
         self.overhead, self.floors = [], set()          # overhead: shapes outside the picture whose shade falls on the floors
+        self.lamps = []
 
-    def put(self, shape, mat, near=0., thick=8., face=None, off=0, part=None, bulge=0., fix=None, actor=False, shaded=True, least=4):
+    def put(self, shape, mat, near=0., thick=8., face=None, off=0, part=None, bulge=0., fix=None, actor=False, shaded=True, least=4,
+            texture=None):
         """shape: a Shape or a dict / set of dots.   mat: a Mat, or fn(x, y) -> Mat or None (a hole).
         near: how close to the viewer, in dots; number or fn(x, y). bulge: how much a round form comes forward.
         thick: how deep the thing is for its cast shadow (thin things throw short shadows, 0 none).
@@ -308,7 +418,8 @@ class Frame:
         off: the pattern, in whole steps of tone; number or fn(x, y).
         fix: one step whatever the light (sky, far things, deep openings); number or fn(x, y).
         part: dots of one part cast no shadow on each other. actor=True keeps a line on the side away from the light.
-        shaded=False: nothing throws a shadow on it.   least: a patch of light or shade under so many dots is dropped."""
+        shaded=False: nothing throws a shadow on it.   least: a patch of light or shade under so many dots is dropped.
+        texture: what it is built of (courses, boards, tiles, streaks, flecks, or your own fn(x, y) -> (steps of the local colour, cell))."""
         if part is None:
             self.count += 1
             part = self.count
@@ -325,6 +436,7 @@ class Frame:
             self.near[i] = (near(x, y) if callable(near) else near) + bulge * n[2]
             self.off[i] = off(x, y) if callable(off) else off
             self.fix[i] = fix(x, y) if callable(fix) else fix
+            self.wear[i], self.cell[i] = texture(x, y) if texture else (0, None)
         if actor:
             self.actors.add(part)
         if not shaded:
@@ -340,7 +452,7 @@ class Frame:
                 p = (int(x) + i, int(y) + j)
                 if ch not in '. ' and 0 <= p[0] < self.w and 0 <= p[1] < self.h:
                     k = p[1] * self.w + p[0]
-                    self.mat[k], self.fix[k], self.off[k] = (*legend[ch], 0)
+                    self.mat[k], self.fix[k], self.off[k], self.wear[k] = (*legend[ch], 0, 0)
                     self.meant.add(p)
 
     def light(self, reach=90):
@@ -384,6 +496,47 @@ class Frame:
                 step[x, y] = k if k != SHADE or not dark else COOL if n[1] < -.4 else WARM if n[1] > .35 else SHADE
         return step
 
+    def lamplight(self):
+        """-> [{(x, y): level 0..4} for each lamp]. A dot is lit by how near the lamp is, how the surface faces it, and whether
+        something stands between. The rings are whole steps; each block of a texture takes them a little earlier or later."""
+        W, H, near, out = self.w, self.h, self.near, []
+        for lamp in self.lamps:
+            level, R = {}, lamp.reach
+            for y in range(max(0, int(lamp.y - R)), min(H, int(lamp.y + R) + 1)):
+                for x in range(max(0, int(lamp.x - R)), min(W, int(lamp.x + R) + 1)):
+                    i = y * W + x
+                    if self.mat[i] is None or self.mat[i].flat:
+                        continue
+                    level[x, y] = 0
+                    dx, dy, dz = lamp.x - x - .5, lamp.y - y - .5, lamp.near - near[i]
+                    D = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if D >= R or lamp.hood is not None and -dy < lamp.hood * math.hypot(dx, dz):
+                        continue
+                    n = self.face[i]
+                    facing = (n[0] * dx + n[1] * dy + n[2] * dz) / (D or 1)
+                    k = (1 - (D / R) ** 2) ** 1.6 * max(0., .28 + .72 * facing)
+                    c = self.cell[i]
+                    k *= 1 + (.24 * (noise(c[0], c[1], 11) - .5) if c else .08 * math.sin(x * .31 + y * .23))
+                    if k < .08:
+                        continue
+                    flat = math.hypot(dx, dy)
+                    for t in range(2, int(flat - lamp.free)):
+                        q = t / flat
+                        j = math.floor(y + .5 + dy * q) * W + math.floor(x + .5 + dx * q)
+                        if self.part[j] != self.part[i]:
+                            h = near[i] + dz * q
+                            if near[j] > h + 1.2 and near[j] - self.thick[j] <= h:
+                                break
+                    else:
+                        level[x, y] = 4 if k > .68 else 3 if k > .42 else 2 if k > .21 else 1
+            every = {(x, y): (self.part[y * W + x], self.cell[y * W + x] and 1) for x, y in level}
+            size = {}
+            for key in every.values():
+                size[key] = size.get(key, 0) + 1
+            settle(every, level, lambda key: max(10, min(140, size[key] * .012)))      # no slits of light on a wide floor
+            out.append(level)
+        return out
+
     def render(self, palette=None):
         """-> {(x, y): colour}. palette: snap every colour to the nearest of these."""
         W, H = self.w, self.h
@@ -391,6 +544,13 @@ class Frame:
         # the light's steps are cleaned into clusters; a pattern stays as it was laid
         same = {(x, y): (self.part[y * W + x], self.off[y * W + x], id(self.mat[y * W + x])) for x, y in step}
         settle(same, step, lambda key: self.least.get(key[0], 4))
+        lit = self.lamplight()
+        if lit:                                       # where the edge of a lamp's light runs along the edge of a shadow no sliver is left
+            n = len(lit)
+            both = {q: sum(level.get(q, 0) * 8 ** (n - j) for j, level in enumerate(lit)) + k for q, k in step.items()}
+            settle(same, both, lambda key: 7)
+            step = {q: v % 8 for q, v in both.items()}
+            lit = [{q: v // 8 ** (n - j) % 8 for q, v in both.items()} for j in range(n)]
         out = {}
         for (x, y), k in step.items():
             i = y * W + x
@@ -404,7 +564,21 @@ class Frame:
                             fx, fy, edge = fx + a, fy + b, edge or not (a and b)
                 if edge and (fx or fy):
                     k = DEEP if (fx * self.day.key[0] + fy * self.day.key[1]) / math.hypot(fx, fy) > .3 else INK
-            out[x, y] = self.day.tone(self.mat[i], k)
+            glow = None
+            for lamp, level in zip(self.lamps, lit):
+                if level.get((x, y)):
+                    glow = lamp.add(level[x, y], glow or (0., 0., 0.))
+            out[x, y] = self.day.tone(self.mat[i], k, self.wear[i], glow)
+        for lamp in self.lamps:                       # the glow in the air: two flat rings, deeper in hue than the flame, on what is darker
+            R, top = lamp.halo, max(lamp.color)
+            air = [(c / top) ** 1.5 for c in lamp.color]
+            for y in range(int(lamp.y - R), int(lamp.y + R) + 1):
+                for x in range(int(lamp.x - R), int(lamp.x + R) + 1):
+                    d = math.hypot(x + .5 - lamp.x, y + .5 - lamp.y) / (R or 1)
+                    if d < 1 and (x, y) in out and self.near[y * W + x] <= lamp.near + 1.5 and (x, y) not in self.meant:
+                        v = _lin(out[x, y])
+                        if v[1] < air[1]:
+                            out[x, y] = _enc([a + (b - a) * (.6 if d < .55 else .22) for a, b in zip(v, air)])
         return tidy(snap(out, palette) if palette else out, self.meant)
 
 
@@ -464,20 +638,26 @@ def tidy(pic, meant=()):
 
 def settle(top, idx, least):
     """steps become clean clusters: no lone dots, no one-dot notches, no patch smaller than least(part)"""
+    look, get = top, top.get
     for _ in range(3):
         change = {}
-        for (x, y), i in top.items():
-            near = [idx[x + a, y + b] for a, b in N8 if top.get((x + a, y + b)) == i]
+        for x, y in look:
+            i, k, same4 = top[x, y], idx[x, y], 0
+            for q in ((x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)):
+                if get(q) == i and idx[q] == k:
+                    same4 += 1
+            if same4 > 2:                               # well inside its cluster
+                continue
+            near = [idx[x + a, y + b] for a, b in N8 if get((x + a, y + b)) == i]
             if len(near) < 3:
                 continue
-            k = idx[x, y]
             best = max(set(near), key=lambda v: (near.count(v), -v))
-            same4 = sum(top.get((x + a, y + b)) == i and idx[x + a, y + b] == k for a, b in N4)
             if best != k and (same4 == 0 or near.count(best) >= 6 or (same4 == 1 and near.count(k) <= 2)):
                 change[x, y] = best
         if not change:
             break
         idx.update(change)
+        look = {q for x, y in change for q in [(x, y)] + [(x + a, y + b) for a, b in N8] if q in top}
     seen = set()
     for start in sorted(top):
         if start in seen:

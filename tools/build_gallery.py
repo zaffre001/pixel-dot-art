@@ -28,7 +28,7 @@ def save(name, w, h, pic, unit, bg='#d6e2e8'):
 
 def main():
     os.makedirs(ASSETS, exist_ok=True)
-    for hour, name in (('day', 'street.png'), ('golden', 'street_golden.png')):
+    for hour, name in (('day', 'street.png'), ('golden', 'street_golden.png'), ('night', 'street_night.png')):
         save(name, street.W, street.H, street.draw(hour).render(street.palette(hour)), 4)
     frames = things.draw()
     colors = palette_of([f.render() for f in frames.values()], keep=[things.DAY.tone(*k) for k in things.KEEP])

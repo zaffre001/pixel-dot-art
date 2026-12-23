@@ -7,16 +7,19 @@
 ![A street by the sea: someone walks into the wind holding their hat, a fruit shop, a cat on the wall](assets/street.png)
 
 The agent writes a short Python drawing script; the engine **computes light, shadow and colour** and lays the dots.
-Below is the same picture with only the hour of the light and the colours of sky and sea changed.
+Below is the same street with the hour of the light and the colours of sky and sea changed. At night the lamps are lit and the stars are out.
 
 ![The same picture before sunset](assets/street_golden.png)
+
+![The same street at night: a bulb over the fruit shop and a lantern on the wall](assets/street_night.png)
 
 ![Knight, potion, mushrooms, apple, slime, treasure chest](assets/things.png)
 
 | Rule | What it means |
 |---|---|
-| One light | Lit faces, shade and cast shadows are computed from the form. No hand-painted shading, so everything belongs to one scene |
+| Computed light | One sun or moon, plus lamps: lit faces, shade and cast shadows are computed from the form. No hand-painted shading, so everything belongs to one scene |
 | One local colour | Each material gets a single mid-tone. Sunlight makes its lit face, skylight its shade |
+| Texture | Things wear in their own units: blocks, boards, tiles. No round stains |
 | Planes | Sky → far → middle → where things happen → right in front. Farther means paler and simpler |
 | Few colours | Only the colours the light really made are kept (5–25 for a single subject, 24–96 for a scene) |
 | Fixed grid | Dot sizes never mix inside one picture |
@@ -90,6 +93,7 @@ The scripts work without an agent too.
 cd skills/pixel-dot-art
 python3 scripts/dot.py paint examples/street.py --out out/                 # the reference picture (320×180)
 python3 scripts/dot.py paint examples/street.py draw golden --out out/     # the same picture before sunset
+python3 scripts/dot.py paint examples/street.py draw night --out out/      # the same street by lamplight
 python3 scripts/dot.py paint examples/things.py --out out/                 # apple, potion, mushrooms, chest, slime, knight
 python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16-color mode: scene JSON -> pixel art
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # image -> pixel art

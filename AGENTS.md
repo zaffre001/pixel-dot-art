@@ -24,6 +24,7 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   for f in street things; do
     python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/$f.py --out out/ | grep -o '"orphan_dots": [0-9]*'
   done
+  python3 skills/pixel-dot-art/scripts/dot.py paint skills/pixel-dot-art/examples/street.py draw night --out out/ | grep -o '"orphan_dots": [0-9]*'   # lamps
   for f in skills/pixel-dot-art/examples/classic/*.json; do
     python3 skills/pixel-dot-art/scripts/dot.py render "$f" --out out/ | grep -E '"(orphan_dots|stuck_dots|l_corners)"'
   done

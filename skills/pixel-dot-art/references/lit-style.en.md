@@ -19,9 +19,10 @@ The code is written new for the Python standard library (`scripts/dotlib/lit.py`
 
 - **A picture is planes.** Sky → far → middle → where things happen → right in front. The farther, the fewer tones, the paler, the less detail.
 - **A surface is three separate choices.** Shape (which dots), form (which way it faces and how near it is), material (one local colour).
-- **Light and shade are never painted.** There is one light; lit faces, shade and cast shadows are computed from the form.
+- **Light and shade are never painted.** There is one sun (or moon); lit faces, shade and cast shadows are computed from the form. Lamps add to it.
 - **Things are told apart by value and depth, not by lines.** Only actors (`actor=True`) get an outline, faint on the side of the light.
 - **An actor is doing something.** Even as a flat silhouette it must tell what. Big shapes and light first, details last.
+- **Texture follows structure.** Wear comes in the thing's own units: blocks, boards, tiles. Round stains look like mould.
 - **A mark is a cluster of two dots or more.** About 70 % of the picture is calm; detail gathers where the eye should go.
 - **There is no fixed view, proportion or face.** Front, side or from above: choose each time the one in which the subject reads best.
 
@@ -40,7 +41,7 @@ Colour:
 2. List the planes. `put` the farthest first — what is put later lies in front.
 3. Put only the big shapes, render and look. It must already read.
 4. Tune shadows with `near` and `thick`. Shadows tie things to the ground and give the picture its diagonals.
-5. Patterns (boards, bricks, folds) move the tone by single steps with `off`.
+5. Give the big faces a `texture`. Patterns of the thing itself (the rail of a door, shutters) move the tone by single steps with `off`.
 6. Eyes, mouth and glints come last, laid by hand with `dots`.
 
 ## 3. Functions
@@ -63,11 +64,24 @@ Colour:
 | `face` | direction it faces `(right, down, toward us)`. Floor `UP`, front `(0,0,1)`, right side `(.86,0,.5)`; `fn(x, y)` works too. Without it, the shape's own form |
 | `bulge` | how far the middle of a round face comes forward |
 | `part` | parts of one name throw no shadow on each other. Give the pieces of one thing one name |
+| `texture` | what it is built of: one function from the table below. Moves the local colour by single steps, not the light |
 | `off` | pattern: moves the tone by whole steps (`-1` = gap between boards); number or `fn(x, y)` |
 | `fix` | one step whatever the light: `INK DEEP SHADE BASE LIGHT`. Sky, far things, deep holes, transparent things |
 | `actor=True` | gives an outline (people) |
 | `least` | patches of light or shade smaller than this are dropped (default 4). 8–14 for faces that must stay calm, such as folds |
 | `shaded=False` | no shadow falls on it (clouds) |
+
+### Textures — pass to `texture=`. Sizes in dots
+| Function | Use |
+|---|---|
+| `courses(w, h, worn, joints)` | masonry. Lower `joints` (the share where gaps show) to about .2 for **plaster with the blocks showing through**; 1 shows every joint |
+| `boards(w, length, 'x' or 'y', worn)` | planks: each with its own tone, grain and gaps |
+| `tiles(w, h, worn)` | roof tiles, scales: rounded lobes that shade the row below |
+| `streaks(length, amount, 'x' or 'y')` | long thin grain: clay pots, bark, worn iron |
+| `flecks(amount)` | sparse marks two dots wide: paving, sand |
+
+`worn` is the share of units darkened by age: .1 new, .3 old. For your own, write `fn(x, y) -> (steps of the local colour, unit number)`.
+With a unit number the edges of lamplight break along the units; without one use `None`.
 
 In place of the material you may pass `fn(x, y) -> Mat` (or `None` for a hole): a striped awning, the arms on a shield.
 
@@ -99,8 +113,30 @@ Local colours to start from (fine to use as they are):
 - A glint is 3–5 `dots` of `Mat('#ffffff', flat=True)`.
 - Lights: `DAYS['day']` (afternoon) and `DAYS['golden']` (before sunset). Make a new one with `Day(key, sun, sky, bounce, haze, gamut)`.
   With `sun` 2–4 times brighter than `sky` it is a clear day; as they come closer it turns overcast. By day **sun and sky should lie on opposite sides of the colour wheel**, or the shade goes dead.
-  Moonlight: `Day(key=(-.58, -.66, .48), sun=(.30, .40, .62), sky=(.07, .09, .20), bounce=(.03, .04, .06), haze=(.10, .14, .28))`,
-  with lit windows and lamps as `flat` materials.
+
+### Night and lamps
+
+`DAYS['night']` is only weak moonlight. Lamps do the rest.
+
+```python
+FLAME = Mat('#fff0b8', flat=True)
+f.put(rect(63, 72, 3, 2), FLAME, near=22)                                  # the flame shines by itself, so it is flat
+f.lamps.append(Lamp(64.5, 73, 30, color=(1.5, .80, .28), reach=130, halo=9))
+```
+
+| `Lamp` argument | Meaning |
+|---|---|
+| `x, y, near` | where the flame is. 15–30 in front of a wall gives a wide pool on it. To light the front of a thing, stand in front of that thing |
+| `color` | colour of the light. Oil lamp, candle `(1.5, .80, .28)`; bulb `(1.4, .98, .58)`. Less yellow near a face |
+| `reach` | how far the light gets, in dots. A dim window 30, a wall lantern 130, a shop lamp 180 |
+| `halo` | radius of the glow in the air around the flame; 0 for none |
+| `free` | things this close never block the light (the lamp's own frame and glass) |
+| `hood` | a shade: with `0` no light goes above the flame, with `.5` it leaves in a cone. Always give one to a lamp under an awning |
+
+- One to three lamps in a scene. **Where warm light meets blue moonlight** is what the picture is about. Light everything and it is no longer night.
+- Stand the main figure at the edge of a pool, with the face toward the light.
+- A visible moon must agree with `key`: a moon that lights things from the front cannot be in the picture.
+- Protect lit skin by adding `lamp.tones(day, SKIN)` to `keep` in `palette`; add the `flat` flame colours too.
 
 ## 5. Recipes
 
@@ -111,7 +147,7 @@ Local colours to start from (fine to use as they are):
 - **Heaps (fruit, coins)** — put them one by one, and under each first the same shape a little larger with `fix=DEEP`, which keeps them apart. Vary size and place a little.
 - **Folds** — a `face` that fans out from one point: one broad lit face, one narrow dark one. `least=8` or more.
 - **Leaves, vines** — lay a dark mass (`fix=DEEP`), then small `limb` leaves, brighter toward the top. Flowers keep together.
-- **Walls** — leave the big face empty; bare stones gather two or three rows at a time near corners. Shadows of windows, signs and roofs fill the wall.
+- **Walls** — lay `courses` faintly (`worn` .1–.3, `joints` .15–.3); bare stones gather two or three rows at a time near corners. Shadows of windows, signs and roofs fill the wall.
 - **Floors** — `face=UP`, `near=lambda x, y: (y - floor_start) * 1.25`. Courses of paving widen toward the bottom.
 - **Far towns, hills** — material `.at(.3)`, only two steps `BASE`/`SHADE` with `fix`. A window is two dots.
 - **People** — place them in coordinates measured from the feet `(X, Y)`. Raise `near` in the order far limbs → body → head → near arm. All `actor=True`.
@@ -124,5 +160,6 @@ Local colours to start from (fine to use as they are):
 - `near` of the front thing too large → everything behind drowns in shade. For things that touch, +1 to +3 is enough.
 - A different `part` for each piece of one thing → odd patches of shadow inside it.
 - The same shape stamped in a row → looks like a stamp. Vary size, spacing and number.
-- Pattern on every face → nowhere to look. Leave big faces empty.
+- Strong texture on every face → nowhere to look. Keep it faint on big walls; none on people, cloth, sky or far things.
+- A lamp without a hood under an awning → the wall above lights up too and the night loses its contrast. Give it a `hood`.
 - Black outlines → they kill the light. Separate from the background by value.

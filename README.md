@@ -7,16 +7,19 @@
 ![바닷가 골목: 바람에 모자를 잡고 걷는 사람, 과일 가게, 담장 위의 고양이](assets/street.png)
 
 에이전트가 짧은 파이썬 그림 스크립트를 쓰면, 엔진이 **빛과 그림자와 색을 계산해서** 도트로 찍습니다.
-아래는 같은 그림에서 빛의 시간대와 하늘·바다 색만 바꾼 것입니다.
+아래는 같은 골목에서 빛의 시간대와 하늘·바다 색을 바꾼 것입니다. 밤에는 등불을 켜고 별을 띄웠습니다.
 
 ![같은 그림의 해 지기 전](assets/street_golden.png)
+
+![같은 골목의 밤: 과일 가게 전구와 벽의 등불이 켜져 있다](assets/street_night.png)
 
 ![기사, 물약, 버섯, 사과, 슬라임, 보물상자](assets/things.png)
 
 | 규칙 | 내용 |
 |---|---|
-| 빛은 하나 | 밝은 면·그늘·드리운 그림자를 형태에서 계산합니다. 손으로 칠한 명암이 없어 한 장면으로 묶입니다 |
+| 빛은 계산 | 해나 달 하나와 등불이 만드는 밝은 면·그늘·드리운 그림자를 형태에서 계산합니다. 손으로 칠한 명암이 없어 한 장면으로 묶입니다 |
 | 고유색 하나 | 재질마다 중간 톤 하나만 정합니다. 밝은 면은 햇빛을, 그늘은 하늘빛을 받아 색이 만들어집니다 |
+| 질감 | 벽돌·널빤지·기와처럼 그 물건의 조각 단위로 낡습니다. 둥근 얼룩은 없습니다 |
 | 층 | 하늘 → 먼 곳 → 중간 → 활동하는 곳 → 바로 앞. 멀수록 옅고 단순해집니다 |
 | 적은 색 | 빛이 실제로 만든 색만 추려 거기에 맞춥니다 (단일 그림 5–25색, 장면 24–96색) |
 | 고정 격자 | 한 그림 안에서 도트 크기가 섞이지 않습니다 |
@@ -89,6 +92,7 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 cd skills/pixel-dot-art
 python3 scripts/dot.py paint examples/street.py --out out/                 # 기준 그림 (320×180)
 python3 scripts/dot.py paint examples/street.py draw golden --out out/     # 같은 그림, 해 지기 전
+python3 scripts/dot.py paint examples/street.py draw night --out out/      # 같은 골목, 등불 켜진 밤
 python3 scripts/dot.py paint examples/things.py --out out/                 # 사과·물약·버섯·상자·슬라임·기사
 python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16색 방식: 장면 JSON → 도트 그림
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # 이미지 → 도트
