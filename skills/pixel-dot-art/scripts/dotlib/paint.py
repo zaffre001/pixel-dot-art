@@ -1,15 +1,13 @@
-"""Lit pixel painter -- the default way this skill draws.
+"""Full-colour sprite painter -- the default way this skill draws.
 
 You place shapes (which dots), give each a form (which way it faces) and a
-material (what it is made of). Light is computed from that, never painted, and
-always lands in a few hard-edged tones: no gradients, no outlines.
+material (a colour). The painter works out the rest the way a sprite artist would:
+  - light comes from the front, a little above and to the left, so every part is bright in its middle
+  - each colour gets six tones whose hue moves: highlights go pale, shadows turn toward red, violet or blue
+  - every part gets a one-dot outline in a dark tone of its own colour, lighter on the lit side
+  - parts in front throw a short soft shadow on what is behind them
 
-    c = Canvas(80, 80)
-    c.add(ellipse(40, 40, 18, 18), Matte('#c8281e', shiny=.5))
-    c.save('apple', 'out/')
-
-Colours are free (any #hex). The colour you give a material is the colour its
-lit side shows; shadow, light and bounce tones follow from the Light.
+Colours are free (any #hex); the colour of a material is its middle tone.
 Python standard library only.
 """
 import json
@@ -20,39 +18,62 @@ from . import imageio as IO
 from .color import rgb_to_oklab
 
 
-# ---- colour (linear light) -------------------------------------------------
-def lin(c):
-    """'#rrggbb' (or an already linear tuple) -> linear rgb"""
-    if not isinstance(c, str):
-        return tuple(c)
-    v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v)
+# ---- colour ----------------------------------------------------------------
+def rgb(c):
+    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) if isinstance(c, str) else tuple(c)
 
 
-def to_rgb(c):
-    out = []
-    for x in c:
-        x = min(1., max(0., x))
-        out.append(int(round(255 * (x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055))))
-    return tuple(out)
+def _lab_rgb(L, a, b):
+    l, m, s = (L + .3963377774 * a + .2158037573 * b) ** 3, (L - .1055613458 * a - .0638541728 * b) ** 3, \
+              (L - .0894841775 * a - 1.2914855480 * b) ** 3
+    lin = (4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
+           -.0041960863 * l - .7034186147 * m + 1.7076147010 * s)
+    return tuple(12.92 * x if x <= .0031308 else 1.055 * max(x, 0) ** (1 / 2.4) - .055 for x in lin)
 
 
-def mul(a, b):
-    return tuple(x * y for x, y in zip(a, b))
+def lch(L, C, h):
+    """OKLCH (h in degrees) -> rgb, chroma lowered until the colour exists"""
+    r = math.radians(h)
+    for _ in range(24):
+        v = _lab_rgb(L, C * math.cos(r), C * math.sin(r))
+        if all(-.002 <= x <= 1.002 for x in v):
+            break
+        C *= .93
+    return tuple(int(round(255 * min(1, max(0, x)))) for x in v)
+
+
+def to_lch(c):
+    L, a, b = rgb_to_oklab(rgb(c))
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
 
 
 def mix(a, b, t):
-    return tuple(x + (y - x) * t for x, y in zip(lin(a), lin(b)))
+    p, q = rgb_to_oklab(rgb(a)), rgb_to_oklab(rgb(b))
+    return tuple(int(round(255 * min(1, max(0, x)))) for x in _lab_rgb(*(x + (y - x) * t for x, y in zip(p, q))))
 
 
-def vivid(c, k):
-    """push a colour away from grey"""
-    g = lum(c)
-    return tuple(max(0., g + (x - g) * k) for x in c)
+def _turn(h, goal, amount):
+    d = (goal - h + 180) % 360 - 180
+    return h + max(-amount, min(amount, d))
 
 
-def lum(c):
-    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+LINE, DEEP, SHADE, HALF, BASE, LIGHT, PALE = range(7)
+
+
+def ramp(color, shift=1.):
+    """Seven tones, dark to light. Shadows turn toward violet the short way round (yellow by way of orange and red),
+    highlights turn toward pale yellow and lose saturation, as in light and shade outdoors."""
+    L, C, h = to_lch(color)
+    warm = h < 115 or h > 300                     # reds, oranges, yellows, skin, pink
+    goal = -20 if warm else 285                    # rose for warm colours, blue-violet for cool ones
+    hh = h - 360 if h > 300 else h
+    out = []
+    for dl, dc, turn in ((.40, .72, 46), (.60, .95, 38), (.745, 1.06, 27), (.88, 1.06, 13)):
+        out.append(lch(L * dl, max(C * dc, .055 if C > .012 and L > .8 else .02), _turn(hh, goal, turn * shift)))
+    out.append(rgb(color))
+    for up, dc, turn in ((.38, .90, 7), (.76, .50, 14)):
+        out.append(lch(L + (.985 - L) * up, C * dc, _turn(hh, 95 if warm else 200, turn * shift)))
+    return out
 
 
 def unit(v):
@@ -64,26 +85,51 @@ def unit(v):
 class Shape:
     """A set of dots, each with the direction its surface faces (x right, y down, z to the viewer)."""
 
-    def __init__(self, px=None):
+    def __init__(self, px=None, val=None, dv=None):
         self.px = px or {}
+        self.val = val or {}          # brightness 0..1 set by hand for a dot (instead of the light)
+        self.dv = dv or {}            # brightness added to a dot: folds
+
+    def _with(self, px):
+        return Shape(px, self.val, self.dv)
 
     def __or__(self, o):
-        return Shape({**self.px, **o.px})
+        return Shape({**self.px, **o.px}, {**self.val, **o.val}, {**self.dv, **o.dv})
 
     def __and__(self, o):
-        return Shape({p: n for p, n in self.px.items() if p in o.px})
+        return self._with({p: n for p, n in self.px.items() if p in o.px})
 
     def __sub__(self, o):
-        return Shape({p: n for p, n in self.px.items() if p not in o.px})
+        return self._with({p: n for p, n in self.px.items() if p not in o.px})
 
     def __contains__(self, p):
         return p in self.px
 
     def where(self, fn):
-        return Shape({p: n for p, n in self.px.items() if fn(p[0] + .5, p[1] + .5)})
+        return self._with({p: n for p, n in self.px.items() if fn(p[0] + .5, p[1] + .5)})
 
-    def shift(self, dx, dy):
-        return Shape({(x + dx, y + dy): n for (x, y), n in self.px.items()})
+    def fold(self, pts, depth=.30, width=2.6):
+        """A crease along a smooth line: darker on its right and lower side, a little lighter on the other."""
+        line = curve(pts, closed=False)
+        dv = dict(self.dv)
+        n = len(line) - 1
+        for x, y in self.px:
+            best = None
+            for i, ((ax, ay), (bx, by)) in enumerate(zip(line, line[1:])):
+                dx, dy = bx - ax, by - ay
+                t = min(1., max(0., ((x + .5 - ax) * dx + (y + .5 - ay) * dy) / ((dx * dx + dy * dy) or 1.)))
+                ex, ey = x + .5 - ax - dx * t, y + .5 - ay - dy * t
+                q = math.hypot(ex, ey)
+                if best is None or q < best[0]:
+                    best = (q, ex + .5 * ey, (i + t) / n)
+            q, side, t = best
+            if q < width:
+                k = depth * (1 - q / width) * min(1., 2.2 * math.sin(math.pi * min(.97, max(.03, .15 + .7 * t))))
+                dv[x, y] = dv.get((x, y), 0) + (-k if side >= 0 else .45 * k)
+        return Shape(self.px, self.val, dv)
+
+    def lift(self, d):
+        return Shape(self.px, self.val, {p: self.dv.get(p, 0) + d for p in self.px})
 
     def bend(self, fn):
         """fn(x, y) -> (dx, dy) added to the facing: folds, dents, ridges"""
@@ -91,7 +137,7 @@ class Shape:
         for (x, y), n in self.px.items():
             d = fn(x + .5, y + .5)
             out[x, y] = unit((n[0] + d[0], n[1] + d[1], n[2]))
-        return Shape(out)
+        return self._with(out)
 
     def tilt(self, dx, dy):
         return self.bend(lambda x, y: (dx, dy))
@@ -113,7 +159,7 @@ class Shape:
             if r > .98:
                 u, v, r = u * .98 / r, v * .98 / r, .98
             out[x, y] = (u, v, math.sqrt(1 - r * r))
-        return Shape(out)
+        return self._with(out)
 
     def tube(self, lean=0., belly=.45):
         """round left to right: torsos, skirts, boots, necks. belly bows it a little top to bottom,
@@ -131,7 +177,7 @@ class Shape:
             u = max(-.98, min(.98, (x + .5 - (a + b) / 2) / max(.5, (b - a) / 2)))
             v = lean + belly * (2 * (y - ys[0] + .5) / len(ys) - 1)
             out[x, y] = unit((u, v, math.sqrt(1 - u * u)))
-        return Shape(out) if ys else self
+        return self._with(out)
 
     def puff(self, edge=None):
         """rises from the outline like a cushion; edge = width of the rounded rim in dots"""
@@ -141,12 +187,12 @@ class Shape:
         for _ in range(2):
             h = {(x, y): (h[x, y] + h.get((x + 1, y), 0) + h.get((x - 1, y), 0)
                           + h.get((x, y + 1), 0) + h.get((x, y - 1), 0)) / 5 for x, y in h}
-        return Shape({(x, y): unit(((h.get((x - 1, y), 0) - h.get((x + 1, y), 0)) / 2,
+        return self._with({(x, y): unit(((h.get((x - 1, y), 0) - h.get((x + 1, y), 0)) / 2,
                                     (h.get((x, y - 1), 0) - h.get((x, y + 1), 0)) / 2, .9)) for x, y in h})
 
     def flat(self, nx=0., ny=0.):
         n = unit((nx, ny, math.sqrt(max(.05, 1 - nx * nx - ny * ny))))
-        return Shape({p: n for p in self.px})
+        return self._with({p: n for p in self.px})
 
 
 def _distance(px):
@@ -256,134 +302,40 @@ def limb(pts, smooth=True):
     return Shape(out)
 
 
-# ---- light -----------------------------------------------------------------
-class Light:
-    """key: the lamp or sun (upper left). sky: the light that fills shadows. ground: light thrown back up."""
-
-    def __init__(self, key='#fff3dc', sky='#93a4ee', ground='#d79a72', direction=(-.58, -.62, .53), ambient=.40):
-        self.dir = unit(direction)
-        k, s, g = lin(key), lin(sky), lin(ground)
-        self.key = tuple(x / lum(k) for x in k)
-        self.sky = tuple(x / lum(s) for x in s)
-        self.ground = tuple(x / lum(g) for x in g)
-        self.ambient = ambient
-
-    def tone(self, color, key, sky, ground=0.):
-        e = tuple(key * a + sky * b + ground * c for a, b, c in zip(self.key, self.sky, self.ground))
-        return mul(lin(color), e)
-
-
 # ---- materials -------------------------------------------------------------
-DEEP, SHADE, BOUNCE, SKYLIT, HALF, BASE, LIT, GLINT = range(8)
+class Mat:
+    """A colour and how it takes the light. contrast: 1 cloth, .7 skin, 1.6 metal. gloss 0..1: how easily it reaches
+    its palest tone. shift: how far the hue moves in the shadows. tones: seven own colours, dark to light."""
+
+    def __init__(self, color, contrast=1., gloss=.35, shift=1., tones=None):
+        self.tones = [rgb(t) for t in tones] if tones else ramp(color, shift)
+        self.contrast, self.gloss = contrast, gloss
+
+    def pick(self, v):
+        for t, k in ((.13, DEEP), (.29, SHADE), (.47, HALF), (.73, BASE), (.97 - .16 * self.gloss, LIGHT)):
+            if v < t:
+                return k
+        return PALE
 
 
-class Matte:
-    """cloth, skin, wood, fruit. shiny 0..1 adds a small glint. warm: light glowing through at the shadow edge (skin)."""
-
-    def __init__(self, color, shiny=0., warm=0., soft=False):
-        self.color, self.shiny, self.warm, self.soft = lin(color), shiny, warm, soft
-
-    def tones(self, L):
-        a, m = self.color, L.ambient
-        t = {DEEP: L.tone(a, .02, m * .52), SHADE: L.tone(a, .05, m * .95), BOUNCE: L.tone(a, .07, m * .75, m * .75),
-             SKYLIT: L.tone(a, .10, m * 1.35), HALF: L.tone(a, .42, m * .8), BASE: L.tone(a, .86, .14),
-             LIT: L.tone(a, 1.16, .16)}
-        # a shadow is not the colour plus grey: light bouncing inside the material keeps it rich
-        rich = tuple(x ** 1.5 for x in a)
-        for k, v in ((DEEP, .20), (SHADE, .42), (BOUNCE, .50), (SKYLIT, .52), (HALF, .66)):
-            t[k] = mix(t[k], tuple(v * x for x in rich), .55)
-        if self.warm:
-            for k, w in ((SHADE, .5), (BOUNCE, .5), (SKYLIT, .4), (HALF, 1.), (DEEP, .3)):
-                t[k] = tuple(x + self.warm * w * y for x, y in zip(t[k], mul(a, (.34, .07, .05))))
-        t[LIT] = mix(t[LIT], mul((1, 1, 1), L.key), .04)
-        t[GLINT] = mix(t[LIT], tuple(min(1.1, x) for x in L.key), .45 + .5 * self.shiny)
-        return t
-
-    def index(self, n, nl, shadow, L):
-        if shadow or nl < .16:
-            if shadow and nl < -.05:
-                return DEEP
-            if n[1] > .55:
-                return BOUNCE
-            return SKYLIT if n[1] < -.38 else SHADE
-        if nl < .40:
-            return HALF
-        if self.shiny and nl > 1 - .035 - .05 * self.shiny:
-            return GLINT
-        return LIT if nl > (.90 if not self.soft else .97) else BASE
+def Skin(color='#ffe2cc'):
+    """skin shades toward rose, never toward grey"""
+    L, C, h = to_lch(color)
+    tones = [lch(L * l, max(C, .045) * c, a) for l, c, a in
+             ((.47, 2.0, 22), (.62, 2.3, 26), (.77, 2.2, 32), (.885, 1.75, 42))]
+    return Mat(color, contrast=.62, gloss=.8, tones=tones + ramp(color)[BASE:])
 
 
-class Hair(Matte):
-    """locks of hair: calm tones, so that strands read as planes and not as stripes"""
-
-    def index(self, n, nl, shadow, L):
-        if nl < (.34 if shadow else .02):
-            return SHADE
-        if shadow or nl < .36:
-            return HALF
-        return LIT if nl > .88 else BASE
-
-    def tones(self, L):
-        t = super().tones(L)
-        t[HALF] = mix(t[HALF], t[BASE], .35)
-        t[SHADE] = mix(t[SHADE], t[HALF], .42)
-        return t
+def Metal(color):
+    return Mat(color, contrast=1.7, gloss=1.)
 
 
-class Metal(Matte):
-    """polished metal: strong contrast, a dark band where it turns, then light again from the ground"""
+class Glow(Mat):
+    """free colours picked by fn(x, y, normal) -> 0..1: jelly, liquid, flame, gems, sky. line: outline colour"""
 
-    def __init__(self, color, shiny=1.):
-        super().__init__(color, shiny)
-
-    def tones(self, L):
-        a, m = self.color, L.ambient
-        t = super().tones(L)
-        t.update({DEEP: L.tone(a, .01, m * .30), SHADE: L.tone(a, .02, m * .55), HALF: L.tone(a, .10, m * 1.55),
-                  BOUNCE: L.tone(a, .12, m * .7, m * 1.3), SKYLIT: L.tone(a, .25, m * 1.9),
-                  LIT: mix(L.tone(a, 1.1, .3), L.sky, .22)})
-        t[GLINT] = mix(t[LIT], tuple(min(1.1, x) for x in L.key), .9)
-        return t
-
-    def index(self, n, nl, shadow, L):
-        if shadow:
-            return DEEP if nl < .2 else SHADE
-        if nl > .945:
-            return GLINT
-        if nl > .76:
-            return LIT
-        if nl > .42:
-            return BASE
-        if nl > .20:
-            return HALF
-        if nl > -.22:
-            return SHADE
-        return BOUNCE
-
-
-class Ramp:
-    """free colour list picked by fn(x, y, normal) -> 0..1. For what lights itself or lets light through:
-    jelly, liquid, glass, flames, skies."""
-
-    def __init__(self, colors, fn, shade=.45):
-        self.colors, self.fn, self.shade = [lin(c) for c in colors], fn, shade
-
-    def tones(self, L):
-        t = dict(enumerate(self.colors))
-        for i, c in enumerate(self.colors):
-            t[100 + i] = mul(c, tuple(self.shade * x for x in L.sky)) if self.shade < 1 else c
-        return t
-
-    def at(self, x, y, n, shadow):
-        i = min(len(self.colors) - 1, max(0, int(self.fn(x + .5, y + .5, n) * len(self.colors))))
-        return 100 + i if shadow and self.shade < 1 else i
-
-
-class Flat(Ramp):
-    """one unlit colour"""
-
-    def __init__(self, color):
-        super().__init__([color], lambda x, y, n: 0, shade=1)
+    def __init__(self, colors, fn, line=None):
+        self.colors, self.fn = [rgb(c) for c in colors], fn
+        self.tones = [rgb(line) if line else ramp(colors[0])[LINE], ramp(colors[0])[DEEP]] + [self.colors[0]] * 5
 
 
 # ---- canvas ----------------------------------------------------------------
@@ -392,94 +344,114 @@ N8 = N4 + ((1, 1), (-1, 1), (1, -1), (-1, -1))
 
 
 class Canvas:
-    def __init__(self, w, h, light=None, bg=None):
-        self.w, self.h = w, h
-        self.light = light or Light()
-        self.bg = bg                      # None (transparent) | '#hex' | fn(x, y) -> '#hex' or None
-        self.layers = []
-        self.marks = {}
+    def __init__(self, w, h, bg=None, light=(-.30, -.46, .84), outline=True):
+        self.w, self.h, self.bg = w, h, bg      # bg: None (transparent) | '#hex' | fn(x, y) -> '#hex' or None
+        self.light, self.outline = unit(light), outline
+        self.layers, self.marks = [], {}
 
-    def add(self, shape, material, group=None, cast=2, light=0., shade=None, rim=0.):
-        """Later shapes are in front. Shapes of one group do not shade each other.
-        cast: length in dots of the shadow it throws on what is behind. light: brighten or darken (-.3 .. .3).
-        shade: a Shape that keeps this one in shadow (a hat over a face). rim: strength of light on its sunny edge."""
-        self.layers.append({'s': shape, 'm': material, 'g': group if group is not None else object(),
-                            'cast': cast, 'light': light, 'shade': shade, 'rim': rim})
+    def add(self, shape, mat, group=None, cast=3, light=0., line=True, part=None):
+        """Later shapes are in front. Shapes of one group are one part: no line and no shadow between them.
+        cast: length in dots of its shadow on what is behind. light: brighten or darken (-.3 .. .3).
+        line=False: no outline around it (glints, patterns, trims drawn on a part).
+        part: groups of one part (strands of one head of hair) are told apart by a soft line, only where they are
+        in shade, so that light runs across them undisturbed."""
+        self.layers.append({'s': shape, 'm': mat, 'g': group if group is not None else len(self.layers),
+                            'cast': cast, 'light': light, 'line': line, 'part': part})
         return shape
 
     def dots(self, x, y, rows, legend, flip=False):
-        """place dots by hand, on top of everything: eyes, mouths, glints. '.' and space are empty."""
+        """place dots by hand, on top of everything: eyes, mouths, buttons. '.' and space are empty."""
         for j, r in enumerate(rows):
             r = r[::-1] if flip else r
             for i, ch in enumerate(r):
                 if ch not in '. ':
-                    self.marks[int(round(x)) + i, int(round(y)) + j] = lin(legend[ch])
+                    self.marks[int(round(x)) + i, int(round(y)) + j] = rgb(legend[ch])
 
-    # -- resolve
     def _render(self):
-        L, W, H = self.light, self.w, self.h
+        W, H, L, layers = self.w, self.h, self.light, self.layers
         top = {}
-        for i, l in enumerate(self.layers):
+        for i, l in enumerate(layers):
             for p in l['s'].px:
                 if 0 <= p[0] < W and 0 <= p[1] < H:
                     top[p] = i
-        d2 = math.hypot(L.dir[0], L.dir[1]) or 1.
-        ux, uy = L.dir[0] / d2, L.dir[1] / d2
-        far = max((l['cast'] for l in self.layers), default=0)
-        idx = {}
+        d2 = math.hypot(L[0], L[1]) or 1.
+        ux, uy = L[0] / d2, L[1] / d2
+        far = max((l['cast'] for l in layers), default=0)
+        reach = [(int(round(ux * k)), int(round(uy * k)), k) for k in range(1, far + 1)]
+        idx, out = {}, {}
         for (x, y), i in top.items():
-            l = self.layers[i]
-            n = l['s'].px[x, y]
-            sh = bool(l['shade'] and (x, y) in l['shade'])
-            for k in range(1, far + 1):
-                if sh:
+            l = layers[i]
+            s, m, n = l['s'], l['m'], l['s'].px[x, y]
+            shade = 0.
+            for a, b, k in reach:
+                j = top.get((x + a, y + b), -1)
+                if j > i and layers[j]['g'] != l['g'] and layers[j]['cast'] >= k:
+                    shade = .38 if k <= 2 else .26
+                    if l['part'] is not None and layers[j]['part'] == l['part']:
+                        shade *= .5
                     break
-                j = top.get((x + int(round(ux * k)), y + int(round(uy * k))))
-                sh = j is not None and j > i and self.layers[j]['cast'] >= k and self.layers[j]['g'] is not l['g'] \
-                    and self.layers[j]['g'] != l['g']
-            m = l['m']
-            nl = sum(a * b for a, b in zip(n, L.dir)) + l['light']
-            idx[x, y] = m.at(x, y, n, sh) if isinstance(m, Ramp) else m.index(n, nl, sh, L)
+            if isinstance(m, Glow):
+                q = min(len(m.colors) - 1, max(0, int((m.fn(x + .5, y + .5, n) + s.dv.get((x, y), 0) - shade * .6)
+                                                      * len(m.colors))))
+                idx[x, y] = 100 + q
+                continue
+            v = s.val.get((x, y))
+            if v is None:
+                v = .66 + (sum(a * b for a, b in zip(n, L)) - .84) * 1.12 * m.contrast
+            idx[x, y] = m.pick(v + s.dv.get((x, y), 0) + l['light'] - shade)
         self._settle(top, idx)
-        tones = [l['m'].tones(L) for l in self.layers]
-        out = {p: tones[i][idx[p]] for p, i in top.items()}
-        # keep overlapping parts apart where their colours would melt together
-        lab = {}
-        def LAB(c):
-            if c not in lab:
-                lab[c] = rgb_to_oklab(to_rgb(c))
-            return lab[c]
-        fix = {}
-        for (x, y), i in top.items():
-            m = self.layers[i]['m']
-            if isinstance(m, Ramp):
-                continue
-            for dx, dy in N4:
-                j = top.get((x + dx, y + dy))
-                if j is not None and j > i and self.layers[j]['g'] != self.layers[i]['g'] \
-                        and not (isinstance(m, Hair) and isinstance(self.layers[j]['m'], Hair)) and math.dist(LAB(out[x, y]), LAB(out[x + dx, y + dy])) < .085:
-                    k = idx[x, y]
-                    fix[x, y] = tones[i][SHADE if k >= HALF else DEEP]
-        out.update(fix)
-        self._lone(out, LAB)
-        for i, l in enumerate(self.layers):      # sunny edge
-            if not l['rim']:
-                continue
-            for x, y in l['s'].px:
-                if top.get((x, y)) == i and top.get((x + (1 if ux > 0 else -1), y), -1) < i:
-                    out[x, y] = mix(out[x, y], tuple(min(1.1, v) for v in L.key), l['rim'])
-        out = {p: to_rgb(c) for p, c in out.items()}
-        out.update({p: to_rgb(c) for p, c in self.marks.items() if 0 <= p[0] < W and 0 <= p[1] < H})
+        for p, i in top.items():
+            m = layers[i]['m']
+            out[p] = m.colors[idx[p] - 100] if idx[p] >= 100 else m.tones[idx[p]]
+        line = {}
+        if self.outline:
+            edge, soft = {}, {}
+            for (x, y) in {(px + a, py + b) for px, py in top for a, b in N4} | set(top):
+                i = top.get((x, y), -1)
+                best = None
+                for a, b in N4:
+                    j = top.get((x + a, y + b), -1)
+                    if j > i and layers[j]['line'] and (i < 0 or layers[j]['g'] != layers[i]['g']):
+                        if best is None or j > best[0]:
+                            best = (j, a, b)
+                if best and 0 <= x < W and 0 <= y < H:
+                    j, a, b = best
+                    t = layers[j]['m'].tones
+                    if i >= 0 and layers[j]['part'] is not None and layers[j]['part'] == layers[i]['part']:
+                        k = max(idx[x + a, y + b], idx[x, y])
+                        if k <= BASE:
+                            soft[x, y] = t[max(DEEP, k - 1)]
+                        continue
+                    if i >= 0:                               # between two parts: softer than the outer edge
+                        line[x, y] = mix(t[LINE], t[DEEP], .7)
+                    else:
+                        edge[x, y] = (sum(a * -ux + b * -uy for a, b in N4 if top.get((x + a, y + b), -1) == j), t)
+            for (x, y), (_, t) in edge.items():              # outer edge: lighter on the side the light comes from
+                near = [edge[x + a, y + b][0] for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) if (x + a, y + b) in edge]
+                line[x, y] = mix(t[LINE], t[DEEP], .8 if sum(near) / len(near) > .15 else .25)
+            out.update(soft)
+            out.update(line)
+        self._lone(out, line)
+        out.update({p: c for p, c in self.marks.items() if 0 <= p[0] < W and 0 <= p[1] < H})
         return out
 
-    def _lone(self, out, LAB):
+    def _lone(self, out, line=()):
         """no single dots: one that matches none of its neighbours takes the colour most of them have"""
-        for _ in range(3):
+        lab = {}
+        def L(c):
+            if c not in lab:
+                lab[c] = rgb_to_oklab(c)
+            return lab[c]
+        for _ in range(5):
             change = {}
             for (x, y), c in out.items():
-                near = [out[x + a, y + b] for a, b in N8 if (x + a, y + b) in out and (x + a, y + b) not in self.marks]
-                if near and (x, y) not in self.marks and all(math.dist(LAB(c), LAB(q)) > .08 for q in near):
-                    change[x, y] = max(near, key=lambda q: (near.count(q), -math.dist(LAB(c), LAB(q))))
+                if (x, y) in self.marks:
+                    continue
+                own = (x, y) in line                         # an outline dot may only become another outline colour
+                near = [out[x + a, y + b] for a, b in N8 if (x + a, y + b) in out and (x + a, y + b) not in self.marks
+                        and (not own or (x + a, y + b) in line)]
+                if near and all(math.dist(L(c), L(q)) > .08 for q in near):
+                    change[x, y] = max(near, key=lambda q: (near.count(q), -math.dist(L(c), L(q))))
             if not change:
                 break
             out.update(change)
@@ -510,7 +482,7 @@ class Canvas:
                 c = px.get((x, y))
                 if c is None:
                     b = self.bg(x + .5, y + .5) if callable(self.bg) else self.bg
-                    out.append((*to_rgb(lin(b)), 255) if b else (0, 0, 0, 0))
+                    out.append((*rgb(b), 255) if b else (0, 0, 0, 0))
                 else:
                     out.append((*c, 255))
         return out
