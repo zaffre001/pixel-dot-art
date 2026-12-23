@@ -6,7 +6,7 @@
 1. Top-level structure
 2. Coordinates
 3. Shape types
-4. Common attributes (material, form, role, group, shading controls)
+4. Common attributes (material, form, role, group, shading controls, material colours and colour variants)
 5. Recipes (things you draw often)
 6. Common mistakes
 
@@ -33,6 +33,7 @@
 | `palette` | | Palette id or path. Defaults to the style's value (db16) |
 | `style` / `style_overrides` | | Style file / values changed for this scene only |
 | `background` | | `null` (transparent, default) or a palette color name — a solid background |
+| `materials` / `colorings` | | Give materials their own ramps / color variants that swap only the ramps (section 4, "Material colours and colour variants") |
 | `shapes` | ✔ | List of shapes. **Drawn in order; later shapes are in front** |
 
 ## 2. Coordinates
@@ -72,6 +73,35 @@
 - `ramp`: give the ramp explicitly, `["black","plum","red","orange","peach"]` (the material must be in it to locate the base tone).
 - `color`: one flat color without shading (large areas still get stippling). For flat icons and logos.
 - `tone`: a fixed tone offset (-2…+2). Ignores lighting.
+
+### Material colours and colour variants
+Turn this on when each material should have its own colours instead of the 16 palette colors. Without it, only the fixed palette is used, as before. Example: `examples/traveler.json`
+
+```json
+"style": "costume",
+"materials": {
+  "cloak": "#a92a35",
+  "trim": {"mid": "#d09a3e", "opposite": "cloak"},
+  "skin": ["#a8765e", "#cf9a78", "#f2c79c", "#fbe0c0", "#fff4e4"]
+},
+"colorings": {
+  "white": {"cloak": "#bcb5c9"},
+  "black": {"cloak": "#2b2733", "trim": "#cfc8d8"}
+}
+```
+
+- Use the names in `materials` for a shape's `material` or `color`, and in a `legend`. As a `material`, the shape is shaded with that material's five tones.
+  To pick a single tone write `cloak-2`, `cloak-1`, `cloak`, `cloak+1` or `cloak+2`. A name that is already a palette color is not allowed.
+- A value is one of three things: one middle color (`"#a92a35"`, the other four tones are automatic), five colors from dark to light, or `{"mid": …, "opposite": …}`.
+- `opposite`: for a material that has to stand out from the cloth, such as trim, name the cloth here. If the two middle colors differ by less than .22 in lightness,
+  the trim moves to the opposite lightness and is listed under `moved_trims` in the report. A material given as five colors is never moved.
+- `colorings`: list only the materials that change. The picture is drawn once and only the ramps are swapped, so every dot keeps its tone.
+- Extra output: `name_<variant>.png` (with the enlarged and preview files), `name_colorings.png` with all of them side by side, and `name_palette.json` with every ramp.
+  Pass that file to `lint` and `dump` as `--palette`.
+- `"style": "costume"`: uses all five tones from light alone, turns off dithering and stippling, and makes the outline one tone lighter beside a light surface. You can also keep `default`.
+- To see ramps only: `python3 scripts/dot.py ramps --from "#a92a35" "#bcb5c9" --out ramps.png`
+
+Which middle color to choose and where to put the tones is covered in [`coloring.en.md`](coloring.en.md).
 
 ### form (how the surface normal is built)
 | form | Shape | Good for |

@@ -1,0 +1,8 @@
+{
+ "name": "costume",
+ "outline_lit_tone": -1,
+ "thresholds": [0.25, 0.47, 0.70, 0.86],
+ "dither": {"mode": "none"},
+ "stipple": {"mode": "none"},
+ "description": "For characters whose cloth has its own ramp ('materials' in the scene). Uses all five tones: the lightest tone is reached by light alone, not only by a specular hit. The outline is the darkest tone of the material it touches, one step lighter beside a light surface. No dithering and no stipple between tones. See references/coloring.md."
+}

@@ -6,7 +6,7 @@
 1. 최상위 구조
 2. 좌표 규칙
 3. 도형 종류
-4. 공통 속성 (재질·form·역할·그룹·명암 조절)
+4. 공통 속성 (재질·form·역할·그룹·명암 조절, 재질 색과 색 변형)
 5. 레시피 (자주 그리는 것)
 6. 흔한 실수
 
@@ -33,6 +33,7 @@
 | `palette` | | 팔레트 id 또는 경로. 없으면 스타일 값(db16) |
 | `style` / `style_overrides` | | 화풍 파일 / 이 장면만 바꿀 값 |
 | `background` | | `null`(투명, 기본) 또는 팔레트 색 이름 — 단색 배경 |
+| `materials` / `colorings` | | 재질마다 자기 램프를 만들기 / 램프만 바꾼 색 변형 (4장의 "재질 색과 색 변형") |
 | `shapes` | ✔ | 도형 목록. **앞에서부터 그리고, 뒤의 도형이 앞에 온다** |
 
 ## 2. 좌표 규칙
@@ -72,6 +73,35 @@
 - `ramp`: 램프를 직접 지정 `["black","plum","red","orange","peach"]` (material이 그 안에 있어야 기본톤 위치가 정해짐).
 - `color`: 명암 없이 한 색으로 칠함 (단, 넓으면 점묘는 적용됨). 단색 아이콘·로고 같은 면.
 - `tone`: 고정 톤 오프셋 (-2…+2). 조명 무시.
+
+### 재질 색과 색 변형
+팔레트 16색 대신 재질마다 자기 색을 쓰고 싶을 때 켠다. 적지 않으면 지금까지처럼 고정 팔레트만 쓴다. 견본: `examples/traveler.json`
+
+```json
+"style": "costume",
+"materials": {
+  "cloak": "#a92a35",
+  "trim": {"mid": "#d09a3e", "opposite": "cloak"},
+  "skin": ["#a8765e", "#cf9a78", "#f2c79c", "#fbe0c0", "#fff4e4"]
+},
+"colorings": {
+  "white": {"cloak": "#bcb5c9"},
+  "black": {"cloak": "#2b2733", "trim": "#cfc8d8"}
+}
+```
+
+- `materials`의 이름은 도형의 `material`과 `color`, `legend`에 쓴다. `material`에 쓰면 그 재질의 다섯 톤으로 칠한다.
+  한 톤만 콕 집을 때는 `cloak-2`, `cloak-1`, `cloak`, `cloak+1`, `cloak+2`로 쓴다. 팔레트 색 이름과 같은 이름은 쓸 수 없다.
+- 값은 셋 중 하나다. 중간색 하나(`"#a92a35"`, 나머지 네 톤은 자동), 어두운 것부터 다섯 색, 또는 `{"mid": …, "opposite": …}`.
+- `opposite`: 테두리처럼 옷과 갈라져야 하는 재질에 옷의 이름을 적는다. 두 중간색의 명도 차이가 .22보다 작으면 테두리를 반대 명도로 옮기고
+  리포트의 `moved_trims`에 적는다. 다섯 색을 직접 적은 재질은 옮기지 않는다.
+- `colorings`: 변형마다 바꿀 재질만 적는다. 그림은 한 번만 그리고 램프만 갈아 끼우므로 도트마다 톤이 똑같다.
+- 추가 출력: `이름_<변형>.png`(확대본, 미리보기 포함), 나란히 붙인 `이름_colorings.png`, 램프가 모두 든 `이름_palette.json`.
+  `lint`와 `dump`에는 이 파일을 `--palette`로 준다.
+- `"style": "costume"`: 다섯 톤을 조명만으로 다 쓰고, 디더와 점묘를 끄고, 밝은 면에 닿은 외곽선을 한 톤 밝게 한다. `default`와 섞어 써도 된다.
+- 램프만 미리 보기: `python3 scripts/dot.py ramps --from "#a92a35" "#bcb5c9" --out ramps.png`
+
+어떤 중간색을 고르고 톤을 어디에 놓을지는 [`coloring.md`](coloring.md)에 있다.
 
 ### form (입체감 = 법선을 만드는 방법)
 | form | 모양 | 어울리는 것 |

@@ -1,0 +1,64 @@
+{
+ "name": "traveler",
+ "size": [48, 64],
+ "style": "costume",
+ "materials": {
+  "cloak": "#a92a35",
+  "tunic": "#c4bccd",
+  "trim": {"mid": "#d09a3e", "opposite": "cloak"},
+  "boots": "#5a3b2a",
+  "hair": "#c9793c",
+  "skin": "#f2c79c"
+ },
+ "colorings": {
+  "white": {"cloak": "#bcb5c9", "tunic": "#36457c", "boots": "#2b2733"},
+  "black": {"cloak": "#2b2733", "trim": "#cfc8d8"},
+  "navy": {"cloak": "#35457f", "tunic": "#dfcfa9"}
+ },
+ "shapes": [
+  {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 61, "rx": 17, "ry": 1.8},
+
+  {"type": "polygon", "group": "lining", "material": "cloak", "tone": -1, "cast": false,
+   "points": [[15,30],[33,30],[38,56],[34,58],[14,58],[10,56]]},
+
+  {"type": "capsule", "group": "bootL", "material": "boots", "x1": 20, "y1": 48, "x2": 20, "y2": 57, "w": 6},
+  {"type": "capsule", "group": "bootR", "material": "boots", "x1": 28, "y1": 48, "x2": 28, "y2": 57, "w": 6},
+
+  {"type": "polygon", "group": "tunic", "material": "tunic", "form": "cylinder",
+   "points": [[18,29],[30,29],[33,50],[15,50]]},
+  {"type": "rect", "group": "belt", "material": "boots", "form": "cylinder", "x": 16, "y": 38, "w": 16, "h": 3},
+  {"type": "line", "x1": 23, "y1": 42, "x2": 22, "y2": 48, "material": "tunic", "tone": -1},
+  {"type": "line", "x1": 27, "y1": 42, "x2": 28, "y2": 48, "material": "tunic", "tone": -1},
+
+  {"type": "polygon", "group": "panelL", "material": "cloak", "form": "cylinder", "light": 0.06,
+   "points": [[17,26],[22,27],[19,40],[17,58],[11,59],[4,57],[9,40],[13,30]]},
+  {"type": "polygon", "group": "panelR", "material": "cloak", "form": "cylinder", "light": -0.02,
+   "points": [[31,26],[26,27],[29,40],[31,58],[37,59],[44,57],[39,40],[35,30]]},
+  {"type": "polygon", "group": "panelL", "material": "cloak", "tone": 2, "points": [[13.4,35.2],[14.4,38],[13,45],[10.4,54],[7,54],[10.6,43]]},
+  {"type": "polygon", "group": "panelL", "material": "cloak", "tone": -1, "points": [[17.6,40],[18.2,40],[16.8,57],[13.6,57]]},
+  {"type": "polygon", "group": "panelR", "material": "cloak", "tone": 1, "points": [[32,35.2],[33.4,40],[36.6,54],[33.6,54]]},
+  {"type": "polygon", "group": "panelR", "material": "cloak", "tone": -1, "points": [[30,40],[30.6,40],[33.4,57],[30.8,57]]},
+
+  {"type": "line", "points": [[21,31],[20,36]], "material": "trim", "tone": 2},
+  {"type": "line", "points": [[20,37],[19,43]], "material": "trim", "tone": 1},
+  {"type": "line", "points": [[19,44],[18,50]], "material": "trim", "tone": 0},
+  {"type": "line", "points": [[18,51],[17,56]], "material": "trim", "tone": -1},
+  {"type": "line", "points": [[16,57],[11,57]], "material": "trim", "tone": 0},
+  {"type": "line", "points": [[10,57],[7,56],[5,56]], "material": "trim", "tone": 2},
+  {"type": "line", "points": [[27,31],[28,37]], "material": "trim", "tone": 1},
+  {"type": "line", "points": [[28,38],[29,44]], "material": "trim", "tone": 0},
+  {"type": "line", "points": [[29,45],[30,56]], "material": "trim", "tone": -1},
+  {"type": "line", "points": [[31,57],[37,57]], "material": "trim", "tone": 0},
+  {"type": "line", "points": [[38,57],[42,56]], "material": "trim", "tone": -1},
+
+  {"type": "polygon", "group": "hood", "material": "cloak", "form": "sphere",
+   "points": [[23,3],[29,1.5],[31,5],[35,10],[36.5,18],[34,25],[29,28.5],[19,28.5],[14,25],[11.5,18],[13,10],[17,5]]},
+  {"type": "ellipse", "group": "opening", "material": "hair", "tone": -2, "cast": false, "cx": 24, "cy": 18.5, "rx": 8, "ry": 7.5},
+  {"type": "ellipse", "group": "face", "material": "skin", "light": 0.1, "cast": false, "cx": 24, "cy": 20, "rx": 6.5, "ry": 5.6},
+  {"type": "polygon", "group": "hair", "material": "hair", "form": "sphere", "line": false,
+   "points": [[16.5,20],[17,14],[20,11.5],[24,11],[28,11.5],[31,14],[31.5,20],[29.5,17],[26,16],[23,17],[20,16.5],[18.5,18]]},
+  {"type": "pixels", "x": 21, "y": 19, "rows": ["#....#", "#....#"], "legend": {"#": "black"}},
+
+  {"type": "circle", "group": "clasp", "material": "trim", "cast": false, "cx": 24, "cy": 29, "r": 2.1}
+ ]
+}

@@ -31,6 +31,7 @@ DEFAULT_STYLE = {
     'contrast_mid': 0.62,
     'gradient_thresholds': [0.2, 0.4, 0.6, 0.8],
     'outline': 'selout', 'outline_tone': -3, 'inner_lines': True,
+    'outline_lit_tone': None,   # tone of the outline beside a light surface (None: outline_tone everywhere)
     'cast_shadow': {'offset': 2, 'strength': 0.6},
     'dither': {'mode': 'checker', 'width': 1.5, 'pairs': [[-1, 0]], 'min_size': 48},
     'stipple': {'mode': 'auto', 'min_area': 40, 'flat_gradient': 0.006,
@@ -192,6 +193,7 @@ class SceneRenderer:
                 self.stats['inner_l_corners_removed'] += len(lc)
         self.outline, self.inner = outline, inner
         line_px = set(outline) | set(inner)
+        lit_tone = st.get('outline_lit_tone') if st['outline'] == 'selout' else None
 
         # -- 4. light & tones -----------------------------------------
         L = _n3(st['light'])
@@ -259,6 +261,11 @@ class SceneRenderer:
             level, W, H, st['cleanup']['min_cluster'], region=region, protected=fixed_px)
         self.stats['tone_stuck_fixed'] += fix_stuck(level, W, H, protected=fixed_px, region=region)
         clean_level = list(level)
+        if lit_tone is not None:
+            for p in outline:
+                q = max((q for q in neighbours(p, W, H) if is_sil[q]), key=lambda q: owner[q])
+                if level[q] is not None and level[q] >= 1 and q not in line_px:
+                    outline[p] = self.tone_of(shapes[owner[q]], lit_tone)
 
         # -- 6. dither ------------------------------------------------
         dith = st.get('dither') or {}

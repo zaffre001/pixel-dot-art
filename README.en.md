@@ -107,7 +107,17 @@ Scene JSON example (`examples/slime.json`):
 
 The full format is in [`references/scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md),
 the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md),
-and the colouring rules for splitting surfaces into tones in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md).
+and the colouring know-how (core sentences and DO / DON'T) in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md).
+
+### Colour variants
+
+Give each material one middle colour and the renderer builds its five-tone ramp, then makes colour variants by swapping only the ramps (`examples/traveler.json`).
+
+```bash
+python3 scripts/dot.py render examples/traveler.json --out out/
+```
+
+![The same tones in red, white, black and navy ramps](skills/pixel-dot-art/references/coloring/recolor.png)
 
 ## Repository layout
 

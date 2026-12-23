@@ -4,7 +4,8 @@
 Commands
   render   SCENE.json          draw a scene description in the house style
   pixelize IMAGE               convert any image (e.g. from an image model) to the grid/palette
-  ramps                        show how the palette is grouped into light/shadow ramps
+  ramps                        show how the palette is grouped into light/shadow ramps,
+                               or build a five-tone ramp from one color (--from)
   lint     IMAGE.png           check a finished sprite for orphan/stuck dots and L-corners
   dither-demo                  compare dithering modes on one ramp
   sheet    A.png B.png ...     contact sheet to compare variants
@@ -21,9 +22,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from dotlib.palette import load_palette, SKILL_ROOT          # noqa: E402
+from dotlib.materials import MaterialPalette, five_tones      # noqa: E402
 from dotlib.render import SceneRenderer, merge_style          # noqa: E402
 from dotlib import imageio as IO                              # noqa: E402
 from dotlib.cleanup import lint                               # noqa: E402
+from dotlib.color import hex_to_rgb                           # noqa: E402
 
 STYLE_DIR = os.path.join(SKILL_ROOT, 'styles')
 
@@ -102,11 +105,36 @@ def cmd_render(args):
     if scene.get('style_overrides'):
         style = merge_style({**style, **scene['style_overrides']})
     pal = load_palette(args.palette or scene.get('palette') or style['palette'])
+    if scene.get('materials'):
+        pal = MaterialPalette(pal, scene['materials'], scene.get('colorings'))
+    elif scene.get('colorings'):
+        raise SystemExit("'colorings' needs 'materials': only a material's own ramp can be swapped")
     W, H, unit = grid_size(args, style, scene.get('size'))
     img, report = SceneRenderer(scene, style, pal, W, H).run()
     name = args.name or scene.get('name') or os.path.splitext(os.path.basename(args.scene))[0]
     report = save_outputs(args.out, name, img, W, H, pal, unit, report)
+    if scene.get('materials'):
+        save_colorings(args.out, name, img, W, H, pal, unit, report)
     print(json.dumps(report, indent=1, ensure_ascii=False))
+
+
+def save_colorings(out_dir, name, img, W, H, pal, unit, report):
+    """One rendering, several ramps: every coloring reuses the same tone per dot."""
+    report['materials'], report['moved_trims'] = pal.ramps, pal.moved
+    looks = [pal] + [pal.recolored(c) for c in pal.colorings]
+    if len(looks) > 1:
+        report['colorings'] = {}
+        for c, look in zip(pal.colorings, looks[1:]):
+            r = save_outputs(out_dir, f'{name}_{c}', img, W, H, look, unit, {})
+            report['colorings'][c] = {'files': r['files'], 'materials': look.ramps, 'moved_trims': look.moved}
+        p = os.path.join(out_dir, f'{name}_colorings.png')
+        IO.write_png(p, *IO.sheet([IO.upscale(W, H, IO.to_rgba(img, look), max(1, unit // 2)) for look in looks]))
+        report['files']['colorings'] = p
+    p = os.path.join(out_dir, f'{name}_palette.json')
+    report['files']['palette'] = p
+    for path, data in ((p, pal.as_json()), (report['files']['report'], report)):
+        with open(path, 'w') as f:
+            json.dump(data, f, indent=1, ensure_ascii=False)
 
 
 def cmd_pixelize(args):
@@ -134,6 +162,15 @@ def cmd_pixelize(args):
 
 
 def cmd_ramps(args):
+    if args.base_colors:
+        rows = [five_tones(c) for c in args.base_colors]
+        for r in rows:
+            print(json.dumps(r))
+        if args.out:
+            px = [hex_to_rgb(c) + (255,) for r in rows for c in r]
+            IO.write_png(args.out, *IO.upscale(5, len(rows), px, 24))
+            print(f'wrote {args.out}  (dark -> light, the given color in the middle)')
+        return
     pal = load_palette(args.palette or 'db16')
     print(pal.describe())
     if args.out:
@@ -216,7 +253,7 @@ def cmd_dither_demo(args):
 
 
 def cmd_dump(args):
-    """Print a sprite as text: one hex digit per palette index, '.' = clear,
+    """Print a sprite as text: one character per palette index, '.' = clear,
     with column/row numbers -- for reading exact dot coordinates."""
     pal = load_palette(args.palette or 'db16')
     from dotlib.color import rgb_to_oklab
@@ -225,7 +262,7 @@ def cmd_dump(args):
     x0, y0, x1, y1 = 0, 0, W, H
     if args.region:
         x0, y0, x1, y1 = (int(v) for v in args.region.split(','))
-    digits = '0123456789abcdefghijklmnopqrstuvwxyz'
+    digits = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' + '?' * len(pal)
     print('    ' + ''.join(str((x // 10) % 10) if x % 10 == 0 else ' ' for x in range(x0, x1)))
     print('    ' + ''.join(str(x % 10) for x in range(x0, x1)))
     used = set()
@@ -290,6 +327,8 @@ def main():
 
     p = sub.add_parser('ramps', help='print / draw the palette ramps')
     p.add_argument('--palette')
+    p.add_argument('--from', dest='base_colors', nargs='+', metavar='HEX',
+                   help="middle color(s) of a material, e.g. '#8f2433': print the five tones built from each")
     p.add_argument('--out', help='optional png swatch')
     p.set_defaults(fn=cmd_ramps)
 
