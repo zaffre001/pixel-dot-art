@@ -1,5 +1,6 @@
 {
  "name": "retro",
+ "palette": "db16",
  "description": "8-bit console look: pure black outline, harder light (fewer mid tones), Bayer 2x2 dither on both shadow boundaries, no stipple.",
  "outline": "black",
  "ambient": 0.22,

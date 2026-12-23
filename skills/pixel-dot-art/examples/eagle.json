@@ -1,7 +1,6 @@
 {
  "name": "eagle",
  "size": [72, 72],
- "style": "costume",
  "materials": {
   "feather": "#c4512f",
   "down": "#e9b45c",

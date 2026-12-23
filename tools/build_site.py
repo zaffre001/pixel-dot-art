@@ -4,13 +4,15 @@
   python3 tools/build_site.py
 
 Renders every example to docs/assets/sprites/<name>.png (1x), the dither
-comparison, a pixelize before/after pair, and rewrites the generated blocks
+comparison, a pixelize before/after pair, copies the material pictures from
+references/coloring/, and rewrites the generated blocks
 of docs/index.html and docs/en/index.html (between <!-- GEN:xxx --> ... <!-- /GEN:xxx --> markers).
 """
 import html
 import json
 import math
 import os
+import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,36 +21,41 @@ sys.path.insert(0, os.path.join(SKILL, 'scripts'))
 
 from dot import load_style                      # noqa: E402
 from dotlib.palette import load_palette         # noqa: E402
+from dotlib.materials import five_tones, scene_palette  # noqa: E402
 from dotlib.render import SceneRenderer, merge_style  # noqa: E402
-from dotlib.pixelize import pixelize            # noqa: E402
+from dotlib.pixelize import find_materials, pixelize  # noqa: E402
 from dotlib import imageio as IO                # noqa: E402
 from dotlib import dither as D                  # noqa: E402
 
 DOCS = os.path.join(ROOT, 'docs')
 ASSETS = os.path.join(DOCS, 'assets')
 SPRITES = os.path.join(ASSETS, 'sprites')
+MATERIAL_PICTURES = ('folds', 'material', 'overlap', 'recolor')
 
 # the request each example answers (shown as the card caption): name, ko, en, scale
 EXAMPLES = [
     ('knight', '기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.',
      'Draw a pixel-art knight in blue armor with a red cape, standing with a sword.', 6),
+    ('traveler', '빨간 후드 망토를 두른 여행자. 흰색, 검정, 남색 망토도 같이 뽑아줘.',
+     'A traveler in a red hooded cloak. White, black and navy cloaks too.', 6),
+    ('eagle', '투구를 쓴 독수리 몬스터, 날개를 활짝 편 모습으로', 'An eagle monster in a helmet, wings spread wide', 5),
     ('apple', 'RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로. 잎사귀 하나 달린 걸로.',
      'A 32×32 red apple icon for an RPG inventory, with one leaf.', 10),
     ('slime', '귀여운 초록 슬라임 몬스터', 'A cute green slime monster', 7),
     ('chest', '금테 두른 나무 보물상자', 'A wooden treasure chest with gold trim', 7),
     ('potion', '빨간 물약이 든 유리병 아이템', 'A glass bottle item with red potion inside', 10),
     ('mushroom', '빨간 독버섯 캐릭터', 'A red toadstool character', 10),
-    ('hills', '해 뜬 언덕 풍경 — 하늘은 디더 그라데이션, 풀밭은 점묘',
-     'Hills at sunrise — dithered sky gradient, stippled grass', 8),
+    ('hills', '맑은 날 언덕 풍경 — 구름과 해도 넣어서',
+     'Hills on a clear day, with clouds and the sun', 8),
 ]
 
 # docs pages that carry the generated blocks: (path, language, prefix to docs/)
 PAGES = [('index.html', 'ko', ''), (os.path.join('en', 'index.html'), 'en', '../')]
 
 TEXT = {
-    'ko': {'alt': '{} 도트 그림', 'dots': '도트', 'colors': '색', 'dither': '디더', 'stipple': '점묘',
+    'ko': {'alt': '{} 도트 그림', 'dots': '도트', 'colors': '색',
            'clean': '잡픽셀 0', 'dirty': '검사 실패', 'src': '장면 JSON 보기', 'base': '기본'},
-    'en': {'alt': 'pixel art: {}', 'dots': 'dots', 'colors': ' colors', 'dither': 'dither', 'stipple': 'stipple',
+    'en': {'alt': 'pixel art: {}', 'dots': 'dots', 'colors': ' colors',
            'clean': '0 stray pixels', 'dirty': 'lint failed', 'src': 'View scene JSON', 'base': 'base'},
 }
 
@@ -59,14 +66,13 @@ def render_example(name):
     style = load_style(scene.get('style', 'default'))
     if scene.get('style_overrides'):
         style = merge_style({**style, **scene['style_overrides']})
-    pal = load_palette(scene.get('palette') or style['palette'])
+    pal = scene_palette(scene.get('palette') or style['palette'], scene)
     W, H = scene['size']
     img, rep = SceneRenderer(scene, style, pal, W, H).run()
     IO.write_png(os.path.join(SPRITES, f'{name}.png'), W, H, IO.to_rgba(img, pal))
     used = sorted({v for v in img if v is not None})
     return {'w': W, 'h': H, 'colors': len(used), 'orphan': rep['orphan_dots'],
-            'stuck': rep['stuck_dots'], 'lcorner': rep['l_corners'],
-            'dither': rep['dither_dots'], 'stipple': rep['stipple_dots']}
+            'stuck': rep['stuck_dots'], 'lcorner': rep['l_corners']}
 
 
 def gallery_html(stats, lang='ko', prefix=''):
@@ -76,18 +82,13 @@ def gallery_html(stats, lang='ko', prefix=''):
         prompt = ko if lang == 'ko' else en
         s = stats[name]
         clean = s['orphan'] == 0 and s['stuck'] == 0 and s['lcorner'] == 0
-        extra = []
-        if s['dither']:
-            extra.append(f"{t['dither']} {s['dither']}")
-        if s['stipple']:
-            extra.append(f"{t['stipple']} {s['stipple']}")
         wide = ' wide' if s['w'] > s['h'] else ''
         src = f'{prefix}assets/sprites/{name}.png'
         out.append(f'''      <figure class="card{wide}" style="--w:{s['w']};--h:{s['h']};--s:{scale}">
         <div class="stage"><img class="sprite" src="{src}" alt="{html.escape(t['alt'].format(name))}" width="{s['w'] * scale}" height="{s['h'] * scale}" loading="lazy"><span class="grid" aria-hidden="true"></span></div>
         <figcaption>
           <q>{html.escape(prompt)}</q>
-          <div class="meta"><img class="one" src="{src}" alt="" width="{s['w']}" height="{s['h']}"><span>{s['w']}×{s['h']} {t['dots']} · {s['colors']}{t['colors']}{(' · ' + ' · '.join(extra)) if extra else ''}</span><span class="badge {'ok' if clean else 'bad'}">{t['clean'] if clean else t['dirty']}</span></div>
+          <div class="meta"><img class="one" src="{src}" alt="" width="{s['w']}" height="{s['h']}"><span>{s['w']}×{s['h']} {t['dots']} · {s['colors']}{t['colors']}</span><span class="badge {'ok' if clean else 'bad'}">{t['clean'] if clean else t['dirty']}</span></div>
           <a class="src" href="https://github.com/zaffre001/pixel-dot-art/blob/main/skills/pixel-dot-art/examples/{name}.json">{t['src']}</a>
         </figcaption>
       </figure>''')
@@ -95,27 +96,19 @@ def gallery_html(stats, lang='ko', prefix=''):
 
 
 def ramps_html(pal, lang='ko'):
+    """The named middle tones, each with the five tones built from it."""
     rows = []
-    # pad on the left so every base color sits in the same column
-    lead = max(pal.ramp(i)[1] for i in range(len(pal)))
-    for i in sorted(range(len(pal)), key=lambda k: pal.lab[k][0]):
-        r, b = pal.ramp(i)
-        cells = ['<span class="sw gap"></span>'] * (lead - b)
-        for n, c in enumerate(r):
-            off = n - b
+    for name, mid in pal.named.items():
+        cells = []
+        for off, h in zip(range(-2, 3), five_tones(mid)):
             label = TEXT[lang]['base'] if off == 0 else f'{off:+d}'
-            cells.append(f'<span class="sw{" base" if off == 0 else ""}" style="background:{pal.hex[c]}" '
-                         f'title="{pal.names[c]} {pal.hex[c]} ({label})"></span>')
-        rows.append(f'        <div class="ramp"><code>{pal.names[i]}</code><div class="sws">{"".join(cells)}</div></div>')
+            cells.append(f'<span class="sw{" base" if off == 0 else ""}" style="background:{h}" title="{name} {h} ({label})"></span>')
+        rows.append(f'        <div class="ramp"><code>{name}</code><div class="sws">{"".join(cells)}</div></div>')
     return '\n'.join(rows)
 
 
-def palette_strip(pal):
-    return '\n'.join(f'        <span class="chip" style="background:{h}" title="{n} {h}"><i>{n}</i></span>'
-                     for n, h in zip(pal.names, pal.hex))
-
-
-def dither_demo(pal):
+def dither_demo():
+    pal = load_palette('db16')
     ramp, _ = pal.ramp('blue')
     modes = ['none', 'checker', 'bayer2', 'bayer4', 'bayer8', 'floyd', 'atkinson']
     W, band = 120, 10
@@ -161,7 +154,8 @@ def pixelize_demo(pal, style):
                 c = (15, 10, 25)
             px.append(c + (255,))
     IO.write_png(os.path.join(ASSETS, 'pixelize_source.png'), S, S, px)
-    img, rep = pixelize(S, S, px, 64, 64, pal, style, dither='bayer4', bg='auto', outline=True)
+    pal = pal.scene(find_materials(S, S, px))
+    img, rep = pixelize(S, S, px, 64, 64, pal, style, bg='auto', outline=True)
     IO.write_png(os.path.join(ASSETS, 'pixelize_result.png'), 64, 64, IO.to_rgba(img, pal))
     return rep
 
@@ -175,12 +169,16 @@ def inject(page, key, body):
 def main():
     os.makedirs(SPRITES, exist_ok=True)
     style = load_style('default')
-    pal = load_palette('db16')
+    pal = load_palette(style['palette'])
     stats = {name: render_example(name) for name, *_ in EXAMPLES}
-    dither_demo(pal)
+    dither_demo()
+    os.makedirs(os.path.join(ASSETS, 'coloring'), exist_ok=True)
+    for name in MATERIAL_PICTURES:
+        shutil.copyfile(os.path.join(SKILL, 'references', 'coloring', f'{name}.png'),
+                        os.path.join(ASSETS, 'coloring', f'{name}.png'))
     prep = pixelize_demo(pal, style)
     # pre-upscaled gallery for the README (GitHub would blur a scaled 1x image)
-    bg = (20, 12, 28, 255)  # DB16 black
+    bg = (27, 21, 36, 255)
     ims = []
     for name, scale in (('knight', 6), ('slime', 8), ('chest', 8), ('apple', 12)):
         w, h, px = IO.read_image(os.path.join(SPRITES, f'{name}.png'))
@@ -193,7 +191,6 @@ def main():
             page = f.read()
         page = inject(page, 'gallery', gallery_html(stats, lang, prefix))
         page = inject(page, 'ramps', ramps_html(pal, lang))
-        page = inject(page, 'palette', palette_strip(pal))
         with open(idx, 'w', encoding='utf-8') as f:
             f.write(page)
     for k, v in stats.items():

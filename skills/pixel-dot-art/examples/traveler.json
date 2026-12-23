@@ -1,7 +1,6 @@
 {
  "name": "traveler",
  "size": [48, 64],
- "style": "costume",
  "materials": {
   "cloak": "#a92a35",
   "tunic": "#c4bccd",
@@ -30,14 +29,10 @@
   {"type": "line", "x1": 23, "y1": 42, "x2": 22, "y2": 48, "material": "tunic", "tone": -1},
   {"type": "line", "x1": 27, "y1": 42, "x2": 28, "y2": 48, "material": "tunic", "tone": -1},
 
-  {"type": "polygon", "group": "panelL", "material": "cloak", "form": "cylinder", "light": 0.06,
+  {"type": "polygon", "group": "panelL", "material": "cloak", "form": "cylinder", "light": 0.06, "folds": [[0.3, 0.3], [0.8, 0.45]],
    "points": [[17,26],[22,27],[19,40],[17,58],[11,59],[4,57],[9,40],[13,30]]},
-  {"type": "polygon", "group": "panelR", "material": "cloak", "form": "cylinder", "light": -0.02,
+  {"type": "polygon", "group": "panelR", "material": "cloak", "form": "cylinder", "light": -0.02, "folds": [[0.2, 0.4], [0.62, 0.2]],
    "points": [[31,26],[26,27],[29,40],[31,58],[37,59],[44,57],[39,40],[35,30]]},
-  {"type": "polygon", "group": "panelL", "material": "cloak", "tone": 2, "points": [[13.4,35.2],[14.4,38],[13,45],[10.4,54],[7,54],[10.6,43]]},
-  {"type": "polygon", "group": "panelL", "material": "cloak", "tone": -1, "points": [[17.6,40],[18.2,40],[16.8,57],[13.6,57]]},
-  {"type": "polygon", "group": "panelR", "material": "cloak", "tone": 1, "points": [[32,35.2],[33.4,40],[36.6,54],[33.6,54]]},
-  {"type": "polygon", "group": "panelR", "material": "cloak", "tone": -1, "points": [[30,40],[30.6,40],[33.4,57],[30.8,57]]},
 
   {"type": "line", "points": [[21,31],[20,36]], "material": "trim", "tone": 2},
   {"type": "line", "points": [[20,37],[19,43]], "material": "trim", "tone": 1},

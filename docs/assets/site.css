@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 var(--body); word-break: keep-all; }
-img.px, .sprite, .one, .chip, .sw { image-rendering: pixelated; image-rendering: crisp-edges; }
+img.px, .sprite, .one, .sw { image-rendering: pixelated; image-rendering: crisp-edges; }
 a { color: var(--cyan); text-underline-offset: 3px; }
 a:hover { color: var(--yellow); }
 code, pre { font-family: var(--mono); font-size: 0.9em; }
@@ -111,12 +111,7 @@ pre .k { color: var(--cyan); } pre .s { color: var(--yellow); } pre .c { color: 
 .rule p { margin: 0; color: var(--muted); font-size: 0.93rem; }
 .rule h3 span { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: 0; }
 
-/* palette */
-.palette { display: grid; grid-template-columns: repeat(16, 1fr); border: 4px solid var(--line); margin-bottom: 32px; }
-.chip { aspect-ratio: 1; position: relative; }
-.chip i { position: absolute; left: 0; right: 0; bottom: -1.7em; font: 0.68rem var(--mono); font-style: normal;
-  color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette-wrap { padding-bottom: 1.6em; }
+/* ramps */
 .ramps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 32px; }
 .ramp { display: flex; align-items: center; gap: 12px; }
 .ramp code { width: 5.5em; flex: none; background: none !important; padding: 0 !important; color: var(--muted) !important; }
@@ -124,6 +119,13 @@ pre .k { color: var(--cyan); } pre .s { color: var(--yellow); } pre .c { color: 
 .sw { width: 34px; height: 26px; display: block; }
 .sw.gap { visibility: hidden; }
 .sw.base { outline: 3px solid var(--white); outline-offset: -3px; position: relative; z-index: 1; }
+
+/* materials */
+.samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
+.samples figure { margin: 0; color: var(--muted); font-size: 0.93rem; }
+.samples figcaption { margin-top: 10px; }
+.samples b { color: var(--white); }
+.samples img, .variants { display: block; width: 100%; height: auto; border: 4px solid var(--line); }
 
 /* dither */
 .dither { display: grid; grid-template-columns: auto 1fr; border: 4px solid var(--line); background: var(--panel); }
@@ -173,9 +175,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: 
 @media (max-width: 560px) {
   .steps, .rules { grid-template-columns: 1fr; }
   .gallery { grid-template-columns: 1fr; }
-  .palette { grid-template-columns: repeat(8, 1fr); }
-  .palette-wrap { padding-bottom: 0; }
-  .chip i { display: none; }
+  .samples { grid-template-columns: 1fr; }
   .pair { grid-template-columns: 1fr; }
   .pair .arrow { transform: rotate(90deg); justify-self: center; }
   .sw { width: 22px; height: 22px; }

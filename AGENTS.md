@@ -16,7 +16,9 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
 
 ## Rules
 - Python 3.8+ standard library only. No third-party imports in `scripts/` (Pillow is optional, import-guarded).
-- The house palette is DawnBringer 16 (`db16`); do not change the default without the maintainer's OK.
+- Colors follow `references/coloring.md`: no color limit, one middle color per material, five tones built from it
+  (`palettes/open.json`, `styles/default.json`). DawnBringer 16 with dithering is the opt-in `classic` style.
+  Do not change these defaults without the maintainer's OK.
 - After changing rendering code, re-render every example and keep the lint numbers at zero:
   ```bash
   for f in skills/pixel-dot-art/examples/*.json; do

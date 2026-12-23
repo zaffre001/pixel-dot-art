@@ -10,6 +10,7 @@ Pipeline (each step exists to satisfy one rule of the style):
   6. ordered dither only along chosen tone boundaries, only between ramp
      neighbours, never on edges; stray dither dots are reverted
   7. stipple big flat areas with sparse, never-touching dots
+     (6 and 7 are off in the default style: tones end as solid shapes)
   8. compose, final stuck-dot pass, lint report
 """
 import math
@@ -22,20 +23,20 @@ from . import surface as S
 
 DEFAULT_STYLE = {
     'name': 'default',
-    'palette': 'db16',
+    'palette': 'open',
     'base': 512, 'unit': 8,
     'light': [-0.55, -0.7, 0.55],
     'ambient': 0.3, 'diffuse_max': 0.9,
     'bounce': 0.1, 'bounce_dir': [0.5, 0.8, 0.25],
     'spec_power': 60,
-    'thresholds': [0.25, 0.42, 0.88, 1.02],
+    'thresholds': [0.25, 0.47, 0.70, 0.86],
     'contrast_mid': 0.62,
     'gradient_thresholds': [0.2, 0.4, 0.6, 0.8],
     'outline': 'selout', 'outline_tone': -3, 'inner_lines': True,
-    'outline_lit_tone': None,   # tone of the outline beside a light surface (None: outline_tone everywhere)
+    'outline_lit_tone': -1,     # tone of the outline beside a light surface (None: outline_tone everywhere)
     'cast_shadow': {'offset': 2, 'strength': 0.6},
-    'dither': {'mode': 'checker', 'width': 1.5, 'pairs': [[-1, 0]], 'min_size': 48},
-    'stipple': {'mode': 'auto', 'min_area': 40, 'flat_gradient': 0.006,
+    'dither': {'mode': 'none', 'width': 1.5, 'pairs': [[-1, 0]], 'min_size': 48},
+    'stipple': {'mode': 'none', 'min_area': 40, 'flat_gradient': 0.006,
                 'max_density': 0.75, 'min_size': 48},
     'cleanup': {'min_cluster': 3},
     'ground_shadow': {'dither': False},
@@ -79,7 +80,7 @@ class SceneRenderer:
     def _shape_ramp(self, sh):
         s = sh.spec
         if 'color' in s:
-            r, b = self.pal.ramp(s['color'])
+            r, b = self.pal.ramp(self.pal.index(s['color']))
             return r, b, True
         mat = s.get('material')
         if mat is None and sh.role != 'shadow':
@@ -88,8 +89,7 @@ class SceneRenderer:
         return r, b, False
 
     def ths(self, sh):
-        """Tone thresholds. Lit shapes: +2 (highlight) needs I > 1, i.e. only a
-        specular hit on a shiny material can reach it. Gradients: even split."""
+        """Tone thresholds of the style; gradients split evenly."""
         return self.st['gradient_thresholds'] if sh.form == 'gradient' else self.st['thresholds']
 
     def min_level(self, sh):
@@ -115,6 +115,14 @@ class SceneRenderer:
         band would eat the silhouette."""
         dark = self.pal.darkest()
         return next((m for m in (-2, -1) if self.tone_of(sh, m) != dark), 0)
+
+    def _has_folds(self, sh):
+        if not sh.spec.get('folds') or sh.role == 'shadow' or sh.type in ('line', 'pixels'):
+            return False
+        if 'tone' in sh.spec or 'color' in sh.spec or sh.form == 'gradient' or S.surface_of(sh, self.pal) == 'metal':
+            raise ValueError(f"shape #{sh.index}: 'folds' are for cloth painted by the light "
+                             "(not with 'tone', 'color', a gradient or metal)")
+        return not sh.small
 
     def tone_of(self, sh, level):
         r, b = sh.ramp, sh.base
@@ -218,6 +226,7 @@ class SceneRenderer:
         inten = [None] * N
         level = [None] * N
         pieces = S.Pieces(owner, shapes, W, H, L)
+        folds = {sh.index: S.Folds(sh, L) for sh in shapes if self._has_folds(sh)}
         ruled = set()       # dots whose tone comes from a rule, not from the light: no dither or stipple there
         for p in range(N):
             o = owner[p]
@@ -269,6 +278,10 @@ class SceneRenderer:
                 ruled.add(p)
             elif sh.fixed:
                 level[p] = 0
+            elif o in folds:
+                v = S.tone_place(I, self.ths(sh)) + folds[o].change(x, y)
+                level[p] = max(-2, min(2, math.floor(v + 0.5)))
+                ruled.add(p)
             else:
                 level[p] = max(self.min_level(sh), -2 + sum(1 for t in self.ths(sh) if I >= t))
             if sh.far:
@@ -279,6 +292,9 @@ class SceneRenderer:
             if (sh.far or p in ruled) and 'tone' not in sh.spec:
                 level[p] = max(level[p], self.floor(sh))
         self.inten = inten
+        cloth = [{p for p in range(N) if owner[p] == o and p not in line_px} for o in folds]
+        for dots in cloth:
+            S.step_by_step(level, dots, W)
 
         # -- 5. tone clean-up -----------------------------------------
         region = lambda p: None if owner[p] is None else (shapes[owner[p]].group, tuple(shapes[owner[p]].ramp))
@@ -287,6 +303,8 @@ class SceneRenderer:
         self.stats['tone_islands_merged'] += merge_islands(
             level, W, H, st['cleanup']['min_cluster'], region=region, protected=fixed_px)
         self.stats['tone_stuck_fixed'] += fix_stuck(level, W, H, protected=fixed_px, region=region)
+        for dots in cloth:      # clean-up may have eaten a thin tone between two others
+            S.step_by_step(level, dots, W)
         clean_level = list(level)
         if lit_tone is not None:
             for p in outline:

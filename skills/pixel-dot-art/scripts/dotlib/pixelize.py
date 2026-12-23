@@ -1,5 +1,8 @@
-"""Image -> dot grid + fixed palette (for pictures from an image model, a
+"""Image -> dot grid + five-tone ramps (for pictures from an image model, a
 photo, or a hand sketch).
+
+`find_materials` picks the middle tones from the image; with a fixed palette
+(asked for by name) the same steps use its colors.
 
   1. each grid cell samples its source pixels (never a single nearest pixel)
      - busy cells (an edge runs through them) take the majority palette color
@@ -10,18 +13,77 @@ photo, or a hand sketch).
      dots (eyes, glints) are kept as deliberate details
   4. mix ratios are rendered as ordered dither between ramp neighbours only
   5. big flat areas get sparse stipple, outline is optional
+     (4 and the stipple are off in the default style)
 """
 import math
 from collections import Counter
 
-from .color import rgb_to_oklab, lab_dist
+from .color import rgb_to_oklab, lab_dist, hex_to_rgb, rgb_to_hex
+from .materials import five_tones
 from .cleanup import fix_stuck, merge_islands, components, neighbours, l_corners, lint, N4, N8
 from . import dither as D
 
 BUSY_VAR = 0.004      # OKLab variance above which a cell is treated as an edge cell
 
 
-def pixelize(SW, SH, src, W, H, pal, style, dither='bayer4', bg='auto', outline=False,
+MAX_MATERIALS = 10
+GOOD_ENOUGH = 0.035   # mean OKLab distance at which more materials would only split hairs
+OTHER_COLOR = 0.06  # this far (OKLab) from every ramp, a color reads as another one
+SMALL_THING = 0.004  # share of the picture from which such a color gets its own material
+
+
+def find_materials(SW, SH, src):
+    """{name: middle tone} for the materials in an image. Colors that sit on one
+    five-tone ramp count as one material, so the light and the shadow of a red
+    ball ask for a single middle tone. The middle tones are picked one by one,
+    each time the one whose ramp brings the image closest."""
+    bins = {}
+    step = max(1, int(math.sqrt(SW * SH / 40000)))
+    for y in range(0, SH, step):
+        for x in range(0, SW, step):
+            c = src[y * SW + x]
+            if c[3] >= 128:
+                k = (c[0] >> 4, c[1] >> 4, c[2] >> 4)
+                b = bins.setdefault(k, [0, 0, 0, 0])
+                for i in range(3):
+                    b[i] += c[i]
+                b[3] += 1
+    colors = [(tuple(int(round(v / b[3])) for v in b[:3]), b[3]) for b in bins.values()]
+    colors.sort(key=lambda c: (-c[1], c[0]))
+    colors = colors[:400]
+    if not colors:
+        return {}
+    labs = [rgb_to_oklab(c) for c, _ in colors]
+    # small areas count for more than their size: an eye is few pixels, not little
+    weight = [n ** 0.7 for _, n in colors]
+    total = sum(weight)
+    fits = []
+    for c, _ in colors[:120]:
+        ramp = [rgb_to_oklab(hex_to_rgb(h)) for h in five_tones(rgb_to_hex(c))]
+        fits.append((rgb_to_hex(c), [min(lab_dist(l, r) for r in ramp) for l in labs]))
+    left, chosen = [0.5] * len(labs), {}
+    while len(chosen) < MAX_MATERIALS and sum(e * w for e, w in zip(left, weight)) / total > GOOD_ENOUGH:
+        name, fit = min(fits, key=lambda f: sum(min(a, b) * w for a, b, w in zip(left, f[1], weight)))
+        new = [min(a, b) for a, b in zip(left, fit)]
+        if sum((a - b) * w for a, b, w in zip(left, new, weight)) < 0.002 * total:
+            break
+        chosen[f'm{len(chosen) + 1}'], left = name, new
+    # a small thing in a color of its own (a sun, a gold buckle) hardly moves the
+    # average, but it must not take the color of something else
+    seen = sum(n for _, n in colors)
+    while len(chosen) < MAX_MATERIALS:
+        off = [i for i, (_, n) in enumerate(colors) if left[i] > OTHER_COLOR and n >= SMALL_THING * seen]
+        if not off:
+            break
+        name, fit = min(fits, key=lambda f: sum(min(left[i], f[1][i]) * weight[i] for i in off))
+        new = [min(a, b) for a, b in zip(left, fit)]
+        if new == left:
+            break
+        chosen[f'm{len(chosen) + 1}'], left = name, new
+    return chosen
+
+
+def pixelize(SW, SH, src, W, H, pal, style, dither='none', bg='auto', outline=False,
              stipple=True, keep_contrast=0.18):
     N = W * H
     cache = {}
@@ -268,6 +330,9 @@ def pixelize(SW, SH, src, W, H, pal, style, dither='bayer4', bg='auto', outline=
             if nb:
                 c = Counter(nb).most_common(1)[0][0]
                 ol[p] = pal.darkest() if mode_ol == 'black' else pal.tone(c, style.get('outline_tone', -3))
+                if mode_ol != 'black' and style.get('outline_lit_tone') is not None and hasattr(pal, 'slots'):
+                    r, k = pal.ramp(c)
+                    ol[p] = r[1] if len(r) == 5 and k >= 3 else r[0]    # one step lighter beside a light surface
         for p, c in ol.items():
             img[p] = c
         line_px = set(ol)
@@ -282,7 +347,7 @@ def pixelize(SW, SH, src, W, H, pal, style, dither='bayer4', bg='auto', outline=
     rep['kept_isolated_details'] = len(kept_details)
     rep['kept_detail_examples'] = [[p % W, p // W] for p in list(kept_details)[:20]]
     rep['dither_mode'] = dither
-    rep['dither_dots'] = len(dith_keep) if dither in D.ORDERED_MODES else 'error-diffusion'
+    rep['dither_dots'] = 'error-diffusion' if dither in D.ERROR_MODES else len(dith_keep)
     rep['stipple_dots'] = len(stipple_dots)
     rep['fixes'] = dict(stats)
     return img, rep

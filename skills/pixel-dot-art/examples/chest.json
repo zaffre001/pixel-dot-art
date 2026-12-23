@@ -1,14 +1,21 @@
 {
  "name": "chest",
  "size": [48, 48],
+ "materials": {
+  "gold": {"mid": "#d8a13a", "surface": "metal"}
+ },
  "shapes": [
   {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41.5, "rx": 18, "ry": 2.5},
-  {"type": "rect", "group": "box", "material": "brown", "form": "flat", "tilt": [0, 0.15], "x": 7, "y": 22, "w": 34, "h": 18},
-  {"type": "polygon", "group": "lid", "material": "brown", "form": "cylinder", "axis": "h",
+  {"type": "rect", "group": "box", "material": "wood", "form": "flat", "x": 7, "y": 22, "w": 34, "h": 18},
+  {"type": "rect", "group": "box", "material": "wood", "tone": -1, "x": 7, "y": 28, "w": 34, "h": 1},
+  {"type": "rect", "group": "box", "material": "wood", "tone": 1, "x": 7, "y": 29, "w": 34, "h": 1},
+  {"type": "rect", "group": "box", "material": "wood", "tone": -1, "x": 7, "y": 34, "w": 34, "h": 1},
+  {"type": "rect", "group": "box", "material": "wood", "tone": 1, "x": 7, "y": 35, "w": 34, "h": 1},
+  {"type": "polygon", "group": "lid", "material": "wood", "form": "cylinder", "axis": "h",
    "points": [[7,22],[7,16],[9,12],[13,10],[35,10],[39,12],[41,16],[41,22]]},
-  {"type": "rect", "group": "bandL", "material": "yellow", "form": "cylinder", "x": 12, "y": 10, "w": 4, "h": 30, "shiny": 0.8},
-  {"type": "rect", "group": "bandR", "material": "yellow", "form": "cylinder", "x": 32, "y": 10, "w": 4, "h": 30, "shiny": 0.8},
-  {"type": "rect", "group": "lock", "material": "yellow", "form": "dome", "x": 21, "y": 19, "w": 6, "h": 7, "r": 1, "shiny": 1.0},
-  {"type": "pixels", "x": 23, "y": 22, "rows": ["##", ".#"], "legend": {"#": "black"}}
+  {"type": "rect", "group": "bandL", "material": "gold", "form": "cylinder", "x": 11, "y": 10, "w": 6, "h": 30},
+  {"type": "rect", "group": "bandR", "material": "gold", "form": "cylinder", "x": 31, "y": 10, "w": 6, "h": 30},
+  {"type": "rect", "group": "lock", "material": "gold", "surface": "cloth", "form": "sphere", "x": 20, "y": 18, "w": 8, "h": 9, "r": 2},
+  {"type": "pixels", "x": 23, "y": 21, "rows": ["##", "##", "##"], "legend": {"#": "black"}}
  ]
 }

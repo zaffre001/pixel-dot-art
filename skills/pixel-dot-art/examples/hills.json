@@ -1,13 +1,18 @@
 {
  "name": "hills",
  "size": [96, 64],
- "background": "blue",
+ "background": "sky",
  "shapes": [
-  {"type": "rect", "role": "background", "material": "blue", "form": "gradient", "x": 0, "y": 0, "w": 96, "h": 40,
-   "gradient": {"axis": "y", "from": 0.35, "to": 0.75}, "dither_width": 6, "dither_mode": "bayer4"},
-  {"type": "circle", "role": "background", "group": "sun", "material": "yellow", "form": "flat", "cx": 74, "cy": 14, "r": 6, "texture": "none"},
-  {"type": "ellipse", "role": "background", "group": "far", "material": "forest", "form": "dome", "cx": 20, "cy": 46, "rx": 34, "ry": 14},
-  {"type": "ellipse", "role": "background", "group": "far2", "material": "forest", "form": "dome", "cx": 78, "cy": 48, "rx": 32, "ry": 12},
-  {"type": "rect", "role": "background", "group": "field", "material": "green", "form": "flat", "x": 0, "y": 44, "w": 96, "h": 20}
+  {"type": "rect", "role": "background", "group": "sky", "material": "sky", "form": "gradient", "x": 0, "y": 0, "w": 96, "h": 48,
+   "gradient": {"axis": "y", "from": 0.45, "to": 1.0}},
+  {"type": "circle", "role": "background", "group": "sun", "material": "yellow", "tone": 1, "cx": 74, "cy": 14, "r": 6},
+  {"type": "capsule", "role": "background", "group": "cloud", "material": "white", "tone": 2, "x1": 14, "y1": 17, "x2": 34, "y2": 17, "w": 5},
+  {"type": "circle", "role": "background", "group": "cloud", "material": "white", "tone": 2, "cx": 22, "cy": 13, "r": 5},
+  {"type": "circle", "role": "background", "group": "cloud", "material": "white", "tone": 2, "cx": 29, "cy": 15, "r": 3.6},
+  {"type": "capsule", "role": "background", "group": "cloud", "material": "white", "tone": 1, "x1": 15, "y1": 19, "x2": 33, "y2": 19, "w": 2},
+  {"type": "polygon", "role": "background", "group": "far", "material": "teal", "tone": 1, "points": [[0,40],[8,34],[18,36],[30,29],[42,36],[54,33],[66,37],[80,30],[96,37],[96,50],[0,50]]},
+  {"type": "ellipse", "role": "background", "group": "mid", "material": "green", "form": "sphere", "cx": 18, "cy": 58, "rx": 38, "ry": 18},
+  {"type": "ellipse", "role": "background", "group": "mid2", "material": "green", "form": "sphere", "cx": 80, "cy": 60, "rx": 36, "ry": 17},
+  {"type": "ellipse", "role": "background", "group": "field", "material": "lime", "form": "flat", "cx": 48, "cy": 74, "rx": 70, "ry": 22}
  ]
 }

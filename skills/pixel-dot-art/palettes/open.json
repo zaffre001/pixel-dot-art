@@ -1,0 +1,15 @@
+{
+ "id": "open",
+ "name": "Open (no color limit)",
+ "note": "Names for middle tones, nothing more. Any '#rrggbb' works in their place; the other four tones of each material follow from the middle one (references/coloring.md, rule 9). 'ink' is the one darkest color that all materials share.",
+ "ink": "#1b1524",
+ "mids": {
+  "black": "#2b2733", "charcoal": "#4a4658", "stone": "#8d8797", "steel": "#7f8fbd", "white": "#c9c2d6",
+  "cream": "#e2cfa4", "skin": "#f2c79c", "peach": "#eea988", "pink": "#ea8fa6",
+  "red": "#c5303d", "plum": "#7a2f5c", "orange": "#e07a2f", "gold": "#d09a3e", "yellow": "#e8c440",
+  "ginger": "#c9793c", "brown": "#7c4a30", "wood": "#9c6538", "olive": "#8a8a45",
+  "lime": "#9ac63c", "green": "#4fa045", "forest": "#2f6b45", "teal": "#2f9c94",
+  "cyan": "#5cc4dc", "sky": "#8cc4ee", "blue": "#3f6fd0", "navy": "#35457f",
+  "purple": "#7d55b8", "lavender": "#b39ae0"
+ }
+}

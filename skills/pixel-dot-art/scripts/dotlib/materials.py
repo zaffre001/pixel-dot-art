@@ -1,22 +1,24 @@
-"""Materials with their own ramp, and recoloring by swapping ramps.
+"""Colors without a limit: every material has its own ramp of five tones.
 
-A scene may name its materials and give each one only a middle color:
+`OpenPalette` is the default. A shape's material is a name from
+palettes/open.json, any '#rrggbb', or a name the scene defines itself -- each
+stands for a middle tone, and the other four follow from it (`five_tones`):
 
   "materials": {"cloak": "#8f2433", "trim": {"mid": "#c89a45", "opposite": "cloak"}},
   "colorings": {"white": {"cloak": "#b9b3c4"}}
 
-The other four tones follow from the middle one (`five_tones`). A sprite is
-rendered once; a coloring keeps every dot's tone number and swaps the ramps, so
-all colorings share exactly the same dots. Scenes without "materials" are not
-affected: the fixed palette stays the default.
+A sprite is rendered once; a coloring keeps every dot's tone number and swaps
+the ramps, so all colorings share exactly the same dots. A fixed palette (asked
+for by name) stays fixed: each material becomes its nearest color, see FixedPalette.
 
 The numbers were measured on 52 ramps of game costumes (references/coloring.md,
 sections 9 and 10; coloring-data.md). Hues that were not measured (green, purple) keep their hue.
 """
 import math
+import re
 
 from .color import hex_to_rgb, rgb_to_hex, rgb_to_oklab, chroma, hue_deg, oklch_to_rgb
-from .palette import Palette
+from .palette import Palette, load_palette
 from .surface import SURFACES
 
 # lightness of the five tones, by the lightness of the middle one. Dark cloth
@@ -106,36 +108,70 @@ def _spec(name, v):
     return v
 
 
-class MaterialPalette(Palette):
-    """The base palette plus five entries per material. Everything that picks a
-    color by itself (automatic ramps, black, nearest color) still sees only the
-    base palette."""
+def _materials(materials, colorings):
+    """The scene's words, checked: ({name: spec}, {coloring: {name: spec}})"""
+    specs = {str(n).lower(): _spec(n, v) for n, v in (materials or {}).items()}
+    colorings = {c: {str(n).lower(): _spec(n, v) for n, v in m.items()} for c, m in (colorings or {}).items()}
+    for n, v in specs.items():
+        if 'mid' not in v and 'ramp' not in v:
+            raise ValueError(f"material '{n}' needs a middle color ('mid') or five colors ('ramp')")
+        if n == 'ink':
+            raise ValueError("'ink' is the darkest color all materials share; pick another name for this material")
+    return specs, colorings
 
-    def __init__(self, base, materials, colorings=None):
-        self.__dict__.update({k: (list(v) if isinstance(v, list) else v) for k, v in base.__dict__.items()})
-        self.name_to_idx = dict(base.name_to_idx)
-        self.n_base = len(base.rgb)
-        self.specs = {str(n).lower(): _spec(n, v) for n, v in materials.items()}
-        self.colorings = {c: {str(n).lower(): _spec(n, v) for n, v in m.items()} for c, m in (colorings or {}).items()}
-        for n, v in self.specs.items():
-            if 'mid' not in v and 'ramp' not in v:
-                raise ValueError(f"material '{n}' needs a middle color ('mid') or five colors ('ramp')")
+
+def _surfaces(specs):
+    return {n: v['surface'] for n, v in specs.items() if 'surface' in v}
+
+
+class OpenPalette(Palette):
+    """No color limit: 'ink', and five entries per material. Materials that are
+    not defined by the scene are added the first time they are used, so the
+    palette of a sprite is exactly the ramps of what is in it."""
+
+    def __init__(self, data, materials=None, colorings=None):
+        super().__init__({'id': data['id'], 'name': data['name'], 'colors': [{'name': 'ink', 'hex': data['ink']}]})
+        self.data = data
+        self.named = {k.lower(): v for k, v in data['mids'].items()}
+        self.specs, self.colorings = _materials(materials, colorings)
+        for v in list(self.specs.values()):
+            self._define(str(v.get('opposite', '')).lower())
         for c, m in self.colorings.items():
             for n in m:
-                if n not in self.specs:
-                    raise ValueError(f"coloring '{c}': unknown material '{n}'; the scene has: {', '.join(self.specs)}")
+                if not self._define(n):
+                    raise ValueError(f"coloring '{c}': unknown material '{n}'; use a name from the scene's \"materials\", "
+                                     "a color name or '#rrggbb'")
                 if 'surface' in m[n]:
                     raise ValueError(f"coloring '{c}': a coloring keeps every tone, so '{n}' cannot change its surface")
-        self.surfaces = {n: v['surface'] for n, v in self.specs.items() if 'surface' in v}
-        self.slots = {}
+        self.surfaces = _surfaces(self.specs)
+        self.n_base, self.slots = 1, {}
         for n in self.specs:
-            if n in base.name_to_idx:
-                raise ValueError(f"material '{n}' has the name of a palette color; pick another name")
-            self.slots[n] = list(range(len(self.names), len(self.names) + 5))
-            self.names += [n + t for t in TONES]
-        self.name_to_idx.update({n: i for i, n in enumerate(self.names) if i >= self.n_base})
+            self._slot(n)
         self.ramps, self.moved = self._ramps({})
         self._fill()
+
+    def scene(self, materials=None, colorings=None):
+        """This palette for one scene."""
+        return OpenPalette(self.data, materials, colorings)
+
+    def _define(self, n):
+        """Make sure material n has a spec: its own, a named middle tone, or a hex. False: no such color."""
+        if n not in self.specs:
+            if n in self.named:
+                self.specs[n] = {'mid': self.named[n]}
+            elif n.startswith('#'):
+                self.specs[n] = {'mid': rgb_to_hex(hex_to_rgb(n))}
+            else:
+                return False
+        return True
+
+    def _slot(self, n):
+        k = len(self.names)
+        self.slots[n] = list(range(k, k + 5))
+        self.names += [n + t for t in TONES]
+        self.name_to_idx.update({n + t: k + i for i, t in enumerate(TONES)})
+        self.darker += [None] + self.slots[n][:-1]
+        self.lighter += self.slots[n][1:] + [None]
 
     def _ramps(self, changes):
         """{material: five hex} for one coloring, and the trims that had to change sides."""
@@ -168,7 +204,7 @@ class MaterialPalette(Palette):
 
     def recolored(self, name):
         """The same palette slots with the ramps of coloring `name`."""
-        new = object.__new__(MaterialPalette)
+        new = object.__new__(OpenPalette)
         new.__dict__.update(self.__dict__)
         new.ramps, new.moved = self._ramps(self.colorings[name])
         new._fill()
@@ -184,18 +220,78 @@ class MaterialPalette(Palette):
                 'colorings': {c: self.recolored(c).ramps for c in self.colorings}}
 
     # ------------------------------------------------------------ lookup
-    def nearest(self, lab, candidates=None):
-        return super().nearest(lab, range(self.n_base) if candidates is None else candidates)
-
     def darkest(self):
-        return min(range(self.n_base), key=lambda i: self.lab[i][0])
+        return 0            # ink
 
-    def lightest(self):
-        return max(range(self.n_base), key=lambda i: self.lab[i][0])
+    def _use(self, spec):
+        """The material a name or hex stands for, added when it is new; None if there is none."""
+        n = str(spec).strip().lower()
+        if n not in self.slots:
+            if not self._define(n):
+                return None
+            self._slot(n)
+            self.ramps, self.moved = self._ramps({})
+            self._fill()
+        return n
+
+    def index(self, spec):
+        """One flat color (eyes, glints, lines). 'black' and 'white' mean ink and
+        the lightest white here, unless the scene has materials of that name."""
+        if isinstance(spec, int):
+            return super().index(spec)
+        s = str(spec).strip().lower()
+        if self.specs.get(s, {'mid': self.named.get(s)}) == {'mid': self.named.get(s)}:
+            s = {'black': 'ink', 'white': 'white+2'}.get(s, s)
+        if s in self.name_to_idx:
+            return self.name_to_idx[s]
+        if self._use(re.sub(r'[+-][12]$', '', s)) is None:
+            raise ValueError(f"unknown color {spec!r}; use '#rrggbb', a name from the scene's \"materials\", "
+                             f"or one of: ink, {', '.join(self.named)}")
+        return self.name_to_idx[s]
 
     def ramp(self, base, explicit=None):
-        b = self.index(base)
-        if explicit is None and b >= self.n_base:
-            slot = self.slots[list(self.slots)[(b - self.n_base) // 5]]
-            return list(slot), slot.index(b)
+        if explicit is None:
+            if isinstance(base, int):
+                if base >= self.n_base:
+                    slot = self.slots[self.names[base - (base - self.n_base) % 5 + MID]]
+                    return list(slot), slot.index(base)
+            else:
+                n = self._use(base)
+                if n is not None:
+                    return list(self.slots[n]), MID
         return super().ramp(base, explicit)
+
+    def describe(self):
+        lines = [f'{self.name}: middle tone -> five tones, dark to light. Any #rrggbb works the same way.']
+        for n, c in self.named.items():
+            lines.append(f'  {n:>9} {c} : ' + ' '.join(five_tones(c)))
+        return '\n'.join(lines)
+
+
+class FixedPalette(Palette):
+    """A fixed palette for a scene written with materials or open color names:
+    each becomes the palette's nearest color, and nothing outside it appears."""
+
+    def __init__(self, base, open_palette, materials=None):
+        self.__dict__.update(base.__dict__)
+        specs, _ = _materials(materials, None)
+        mids = {**open_palette.named, 'ink': open_palette.hex[0],
+                **{n: v['ramp'][MID] if 'ramp' in v else v['mid'] for n, v in specs.items()}}
+        self.surfaces = _surfaces(specs)
+        self.alias = {n: self.nearest(rgb_to_oklab(hex_to_rgb(c))) for n, c in mids.items()
+                      if n not in self.name_to_idx or n in specs}
+
+    def index(self, spec):
+        s = str(spec).strip().lower()
+        if s in getattr(self, 'alias', {}):
+            return self.alias[s]
+        m = re.match(r'(.+)([+-][12])$', s)
+        return self.tone(m.group(1), int(m.group(2))) if m else super().index(spec)
+
+
+def scene_palette(spec, scene):
+    """The palette a scene is drawn with. spec: palette id or path."""
+    pal = load_palette(spec)
+    if isinstance(pal, OpenPalette):
+        return pal.scene(scene.get('materials'), scene.get('colorings'))
+    return FixedPalette(pal, load_palette('open'), scene.get('materials'))

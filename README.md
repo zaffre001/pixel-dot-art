@@ -12,11 +12,11 @@
 
 | 규칙 | 내용 |
 |---|---|
-| 고정 화풍 | 좌상단 광원, 5톤 명암, 셀아웃 외곽선, 반사광 — 몇 장을 그려도 한 게임의 그림처럼 보입니다 |
+| 고정 화풍 | 좌상단 광원, 5톤 명암, 재질의 어두운 톤으로 두른 외곽선, 반사광 — 몇 장을 그려도 한 게임의 그림처럼 보입니다 |
 | 고정 격자 | `격자 = 기준해상도 ÷ 도트 크기` (예: 512px ÷ 8 = 64×64). 한 그림 안에서 도트 크기가 섞이지 않습니다 |
-| 16색 팔레트 | [DawnBringer 16](https://lospec.com/palette-list/dawnbringer-16) 고정. 비슷한 색끼리 묶은 램프에서 그림자톤·밝은톤을 고릅니다 |
-| 디더링 | 넓은 그림자 경계·그라데이션에만 순서 디더(체커·베이어). 작은 그림엔 넣지 않습니다 |
-| 점묘 | 넓고 평평한 단색 면에 블루 노이즈 점 — 점끼리 대각으로도 닿지 않게 |
+| 색 수 제한 없음 | 재질마다 중간색 하나만 고르면 나머지 네 톤을 만듭니다. 규칙은 [색칠하기 노하우](skills/pixel-dot-art/references/coloring.md)를 따릅니다 |
+| 재질별 채색 | 천의 주름, 금속의 띠, 겹친 깃털과 비늘, 먼 팔다리를 도형에 적으면 톤을 놓는 순서가 달라집니다 |
+| 깨끗한 톤 경계 | 디더와 점묘를 쓰지 않습니다. 16색, 디더링, 레트로는 요청할 때만 (`--style classic`, `--style retro`) |
 | 정리 | 고립(데드) 픽셀, 코너에 끼인 픽셀, L자 꺾임을 지우고 린트로 0개를 확인합니다 |
 
 이미지 생성 모델이나 외부 API가 필요 없습니다. **Python 3.8+ 표준 라이브러리만** 씁니다.
@@ -59,7 +59,7 @@ $skill-installer install https://github.com/zaffre001/pixel-dot-art/tree/main/sk
 ```text
 기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.
 RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로.
-해 뜬 언덕 풍경을 128×72로 — 하늘은 디더 그라데이션으로.
+맑은 날 언덕 풍경을 128×72로 — 구름과 해도 넣어서.
 이 이미지를 64도트 도트 그림으로 바꿔줘 (첨부: photo.png)
 ```
 
@@ -71,8 +71,9 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 |---|---|
 | `이름.png` | 1배 원본 — 게임 엔진에 넣는 파일 |
 | `이름@8x.png` | 기준해상도로 정수배 확대 (흐림 없음) |
-| `이름_preview.png` | 도트 격자 + 사용한 팔레트 + 1배·2배 썸네일 (검수용) |
+| `이름_preview.png` | 도트 격자 + 재질별 램프 + 1배·2배 썸네일 (검수용) |
 | `이름_report.json` | 린트 결과 (`orphan_dots`, `stuck_dots`, `l_corners`가 모두 0이어야 통과) |
+| `이름_palette.json` | 재질마다 다섯 톤 |
 
 ## 스크립트 직접 쓰기
 
@@ -82,7 +83,7 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 cd skills/pixel-dot-art
 python3 scripts/dot.py render examples/slime.json --out out/      # 장면 JSON → 도트 그림
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # 이미지 → 도트
-python3 scripts/dot.py ramps --palette db16                        # 팔레트 명암 램프 보기
+python3 scripts/dot.py ramps                                       # 색 이름과 다섯 톤 보기
 python3 scripts/dot.py lint sprite.png                             # 잡픽셀 검사
 python3 scripts/dot.py dump out/slime.png                          # 좌표가 붙은 텍스트 맵
 python3 scripts/dot.py dither-demo --out dither.png                # 디더 방식 비교
@@ -96,21 +97,21 @@ python3 scripts/dot.py dither-demo --out dither.png                # 디더 방�
  "size": [48, 48],
  "shapes": [
   {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41, "rx": 15, "ry": 3},
-  {"type": "polygon", "material": "green", "form": "dome", "shiny": 0.9,
+  {"type": "polygon", "material": "lime", "form": "dome", "light": -0.02,
    "points": [[8,40],[9,30],[13,22],[19,17],[24,15],[29,17],[35,22],[39,30],[40,40]]},
-  {"type": "pixels", "x": 17, "y": 27, "rows": ["#.....#", "#.....#"], "legend": {"#": "black"}},
-  {"type": "line", "points": [[21,32],[23,33],[25,33],[27,32]], "color": "forest"}
+  {"type": "pixels", "x": 17, "y": 27, "rows": ["##....##", "#w....#w", "##....##"], "legend": {"#": "black", "w": "white"}},
+  {"type": "line", "points": [[21,33],[23,34],[25,34],[27,33]], "color": "lime-2"}
  ]
 }
 ```
 
 형식 전체는 [`references/scene-format.md`](skills/pixel-dot-art/references/scene-format.md),
-디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md),
-색칠 노하우(핵심 문장과 DO / DON'T)는 [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md)에 있습니다.
+색칠 노하우(핵심 문장과 DO / DON'T)는 [`references/coloring.md`](skills/pixel-dot-art/references/coloring.md),
+디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md)에 있습니다.
 
 ### 색 변형
 
-장면에 재질마다 중간색 하나만 적으면 다섯 톤 램프를 만들고, 같은 그림에 램프만 바꾼 색 변형을 뽑습니다 (`examples/traveler.json`).
+장면에 `colorings`를 적으면 같은 그림에 램프만 바꾼 색 변형을 뽑습니다 (`examples/traveler.json`).
 
 ```bash
 python3 scripts/dot.py render examples/traveler.json --out out/
@@ -131,5 +132,5 @@ install.sh                ~/.claude/skills, ~/.agents/skills 에 설치
 
 ## 라이선스
 
-[MIT](LICENSE). 팔레트는 각 작가의 공개 팔레트입니다 —
+[MIT](LICENSE). 요청할 때 쓰는 고정 팔레트는 각 작가의 공개 팔레트입니다 —
 DawnBringer 16 (DawnBringer), PICO-8 (Lexaloffle), Sweetie 16 (GrafxKid), Endesga 16 (Endesga).

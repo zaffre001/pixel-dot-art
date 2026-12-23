@@ -1,12 +1,14 @@
-"""Three coloring rules that light alone does not give (references/coloring.md, rules 3-5).
+"""Four coloring rules that light alone does not give (references/coloring.md, rules 3-5).
 
   "surface": "metal"   the order of the bands makes the material: light, middle,
                        dark, and then light again
+  "folds": 3           cloth: valleys and ridges that start as a point where the
+                       cloth hangs and widen towards the hem
   "piece": true        pieces of one group are told apart by shade on the lower
                        piece, a wedge that is thick at its root and gone at its tip
   "far": true          the same ramp without its light tones
 
-All three work on tone levels (-2 ... +2), so they need no new color and survive
+All of them work on tone levels (-2 ... +2), so they need no new color and survive
 recoloring. A scene that uses none of them renders exactly as before.
 """
 import math
@@ -22,6 +24,10 @@ NARROW = 9
 FAR_MAX = 3
 WEDGE = 0.32             # depth of the shade under a piece, as a share of its thickness
 SMALL_PIECE = 14         # thinner pieces are rounded across their length only
+VALLEY, RIDGE = 0.21, 0.18   # half the width of a valley / ridge at the hem, as a share of its fold
+THIN = 0.8               # half the width where a fold starts: thinner lines break up into dots
+RIDGE_LATER = 0.18       # a ridge starts a little below its valley
+FOLD_WIDTH, WIDE_FOLD = 13, 25     # "folds": true -- dots of hem per fold for the first three, and for the others
 COVERED = 0.3           # a small piece covered less than this takes the direction of its group
 
 
@@ -165,3 +171,123 @@ class Pieces:
         # +s is the light side whichever way the piece points; a feather that
         # points at the light would otherwise come out flat
         return self.light[0] * s, self.light[1] * s, math.sqrt(1 - s * s)
+
+
+class Folds:
+    """Folds of one hanging cloth shape: .change(x, y) is how many tones a dot
+    moves. A valley starts as a point somewhere below the hanging edge and widens
+    towards the hem; its lit bank is a ridge with the lightest tone inside."""
+
+    def __init__(self, sh, light):
+        folds = sh.spec['folds']
+        ax, ay = self._direction(sh)
+        self.a, self.b = (ax, ay), (ay, -ax)
+        rows = {}
+        for x, y in sh.mask:
+            k = int(round(x * ax + y * ay))
+            w = x * ay - y * ax
+            lo, hi = rows.get(k, (w, w))
+            rows[k] = min(lo, w), max(hi, w)
+        ks = sorted(rows)
+        self.top, self.hem = (ks[0], ks[-1]) if ks else (0, 0)
+        # the folds follow the sides of the cloth, but not the curve of its hem
+        widest = max(ks, key=lambda k: rows[k][1] - rows[k][0]) if ks else 0
+        for k in ks:
+            if k > widest and k > self.top + 0.6 * (self.hem - self.top):
+                rows[k] = rows[widest]
+        r = max(2, (self.hem - self.top) // 14)
+        near = {k: [rows[j] for j in range(k - r, k + r + 1) if j in rows] for k in ks}
+        self.rows = {k: tuple(sum(q[i] for q in v) / len(v) for i in (0, 1)) for k, v in near.items()}
+        width = rows[widest][1] - rows[widest][0] + 1 if ks else 0
+        self.valleys = self._valleys(sh, folds, width)
+        self.lit = 1 if light[0] * self.b[0] + light[1] * self.b[1] <= 0 else -1    # the bank that faces the light
+
+    @staticmethod
+    def _direction(sh):
+        """Unit vector from where the cloth hangs to its hem; straight down unless 'hang' is given."""
+        h = sh.spec.get('hang')
+        if h is None or not sh.mask:
+            return 0.0, 1.0
+        if not isinstance(h, (list, tuple)) or len(h) != 2:
+            raise ValueError(f"shape #{sh.index}: 'hang' is the point [x, y] the cloth hangs from")
+        n = len(sh.mask)
+        dx, dy = sum(x for x, _ in sh.mask) / n + 0.5 - h[0], sum(y for _, y in sh.mask) / n + 0.5 - h[1]
+        d = math.hypot(dx, dy)
+        return (dx / d, dy / d) if d > 0.5 else (0.0, 1.0)
+
+    @staticmethod
+    def _valleys(sh, folds, width):
+        """[(place across 0-1, start along 0-1, share of the hem)]"""
+        if isinstance(folds, (list, tuple)):
+            pairs = [f if isinstance(f, (list, tuple)) else (f, None) for f in folds]
+            ok = pairs and all(len(p) == 2 and 0 <= p[0] <= 1 and (p[1] is None or 0 <= p[1] < 1) for p in pairs)
+            if not ok:
+                raise ValueError(f"shape #{sh.index}: 'folds' as a list holds places across the cloth (0-1), "
+                                 "or [place, start] with the start along it (0-1)")
+            n = len(pairs)
+            return [(p, _start(i) if s is None else s, 1.0 / n) for i, (p, s) in enumerate(pairs)]
+        if folds is True:
+            n = max(1, int(min(width / FOLD_WIDTH, 3 + max(0, width - 3 * FOLD_WIDTH) / WIDE_FOLD) + 0.5))
+        elif isinstance(folds, int) and 1 <= folds <= 40:
+            n = folds
+        else:
+            raise ValueError(f"shape #{sh.index}: 'folds' is true, a number from 1, or a list of places, not {folds!r}")
+        # no two folds alike: fixed shifts, more of them where there are many folds
+        wild = 1 if n < 4 else 1.7
+        return [((i + 0.5 + 0.18 * wild * math.sin(2.4 * i + 0.8)) / n, _start(i),
+                 (1 + 0.2 * wild * math.sin(4.1 * i + 2)) / n) for i in range(n)]
+
+    def change(self, x, y):
+        u, w = x * self.a[0] + y * self.a[1], x * self.b[0] + y * self.b[1]
+        k = int(round(u))
+        if k not in self.rows:      # a dot added when the outline was rounded
+            k = min(self.rows, key=lambda j: abs(j - k))
+        lo, hi = self.rows[k]
+        v = (u - self.top) / max(1.0, self.hem - self.top)
+        width = hi - lo + 1
+        out = 0.0
+        for place, start, share in self.valleys:
+            t = (v - start) / (1 - start)
+            if t <= 0:
+                continue
+            d = (w - lo + 0.5 - place * width) * self.lit       # > 0: the bank that faces the light
+            half = max(THIN, VALLEY * share * width * t ** 0.85)
+            if abs(d) <= half:
+                return -1.0 - min(1.0, (half - abs(d)) / 1.4)
+            t = (t - RIDGE_LATER) / (1 - RIDGE_LATER)
+            if t <= 0:
+                continue
+            ridge = max(THIN, RIDGE * share * width * t)
+            r = d - half - 1 - ridge
+            if abs(r) <= ridge:
+                # the lightest part leans to the valley it rises from, and stops before the hem
+                core = (ridge - abs(r + 0.25 * ridge)) / 1.4
+                out = max(out, 1.0 + (min(1.0, max(0.0, core)) if self.hem - u > 2 else 0.0))
+        return out
+
+
+def _start(i):
+    """Folds start at different heights: 0.06 - 0.48 of the way down."""
+    return 0.06 + 0.42 * ((0.15 + 0.618 * i) % 1.0)
+
+
+def tone_place(value, limits):
+    """The tone as a number between the steps: light + folds can then be added up."""
+    marks = [(t, k - 1.5) for k, t in enumerate(limits)]
+    if value <= marks[0][0]:
+        return max(-2.0, marks[0][1] - (marks[0][0] - value) / 0.2)
+    for (a, i), (b, j) in zip(marks, marks[1:]):
+        if value < b:
+            return i + (value - a) / (b - a) * (j - i)
+    return min(2.0, marks[-1][1] + (value - marks[-1][0]) / 0.2)
+
+
+def step_by_step(level, dots, W):
+    """Inside one cloth no dot is more than one tone above its neighbour: the
+    light side gives way, so a valley always gets its dark banks."""
+    todo = sorted((p for p in dots if level[p] is not None), key=lambda p: level[p])
+    for want in range(-2, 2):
+        for p in [q for q in todo if level[q] == want]:
+            for q in (p - W, p + W) + ((p - 1,) if p % W else ()) + ((p + 1,) if p % W < W - 1 else ()):
+                if q in dots and level[q] is not None and level[q] > want + 1:
+                    level[q] = want + 1

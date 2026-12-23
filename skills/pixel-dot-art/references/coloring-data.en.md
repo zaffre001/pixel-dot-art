@@ -161,24 +161,27 @@ I also copied the rock, the knight and the thrust rough. The monsters' feathers,
 - The ramps per cloth colour, the ramp rule and the trim rule come from a single colour-variant sheet.
 - This document once said "the dark end is nearly always violet" and "one character shares one hue path". Measuring 62 more costumes showed many that do not fit, so it was corrected.
 
-## The renderer's three rules against the originals
+## The renderer against the originals
 
 Rules 3, 4 and 5 are now in the renderer (`scripts/dotlib/surface.py`), measured the same way as the originals. Metal and cloth were measured on the same 7 shapes, the wings on `examples/eagle.json`.
+For folds I drew a new cape about as large as the original one (112 dots wide); that row alone leaves out the outline on both sides.
 
 | Subject | Borders with the next step (original / renderer) | Reversals (original / renderer) | Area per tone (original / renderer) |
 |---|---|---|---|
 | Metal | 35–56 % / 44 % | 2.9–3.0 / 1.4 | |
-| Cloth | 97 % / 74 % | 0.6 / 0.8 | |
+| Cloth without folds | 97 % / 74 % | 0.6 / 0.8 | |
+| Cloth with folds | 97 % / 98 % | 0.7 / 0.8 | 37 · 48 · 13 · 2 % / 23 · 65 · 9 · 2 % |
 | Near wing | 83 % / 75 % | 0.8 / 1.6 | 1 · 22 · 33 · 37 · 8 % / 4 · 38 · 24 · 23 · 12 % |
 | Far wing | 88 % / 75 % | 0.9 / 2.0 | 29 · 34 · 37 % / 51 · 27 · 22 % |
 
 - On metal the share of touching tones falls inside the range of the originals. It reverses half as often, because real plates also have seams and dents. Draw seams yourself with `line`.
+- Folds change almost always one step at a time, like the original. The original cape rests on the second tone of its ramp, so I matched that with `"light": -0.25`. The valleys cover less than in the original, and the short valleys that fade out halfway are not made.
 - Far parts drop one step and stop at the third tone. Applied to the original near wing, that gives 23 · 33 · 45 %, close to the original far wing at 29 · 34 · 37 %. In the example only thin feather tips of the far wing show, so the outline weighs more and it is darker than the original.
-- The band widths and the depth of the wedge were not measured; they were set by drawing and looking.
+- The band widths, the depth of the wedge, and the number and width of folds were not measured; they were set by drawing and looking.
 
 ## Not in the renderer yet
 
-- An allowance for isolated dots per material, seams on metal, folds in cloth, and the bands of hair and rock. For now, place these yourself with shapes that have a `tone`, and with `line`.
+- An allowance for isolated dots per material, seams on metal, and the bands of hair and rock. For now, place these yourself with shapes that have a `tone`, and with `line`.
 
 ## Extra: what the animation taught
 

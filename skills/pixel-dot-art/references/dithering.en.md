@@ -2,6 +2,9 @@
 
 [한국어](dithering.md) | **English** — same content; read either one.
 
+> This skill's default style uses no dithering and no stippling ([`coloring.en.md`](coloring.en.md), rule 8): with no limit on colors, the in-between tones come straight from the ramp.
+> Use this document together with `--style classic` **only when the user asks for** 16 colors, a retro look or dithering.
+
 ## What dithering is
 On a screen with few colors, **mixing two colors in a regular pattern so the eye sees a color in between**.
 A 16-color palette cannot create new in-between colors, so dithering is nearly the only way to show gradients, soft shadows and texture.
@@ -31,14 +34,14 @@ pixel art it reads as "dust" — which is why pixel artists rarely use it outsid
 - **Not on outlines or silhouettes.** A silhouette must stay clean to read.
 - **Not out of habit "to add texture".** Only where it is needed (shadow edges, wide gradients).
 
-## How this skill implements it
+## How this skill implements it (`classic` style)
 
 | Where | What | Rules |
 |---|---|---|
 | Shadow edges on sprites | checker (`dither.mode`) | only on the -1↔0 edge (`pairs`), 1.5 dots on each side (`width`), only where the 2 dots around belong to the same area, only in pictures of 48 dots or more |
 | Gradient shapes (sky etc.) | Bayer 4×4 recommended (`dither_mode`) | every tone edge, band width set by `dither_width` |
 | Large flat single-color areas | blue-noise stippling | dots never touch, not even diagonally; only 2+ dots inside the area's edge; light tone dots on the lit side, shadow tone dots on the other; never the outline color |
-| Image conversion | Bayer 4×4 (default) / selectable | only cells where the source really is a gradient, only between two neighbouring ramp colors, never on edge cells |
+| Image conversion | Bayer 4×4 (default in `classic`) / chosen with `--dither` | only cells where the source really is a gradient, only between two neighbouring ramp colors, never on edge cells |
 
 **Telling dead pixels from dither dots**: dither and stipple dots are isolated dots too. So the skill keeps a dot as an "intended pattern" only if:
 - it is part of a checker (same tone on a diagonal), or has at least 2 other dither dots within the surrounding 5×5

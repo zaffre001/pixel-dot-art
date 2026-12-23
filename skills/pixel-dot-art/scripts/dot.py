@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Pixel 'dot' art generator -- fixed grid, fixed 16-color palette, clean dots.
+"""Pixel 'dot' art generator -- fixed grid, five tones per material, clean dots.
 
 Commands
   render   SCENE.json          draw a scene description in the house style
   pixelize IMAGE               convert any image (e.g. from an image model) to the grid/palette
-  ramps                        show how the palette is grouped into light/shadow ramps,
-                               or build a five-tone ramp from one color (--from)
+  ramps                        show the named middle tones and their five-tone ramps,
+                               or build the ramp of any color (--from)
   lint     IMAGE.png           check a finished sprite for orphan/stuck dots and L-corners
   dither-demo                  compare dithering modes on one ramp
   sheet    A.png B.png ...     contact sheet to compare variants
@@ -21,8 +21,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dotlib.palette import load_palette, SKILL_ROOT          # noqa: E402
-from dotlib.materials import MaterialPalette, five_tones      # noqa: E402
+from dotlib.palette import Palette, load_palette, SKILL_ROOT  # noqa: E402
+from dotlib.materials import five_tones, scene_palette        # noqa: E402
 from dotlib.render import SceneRenderer, merge_style          # noqa: E402
 from dotlib import imageio as IO                              # noqa: E402
 from dotlib.cleanup import lint                               # noqa: E402
@@ -104,17 +104,15 @@ def cmd_render(args):
     style = load_style(args.style or scene.get('style', 'default'))
     if scene.get('style_overrides'):
         style = merge_style({**style, **scene['style_overrides']})
-    pal = load_palette(args.palette or scene.get('palette') or style['palette'])
-    if scene.get('materials'):
-        pal = MaterialPalette(pal, scene['materials'], scene.get('colorings'))
-    elif scene.get('colorings'):
-        raise SystemExit("'colorings' needs 'materials': only a material's own ramp can be swapped")
+    pal = scene_palette(args.palette or scene.get('palette') or style['palette'], scene)
     W, H, unit = grid_size(args, style, scene.get('size'))
     img, report = SceneRenderer(scene, style, pal, W, H).run()
     name = args.name or scene.get('name') or os.path.splitext(os.path.basename(args.scene))[0]
     report = save_outputs(args.out, name, img, W, H, pal, unit, report)
-    if scene.get('materials'):
+    if hasattr(pal, 'slots'):       # materials with their own ramps
         save_colorings(args.out, name, img, W, H, pal, unit, report)
+    elif scene.get('colorings'):
+        print('note: a fixed palette has no ramps to swap; colorings are left out', file=sys.stderr)
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
@@ -138,9 +136,10 @@ def save_colorings(out_dir, name, img, W, H, pal, unit, report):
 
 
 def cmd_pixelize(args):
-    from dotlib.pixelize import pixelize
+    from dotlib.pixelize import find_materials, pixelize
     style = load_style(args.style or 'default')
     pal = load_palette(args.palette or style['palette'])
+    dither = args.dither or ('none' if style['dither']['mode'] == 'none' else 'bayer4')
     SW, SH, src = IO.read_image(args.image)
     if args.size:
         W, H = parse_size(args.size)
@@ -153,11 +152,15 @@ def cmd_pixelize(args):
         unit_src = args.src_unit or max(1, SW // ((args.base or style.get('base', 512)) // (args.unit or style.get('unit', 8))))
         W, H = SW // unit_src, SH // unit_src
         unit = args.unit or style.get('unit', 8)
-    img, report = pixelize(SW, SH, src, W, H, pal, style, dither=args.dither, bg=args.bg,
+    if hasattr(pal, 'scene'):       # no fixed palette: take the middle tones from the image
+        pal = pal.scene(find_materials(SW, SH, src))
+    img, report = pixelize(SW, SH, src, W, H, pal, style, dither=dither, bg=args.bg,
                            outline=args.outline, stipple=not args.no_stipple,
                            keep_contrast=args.keep_contrast)
     name = args.name or os.path.splitext(os.path.basename(args.image))[0] + '_dot'
     report = save_outputs(args.out, name, img, W, H, pal, unit, report)
+    if hasattr(pal, 'slots'):
+        save_colorings(args.out, name, img, W, H, pal, unit, report)
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
@@ -171,9 +174,13 @@ def cmd_ramps(args):
             IO.write_png(args.out, *IO.upscale(5, len(rows), px, 24))
             print(f'wrote {args.out}  (dark -> light, the given color in the middle)')
         return
-    pal = load_palette(args.palette or 'db16')
+    pal = load_palette(args.palette or 'open')
     print(pal.describe())
-    if args.out:
+    if args.out and hasattr(pal, 'named'):
+        rows = [five_tones(c) for c in pal.named.values()]
+        IO.write_png(args.out, *IO.upscale(5, len(rows), [hex_to_rgb(c) + (255,) for r in rows for c in r], 24))
+        print(f'\nwrote {args.out}  (one row per name, dark -> light)')
+    elif args.out:
         rows = []
         order = sorted(range(len(pal)), key=lambda k: pal.lab[k][0])
         maxlen = max(len(pal.ramp(i)[0]) for i in order)
@@ -190,9 +197,21 @@ def cmd_ramps(args):
         print(f'\nwrote {args.out}  (col 1 = base color, then its ramp dark -> light)')
 
 
+def image_palette(image, px, spec=None):
+    """Palette to read a finished sprite with: the one asked for, the one saved
+    next to it by render (name_palette.json), or simply the colors it has."""
+    if spec:
+        return load_palette(spec)
+    saved = os.path.splitext(image)[0] + '_palette.json'
+    if os.path.exists(saved):
+        return load_palette(saved)
+    return Palette({'id': 'image', 'colors': ['#%02x%02x%02x' % c for c in
+                                              sorted({tuple(c[:3]) for c in px if c[3] >= 128})]})
+
+
 def cmd_lint(args):
-    pal = load_palette(args.palette or 'db16')
     W, H, px = IO.read_image(args.image)
+    pal = image_palette(args.image, px, args.palette)
     idx = {c: i for i, c in enumerate(pal.rgb)}
     img, off = [], 0
     for c in px:
@@ -255,9 +274,9 @@ def cmd_dither_demo(args):
 def cmd_dump(args):
     """Print a sprite as text: one character per palette index, '.' = clear,
     with column/row numbers -- for reading exact dot coordinates."""
-    pal = load_palette(args.palette or 'db16')
     from dotlib.color import rgb_to_oklab
     W, H, px = IO.read_image(args.image)
+    pal = image_palette(args.image, px, args.palette)
     idx = {c: i for i, c in enumerate(pal.rgb)}
     x0, y0, x1, y1 = 0, 0, W, H
     if args.region:
@@ -302,7 +321,7 @@ def main():
     def common(p):
         p.add_argument('--out', default='out', help='output directory (default: out)')
         p.add_argument('--style', help='style name in styles/ or a json path (default: default)')
-        p.add_argument('--palette', help='palette id (db16, pico8, sweetie16, endesga16) or json/.hex path')
+        p.add_argument('--palette', help='fixed palette, only when asked for: db16, pico8, sweetie16, endesga16 or a json/.hex path')
         p.add_argument('--base', type=int, help='output resolution (px) the grid is measured against')
         p.add_argument('--unit', type=int, help='screen px per dot (base / unit = grid size)')
         p.add_argument('--size', help='logical grid, e.g. 64 or 64x48 (overrides base/unit grid)')
@@ -317,7 +336,8 @@ def main():
     p.add_argument('image')
     common(p)
     p.add_argument('--src-unit', type=int, help='source px per dot, if the input already is upscaled pixel art')
-    p.add_argument('--dither', default='bayer4', help='none|checker|bayer2|bayer4|bayer8|floyd|atkinson')
+    p.add_argument('--dither', help='none|checker|bayer2|bayer4|bayer8|floyd|atkinson '
+                                    '(default: none; bayer4 in styles that dither)')
     p.add_argument('--bg', default='auto', help='auto: make a uniform border color transparent | none')
     p.add_argument('--outline', action='store_true', help='add a 1-dot selective outline around the sprite')
     p.add_argument('--no-stipple', action='store_true', help='do not stipple large flat areas')

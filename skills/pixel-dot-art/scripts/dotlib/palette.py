@@ -1,7 +1,8 @@
-"""Fixed palettes and automatic light/shadow ramps.
+"""Palettes. The default is "open": no color limit, see materials.py. This file
+holds the fixed ones (asked for by name) and their automatic light/shadow ramps.
 
 A *ramp* is an ordered run of palette colors from dark to light that read as
-"the same material under different light". With only 16 colors you cannot
+"the same material under different light". In a fixed palette you cannot
 invent new shades, so every color's shadow and highlight must be borrowed from
 another palette entry. `Palette` finds, for every color, the best darker and
 lighter neighbour in OKLab space and chains them into ramps.
@@ -136,7 +137,7 @@ class Palette:
 
 
 def load_palette(spec):
-    """Palette id (db16, pico8, ...), a .json path, or a Lospec .hex file."""
+    """Palette id (open, db16, pico8, ...), a .json path, or a Lospec .hex file."""
     path = spec
     if not os.path.exists(path):
         path = os.path.join(PALETTE_DIR, f'{spec}.json')
@@ -148,4 +149,8 @@ def load_palette(spec):
             cols = [ln.strip() for ln in f if ln.strip()]
         return Palette({'id': os.path.basename(path).rsplit('.', 1)[0], 'colors': cols})
     with open(path) as f:
-        return Palette(json.load(f))
+        data = json.load(f)
+    if 'mids' in data:
+        from .materials import OpenPalette
+        return OpenPalette(data)
+    return Palette(data)

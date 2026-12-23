@@ -12,11 +12,11 @@ The agent designs the picture as a scene of shapes (JSON); a Python script enfor
 
 | Rule | What it means |
 |---|---|
-| Fixed style | Light from the top-left, 5-tone shading, selective outlines, bounce light — every sprite looks like it belongs to the same game |
+| Fixed style | Light from the top-left, 5-tone shading, outlines in the dark tone of each material, bounce light — every sprite looks like it belongs to the same game |
 | Fixed grid | `grid = base resolution ÷ dot size` (e.g. 512px ÷ 8 = 64×64). Dot sizes never mix inside one picture |
-| 16-color palette | Locked to [DawnBringer 16](https://lospec.com/palette-list/dawnbringer-16). Shadow and light tones come from ramps of similar colors |
-| Dithering | Ordered dithering (checker, Bayer) only on wide shadow edges and gradients — never on small sprites |
-| Stippling | Blue-noise dots on large flat areas, never touching each other, not even diagonally |
+| No color limit | Pick one middle color per material and the script builds the other four tones, following the [colouring know-how](skills/pixel-dot-art/references/coloring.en.md) |
+| Shading per material | Mark folds in cloth, metal, overlapping feathers and scales, or far limbs on a shape, and the order of its tones changes |
+| Clean tone edges | No dithering, no stippling. 16 colors, dithering and retro looks only when you ask (`--style classic`, `--style retro`) |
 | Cleanup | Orphan (dead) pixels, pixels stuck between corners and L-shaped jaggies are removed, and a lint checks they are all zero |
 
 No image model and no external API. **Python 3.8+ standard library only.**
@@ -60,7 +60,7 @@ The agent replies in the language you write in.
 ```text
 Draw a pixel-art knight in blue armor with a red cape, standing with a sword.
 A 32×32 red apple icon for an RPG inventory, with one leaf.
-A sunrise over hills at 128×72 — dithered sky gradient, stippled grass.
+Hills on a clear day at 128×72, with clouds and the sun.
 Turn this image into 64-dot pixel art (attach photo.png)
 ```
 
@@ -72,8 +72,9 @@ Outputs:
 |---|---|
 | `name.png` | 1x original — the file for your game engine |
 | `name@8x.png` | Integer upscale to the base resolution (no blur) |
-| `name_preview.png` | Dot grid + palette used + 1x/2x thumbnails, for review |
+| `name_preview.png` | Dot grid + ramp of each material + 1x/2x thumbnails, for review |
 | `name_report.json` | Lint results (`orphan_dots`, `stuck_dots`, `l_corners` must all be 0) |
+| `name_palette.json` | Five tones per material |
 
 ## Using the scripts directly
 
@@ -83,7 +84,7 @@ The scripts work without an agent too.
 cd skills/pixel-dot-art
 python3 scripts/dot.py render examples/slime.json --out out/      # scene JSON -> pixel art
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # image -> pixel art
-python3 scripts/dot.py ramps --palette db16                        # show the palette's shading ramps
+python3 scripts/dot.py ramps                                       # color names and their five tones
 python3 scripts/dot.py lint sprite.png                             # check for stray pixels
 python3 scripts/dot.py dump out/slime.png                          # text map with coordinates
 python3 scripts/dot.py dither-demo --out dither.png                # compare dithering modes
@@ -97,21 +98,21 @@ Scene JSON example (`examples/slime.json`):
  "size": [48, 48],
  "shapes": [
   {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41, "rx": 15, "ry": 3},
-  {"type": "polygon", "material": "green", "form": "dome", "shiny": 0.9,
+  {"type": "polygon", "material": "lime", "form": "dome", "light": -0.02,
    "points": [[8,40],[9,30],[13,22],[19,17],[24,15],[29,17],[35,22],[39,30],[40,40]]},
-  {"type": "pixels", "x": 17, "y": 27, "rows": ["#.....#", "#.....#"], "legend": {"#": "black"}},
-  {"type": "line", "points": [[21,32],[23,33],[25,33],[27,32]], "color": "forest"}
+  {"type": "pixels", "x": 17, "y": 27, "rows": ["##....##", "#w....#w", "##....##"], "legend": {"#": "black", "w": "white"}},
+  {"type": "line", "points": [[21,33],[23,34],[25,34],[27,33]], "color": "lime-2"}
  ]
 }
 ```
 
 The full format is in [`references/scene-format.en.md`](skills/pixel-dot-art/references/scene-format.en.md),
-the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md),
-and the colouring know-how (core sentences and DO / DON'T) in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md).
+the colouring know-how (core sentences and DO / DON'T) in [`references/coloring.en.md`](skills/pixel-dot-art/references/coloring.en.md),
+and the dithering research in [`references/dithering.en.md`](skills/pixel-dot-art/references/dithering.en.md).
 
 ### Colour variants
 
-Give each material one middle colour and the renderer builds its five-tone ramp, then makes colour variants by swapping only the ramps (`examples/traveler.json`).
+List `colorings` in the scene and the renderer makes colour variants of the same picture by swapping only the ramps (`examples/traveler.json`).
 
 ```bash
 python3 scripts/dot.py render examples/traveler.json --out out/
@@ -132,5 +133,5 @@ install.sh                installs into ~/.claude/skills and ~/.agents/skills
 
 ## License
 
-[MIT](LICENSE). The palettes are their authors' public palettes —
+[MIT](LICENSE). The fixed palettes, used on request, are their authors' public palettes —
 DawnBringer 16 (DawnBringer), PICO-8 (Lexaloffle), Sweetie 16 (GrafxKid), Endesga 16 (Endesga).

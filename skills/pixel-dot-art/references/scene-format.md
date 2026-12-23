@@ -6,7 +6,7 @@
 1. 최상위 구조
 2. 좌표 규칙
 3. 도형 종류
-4. 공통 속성 (재질·form·역할·그룹·명암 조절, 재질 색과 색 변형, 금속·겹친 조각·먼 부위)
+4. 공통 속성 (재질·form·역할·그룹·명암 조절, 재질 색과 색 변형, 주름·금속·겹친 조각·먼 부위)
 5. 레시피 (자주 그리는 것)
 6. 흔한 실수
 
@@ -18,9 +18,7 @@
 {
   "name": "slime",
   "size": [48, 48],
-  "palette": "db16",
-  "style": "default",
-  "style_overrides": {"outline": "black"},
+  "materials": {"jelly": "#9ac63c"},
   "background": null,
   "shapes": [ ... ]
 }
@@ -30,10 +28,10 @@
 |---|---|---|
 | `name` | | 출력 파일 이름. 없으면 JSON 파일 이름 |
 | `size` | | `[가로, 세로]` 도트 수. 없으면 스타일의 base/unit (기본 64×64). 출력 unit은 base÷가로의 정수 몫 |
-| `palette` | | 팔레트 id 또는 경로. 없으면 스타일 값(db16) |
+| `palette` | | 적지 않는다(색 제한 없음). 사용자가 고정 팔레트를 요청했을 때만 id(`db16`, `pico8`, `sweetie16`, `endesga16`)나 경로 |
 | `style` / `style_overrides` | | 화풍 파일 / 이 장면만 바꿀 값 |
-| `background` | | `null`(투명, 기본) 또는 팔레트 색 이름 — 단색 배경 |
-| `materials` / `colorings` | | 재질마다 자기 램프를 만들기 / 램프만 바꾼 색 변형 (4장의 "재질 색과 색 변형") |
+| `background` | | `null`(투명, 기본) 또는 색 — 단색 배경 |
+| `materials` / `colorings` | | 재질의 이름과 중간색 / 램프만 바꾼 색 변형 (4장의 "재질 색과 색 변형") |
 | `shapes` | ✔ | 도형 목록. **앞에서부터 그리고, 뒤의 도형이 앞에 온다** |
 
 ## 2. 좌표 규칙
@@ -55,7 +53,7 @@
 | `line` | `x1,y1,x2,y2` 또는 `points` | — | 1도트 선 (입, 금, 털). 브레젠험으로 그려 L자 없음 |
 | `pixels` | `x, y, rows, legend` | — | 도트 직접 찍기 (눈, 반짝임, 문양) |
 
-`line`은 `color`(팔레트 이름) 또는 `material` + `tone`(기본 -3, 램프 기준 오프셋)으로 색을 정한다.
+`line`은 `color`(색 이름이나 `#rrggbb`) 또는 `material` + `tone`(기본 -3, 램프 기준 오프셋)으로 색을 정한다.
 
 `pixels` 예:
 ```json
@@ -69,16 +67,24 @@
 ## 4. 공통 속성
 
 ### 색
-- `material`: 팔레트 색 이름. 이 색이 기본톤(0)이 되고 명암은 그 색의 램프에서 고른다.
-- `ramp`: 램프를 직접 지정 `["black","plum","red","orange","peach"]` (material이 그 안에 있어야 기본톤 위치가 정해짐).
-- `color`: 명암 없이 한 색으로 칠함 (단, 넓으면 점묘는 적용됨). 단색 아이콘·로고 같은 면.
+색 수에는 제한이 없다. 색은 어디에나 세 가지로 적을 수 있다.
+
+| 적는 법 | 뜻 |
+|---|---|
+| `"#c5303d"` | 이 색이 중간 톤이 되고, 나머지 네 톤은 렌더러가 만든다 |
+| `"red"` | 자주 쓰는 중간색의 별명. 목록은 `python3 scripts/dot.py ramps` 또는 `palettes/open.json` |
+| `"cloak"` | 장면의 `materials`에 직접 지은 이름 |
+
+- `material`: 위의 색 하나. 기본톤(0)이 되고 명암은 그 색의 다섯 톤에서 고른다.
+- `color`: 명암 없이 한 색으로 칠함. `black`은 모든 재질이 함께 쓰는 가장 어두운 색, `white`는 가장 밝은 흰색이다.
+- 한 톤만 고를 때는 `red-2`, `red-1`, `red`, `red+1`, `red+2`로 쓴다 (`color`와 `legend`에서).
 - `tone`: 고정 톤 오프셋 (-2…+2). 조명 무시.
+- `ramp`: 고정 팔레트에서 램프를 직접 지정 `["black","plum","red","orange","peach"]` (material이 그 안에 있어야 기본톤 위치가 정해짐).
 
 ### 재질 색과 색 변형
-팔레트 16색 대신 재질마다 자기 색을 쓰고 싶을 때 켠다. 적지 않으면 지금까지처럼 고정 팔레트만 쓴다. 견본: `examples/traveler.json`
+재질에 이름을 붙이면 색을 한곳에서 고치고 색 변형도 뽑을 수 있다. 견본: `examples/traveler.json`
 
 ```json
-"style": "costume",
 "materials": {
   "cloak": "#a92a35",
   "trim": {"mid": "#d09a3e", "opposite": "cloak"},
@@ -90,33 +96,35 @@
 }
 ```
 
-- `materials`의 이름은 도형의 `material`과 `color`, `legend`에 쓴다. `material`에 쓰면 그 재질의 다섯 톤으로 칠한다.
-  한 톤만 콕 집을 때는 `cloak-2`, `cloak-1`, `cloak`, `cloak+1`, `cloak+2`로 쓴다. 팔레트 색 이름과 같은 이름은 쓸 수 없다.
+- `materials`의 이름은 도형의 `material`과 `color`, `legend`에 쓴다. `red` 같은 별명과 같은 이름을 쓰면 장면에 적은 색이 이긴다. `ink`만은 쓸 수 없다.
 - 값은 셋 중 하나다. 중간색 하나(`"#a92a35"`, 나머지 네 톤은 자동), 어두운 것부터 다섯 색, 또는 `{"mid": …, "opposite": …}`.
 - `opposite`: 테두리처럼 옷과 갈라져야 하는 재질에 옷의 이름을 적는다. 두 중간색의 명도 차이가 .22보다 작으면 테두리를 반대 명도로 옮기고
   리포트의 `moved_trims`에 적는다. 다섯 색을 직접 적은 재질은 옮기지 않는다.
 - `colorings`: 변형마다 바꿀 재질만 적는다. 그림은 한 번만 그리고 램프만 갈아 끼우므로 도트마다 톤이 똑같다.
 - 추가 출력: `이름_<변형>.png`(확대본, 미리보기 포함), 나란히 붙인 `이름_colorings.png`, 램프가 모두 든 `이름_palette.json`.
-  `lint`와 `dump`에는 이 파일을 `--palette`로 준다.
-- `"style": "costume"`: 다섯 톤을 조명만으로 다 쓰고, 디더와 점묘를 끄고, 밝은 면에 닿은 외곽선을 한 톤 밝게 한다. `default`와 섞어 써도 된다.
+  `lint`와 `dump`는 그림 옆에 있는 이 파일을 알아서 읽는다.
+- 고정 팔레트를 주면(`--palette db16`, `--style classic`) 재질마다 팔레트에서 가장 가까운 색으로 바뀌고, 색 변형은 뽑지 않는다.
 - 램프만 미리 보기: `python3 scripts/dot.py ramps --from "#a92a35" "#bcb5c9" --out ramps.png`
 
 어떤 중간색을 고르고 톤을 어디에 놓을지는 [`coloring.md`](coloring.md)에 있다.
 
-### 금속, 겹친 조각, 먼 부위
-빛만으로는 나오지 않는 세 가지 채색 규칙이다. 적은 도형에만 작동하고, 고정 팔레트에서도 `materials`에서도 쓸 수 있다. 견본: `examples/eagle.json`
+### 주름, 금속, 겹친 조각, 먼 부위
+빛만으로는 나오지 않는 네 가지 채색 규칙이다. 적은 도형에만 작동한다. 견본: `examples/knight.json`(주름, 금속), `examples/eagle.json`(금속, 겹친 조각, 먼 부위)
 
 | 속성 | 하는 일 |
 |---|---|
+| `"folds": 3` | 천의 주름. 골이 뾰족하게 시작해 밑단으로 갈수록 넓어지고, 빛 쪽 옆에 능선이 선다. 숫자는 골의 수, `true`면 폭에 맞춰 정한다(셋까지는 13도트에 하나, 그 뒤로는 25도트마다 하나). 자리를 직접 정하려면 `[0.2, 0.7]`(천의 폭을 0~1로 본 자리)이나 `[[0.2, 0.3], [0.7, 0.1]]`(자리, 시작하는 높이 0~1) |
+| `"hang": [x, y]` | 천이 매달린 자리. 적지 않으면 위에서 아래로 늘어진다. 깃발처럼 옆으로 날리는 천에 적는다 |
 | `"surface": "metal"` | 밝음 → 중간 → 어두움 다음에 가장자리에서 다시 밝아진다. 도형에 적거나 `materials`의 재질에 적는다 (`{"mid": "#7f92cf", "surface": "metal"}`). 도형에 적은 값이 우선한다 (`"cloth"`로 끌 수 있다) |
 | `"piece": true` | 깃털, 비늘, 머리 가닥, 옷 조각처럼 겹친 조각. **같은 `group`에 넣고 조각마다** 적는다. 사이에 선을 긋지 않고 아래 조각에 그늘을 드리운다. 그늘은 뿌리가 두껍고 끝으로 갈수록 사라진다 |
 | `"root": [x, y]` | 조각이 붙은 자리. 적지 않으면 다른 도형에 덮인 부분의 한가운데로 본다. 그늘이 엉뚱한 곳에서 두꺼우면 적는다 |
 | `"far": true` | 몸 뒤쪽의 날개, 팔, 다리. 톤을 한 칸 내리고 기본톤보다 밝은 톤을 쓰지 않는다. 숫자로도 적는다: `1` 한 겹 뒤(가장 밝은 톤만 뺀다), `2`는 `true`와 같다, `3` 그 뒤의 안감 |
 
+- 주름은 천에만 쓴다. `tone`, `color`, `gradient`, 금속과는 함께 쓸 수 없고, 5도트보다 가는 도형에는 그리지 않는다. 조명과 더해지므로 form도 먹는다. 큰 망토는 `flat`, 몸을 감싼 옷자락은 `cylinder`가 어울린다. 주름 안에서는 톤이 한 칸씩만 바뀐다.
 - 금속 띠는 둥근 form(`cylinder`, `sphere`, `dome`)이고 폭이 5도트 이상일 때만 나온다. `flat`이나 더 가는 도형은 평소처럼 칠한다. 금속에는 `shiny`가 필요 없다.
 - 폭이 14도트보다 가는 조각은 길이 방향으로 반을 갈라 한쪽은 밝게, 반대쪽은 그늘로 칠한다. 더 큰 조각은 도형의 form을 따른다.
 - 리스트에서 나중에 온 조각이 위다. 깃털과 비늘은 끝에서 뿌리 쪽으로, 아래에 깔리는 것부터 적는다.
-- 세 규칙으로 정한 톤에는 디더와 점묘를 넣지 않는다. 팔레트의 검정은 쓰지 않는다. 검은 띠가 외곽선과 붙어 모양을 먹기 때문이다.
+- 이 규칙들로 정한 톤에는 `classic`에서도 디더와 점묘를 넣지 않는다. 가장 어두운 공통색(`ink`)은 쓰지 않는다. 검은 띠가 외곽선과 붙어 모양을 먹기 때문이다.
 
 ### form (입체감 = 법선을 만드는 방법)
 | form | 모양 | 어울리는 것 |
@@ -138,33 +146,34 @@
 
 ### 명암 조절
 - `contrast`: 기본 1.0. 0.6–0.8이면 밝은톤·그림자 띠가 좁아지고 기본색 면이 넓어진다 (큰 둥근 몸통, 과일). 1.2–1.5면 더 극적.
-- `shiny`: 0–1. 반사 하이라이트(+2톤) 세기. 금속·유리·젖은 표면 0.6–1.0, 천·나무 0. 48도트 이하에선 `pixels` 하이라이트 권장.
+- `shiny`: 0–1. 반사 하이라이트(+2톤) 세기. 유리·젖은 표면 0.6–1.0, 천·나무 0. 금속은 `shiny` 대신 `surface`를 쓴다. 48도트 이하에선 `pixels` 하이라이트 권장.
 - `light`: 밝기 보정 (-0.3 … +0.3). 너무 어두운/밝은 부위 미세 조정.
 - `bevel`: dome의 둥근 테두리 폭(도트). 작게 하면 가운데가 평평한 판, 크게 하면 둥근 언덕.
+- 아래 둘은 디더와 점묘를 켠 화풍(`classic`, `retro`)에서만 작동한다.
 - `texture`: `auto`(기본: 평평한 넓은 면만 점묘, 48도트 이상 그림) | `stipple`(항상) | `none`
   점묘가 어울리는 것: 돌, 흙, 거친 천, 나무껍질, 풀밭. 매끈해야 하는 것(피부, 금속, 유리, 비단 망토)은 `none`.
 - `dither: false`, `dither_mode`(`checker`/`bayer2`/`bayer4`/`bayer8`), `dither_width`(경계 양쪽 도트 수, 기본 1.5)
 
 ## 5. 레시피
 
-**과일·아이템 아이콘(32도트)** — 몸통 polygon `form: sphere` + `contrast` 0.7 → 꼭지 capsule(brown, w=2) → 잎 polygon(green, 다른 group, 작으면 자동 평면) → 잎맥 `line`(forest) → 3–4도트 `pixels` 하이라이트(peach/white). 바닥 그림자 없음. 32도트에선 디더가 자동으로 꺼진다.
+**과일·아이템 아이콘(32도트)** — 몸통 polygon `form: sphere` + `contrast` 0.9 → 꼭지 capsule(brown, w=2) → 잎 polygon(lime, 다른 group, 작으면 자동 평면) → 잎맥 `line`(`lime-2`). 바닥 그림자 없음. `examples/apple.json`
 
-**동그란 생물(슬라임·젤리)** — dome 다각형 1개 + `shiny` 0.8–1.0 + `pixels` 눈 + 바닥 shadow. `examples/slime.json`
+**동그란 생물(슬라임·젤리)** — dome 다각형 1개 + `pixels` 눈(흰 점 하나로 반짝임) + 바닥 shadow. `examples/slime.json`
 
-**병·물약** — glass(circle + 목 rect, cyan, shiny 1.0, 같은 group) → 액체 polygon(`line:false`, 다른 group) → 코르크 rect(brown, cylinder). `examples/potion.json`
+**병·물약** — glass(circle은 `tone: 1`, 목 rect는 cylinder, sky, 같은 group) → 액체 polygon(`line:false`, 다른 group, 유리가 1–2도트 보이게 안쪽으로) → 액체 윗면 rect(`tone: 2`) → 코르크 rect(wood, cylinder). `examples/potion.json`
 
-**버섯** — 줄기 capsule(peach) → 갓 polygon dome(red, shiny 0.4) → 흰 점 circle들(`line:false`, 작으면 자동 평면). `examples/mushroom.json`
+**버섯** — 줄기 capsule(cream) → 갓 polygon sphere(red) → 흰 점 circle들(white, `line:false`, 빛 쪽부터 `tone` 2, 1, 0). `examples/mushroom.json`
 
-**상자·건물** — 앞면 rect `flat` + 약한 `tilt`, 뚜껑 polygon `cylinder axis:h`, 금속 띠 rect `cylinder` + `shiny`. `examples/chest.json`
+**상자·건물** — 앞면 rect `flat`, 널판 틈은 `tone` -1과 +1인 1도트 rect를 위아래로 붙이고, 뚜껑 polygon `cylinder axis:h`, 금속 띠 rect `cylinder` + `surface: metal`(폭 6도트). `examples/chest.json`
 
-**풍경** — 하늘 rect `gradient`(+ `dither_mode: bayer4`, `dither_width: 6`) → 해·달 `flat` → 먼 산(forest, dome) → 가까운 땅(green, flat: 자동 점묘). 모두 `role: background`. 도형끼리 1도트 이상 겹치게 둔다. `examples/hills.json`
+**풍경** — 하늘 rect `gradient`(sky, 띠 서너 개로 끝난다) → 해·구름은 `tone`으로 → 먼 산(teal, `tone: 1`) → 언덕 ellipse sphere(green) → 가까운 땅(lime, flat). 모두 `role: background`. 도형끼리 1도트 이상 겹치게 둔다. `examples/hills.json`
 
 **캐릭터(48–64도트)** — `examples/knight.json`. 그리는 순서: 망토 → 뒤쪽 팔·다리 → 몸통 → 머리 → 앞쪽 팔·무기. 머리는 크게(2–3등신). 
-머리 circle(peach) / 머리카락 polygon dome(다른 group, 머리보다 뒤에 오면 머리가 앞에 그려지므로 **머리카락을 머리 다음에**) / 몸통 rect r=2 또는 polygon / 팔다리 capsule w=3–4 / 눈 `pixels` 1×2 또는 2×2.
+머리 circle(skin) / 머리카락 polygon dome(다른 group, 머리보다 뒤에 오면 머리가 앞에 그려지므로 **머리카락을 머리 다음에**) / 몸통 rect r=2 또는 polygon / 팔다리 capsule w=3–4 / 눈 `pixels` 1×2 또는 2×2.
 
-**칼·무기** — 칼날 polygon(steel, `form: cylinder`, shiny 1.0 → 칼날을 따라 반사 줄이 생김) / 가드 rect(yellow, shiny) / 손잡이 capsule(brown). 손잡이를 가드보다 **먼저** 그려야 가드 아래에 홈이 안 생긴다. 칼날이 5도트보다 좁으면 평면 처리되므로 반사는 `line`(white)으로 직접 긋는다. DB16 `steel` 램프는 black > charcoal > steel > white로 고정돼 있다.
+**칼·무기** — 칼날 polygon(steel, `form: cylinder`, `surface: metal` → 칼날을 따라 밝고 어두운 띠가 생김) / 가드 rect(gold) / 손잡이 capsule(brown). 손잡이를 가드보다 **먼저** 그려야 가드 아래에 홈이 안 생긴다. 칼날이 5도트보다 좁으면 평면 처리되므로 반사는 `line`(`steel+2`)으로 직접 긋는다.
 
-**망토·큰 천(인물 뒤)** — polygon `form: flat`(+ 필요하면 `contrast` 0.8). dome은 보이는 가장자리가 전부 바깥을 향해 거의 다 그림자 톤이 된다. 주름은 `line`(material과 같은 재질, tone -1) 2–3개, 외곽선에서 2도트 이상 떨어뜨린다. 매끈한 천이면 `texture: none`. `examples/knight.json` 참고.
+**망토·큰 천(인물 뒤)** — polygon `form: flat` + `folds`. dome은 보이는 가장자리가 전부 바깥을 향해 거의 다 그림자 톤이 된다. 몸에 가려 가운데가 안 보이면 주름 자리를 목록으로 적어 양옆에 둔다. 어두운 망토는 `light` -0.25로 바탕을 한 톤 내린다. `examples/knight.json` 참고.
 
 **나무** — 줄기 capsule(brown) → 잎 덩어리 circle 3–5개 같은 group(green, sphere). 위·왼쪽 덩어리를 크게.
 

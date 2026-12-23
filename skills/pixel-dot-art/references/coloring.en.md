@@ -65,6 +65,18 @@ The order is base tone → shadow → light tone → both extremes. Each later t
 
 Left is cloth, right is metal. In the renderer, write `"surface": "metal"` on the material or the shape to get the metal order.
 
+A fold in cloth is a pair: the side turned away from the light is the valley, and the side right next to it that catches the light is the ridge.
+
+| DO | DON'T |
+|---|---|
+| Start a valley as a point below where the cloth hangs and widen it towards the hem | Draw stripes of the same width from top to bottom |
+| Give every valley its own starting height and width | Line up the same fold at the same distance |
+| Put the lightest tone inside the ridge, and only in the lower part | Stick a white line right beside the valley |
+
+![Folds drawn as stripes of even width and folds that widen downwards](coloring/folds.png)
+
+In the renderer, write the number of folds on the cloth shape, such as `"folds": 3`. With `true` it follows from the width.
+
 | Material | How to place the bands | Where the lightest tone goes |
 |---|---|---|
 | Cloth | Long valleys and ridges that start as a point where the cloth hangs and widen downwards | Inside the ridge |
@@ -212,18 +224,20 @@ On the left each cloth keeps its own hue. In the middle all materials go from vi
 
 ## Painting with the renderer
 
-The renderer takes care of eight of the eleven rules. Give each material one middle colour and it builds the other four tones, then makes every colour variant listed under `colorings`.
+The rules in this document are the renderer's defaults. There is no limit on the number of colours, and the renderer takes care of eight of the eleven rules.
+Give each material one middle colour and it builds the other four tones, then makes every colour variant listed under `colorings`.
 
 ```json
-"style": "costume",
 "materials": {
   "feather": "#c4512f",
+  "cape": "#35457f",
   "plate": {"mid": "#7f92cf", "surface": "metal"}
 },
 "colorings": {
   "storm": {"feather": "#3a4a8c", "plate": {"mid": "#b9bccb"}}
 },
 "shapes": [
+  {"type": "polygon", "group": "cape", "material": "cape", "form": "flat", "folds": 3, "points": [[34,38],[46,38],[56,62],[24,62]]},
   {"type": "capsule", "group": "wingFar", "material": "feather", "piece": true, "far": true, "x1": 40, "y1": 26, "x2": 50, "y2": 8, "w": 7},
   {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 34, "x2": 14, "y2": 30, "w": 7},
   {"type": "capsule", "group": "wing", "material": "feather", "piece": true, "x1": 34, "y1": 30, "x2": 16, "y2": 20, "w": 7},
@@ -231,15 +245,17 @@ The renderer takes care of eight of the eleven rules. Give each material one mid
 ]
 ```
 
+A material can also be a plain colour name (`"material": "red"`). The names are nicknames for the middle colours in [`palettes/open.json`](../palettes/open.json), and `#rrggbb` works in their place.
+
 ![A bird without the three rules and with them](coloring/rules.png)
 
 Both pictures have the same shapes and colours ([`examples/eagle.json`](../examples/eagle.json)). Only the right one marks the helmet as metal, the feathers as pieces and the wing behind as far.
 
 | Rule | Who does it |
 |---|---|
-| 7 outline, 8 no dithering, 9 ramps, 10 colour variants and flipped trim | The renderer (`costume` style + `materials`) |
-| 3 band order of metal, 4 shade between overlapping pieces, 5 tones of far things | The renderer. You tell it which shapes with `surface`, `piece` and `far` |
+| 7 outline, 8 no dithering, 9 ramps, 10 colour variants and flipped trim | The renderer (default style) |
+| 3 folds in cloth and band order of metal, 4 shade between overlapping pieces, 5 tones of far things | The renderer. You tell it which shapes with `folds`, `surface`, `piece` and `far` |
 | 2 one step at a time | The renderer, on surfaces it lights. Look after shapes you gave a `tone` yourself |
-| 1 the large shape of the shadow, 6 area per tone, 11 which way to hold the colours together | You. Place cloth folds and metal seams with shapes that have a `tone`, or with `line` |
+| 1 the large shape of the shadow, 6 area per tone, 11 which way to hold the colours together | You. Place metal seams with shapes that have a `tone`, or with `line` |
 
-The full format is under "Material colours and colour variants" and "Metal, overlapping pieces, far parts" in [`scene-format.en.md`](scene-format.en.md). When you are done, look at 1× size and go through the DON'T column.
+The full format is under "Material colours and colour variants" and "Folds, metal, overlapping pieces, far parts" in [`scene-format.en.md`](scene-format.en.md). When you are done, look at 1× size and go through the DON'T column.
