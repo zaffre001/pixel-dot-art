@@ -4,20 +4,26 @@
 
 **프롬프트 한 줄로 도트 그림(픽셀아트)을 만드는 에이전트 스킬** — Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작합니다.
 
-![예시: 기사, 슬라임, 보물상자, 사과](docs/assets/readme_gallery.png)
+![바닷가 골목: 바람에 모자를 잡고 걷는 사람, 과일 가게, 담장 위의 고양이](assets/street.png)
 
-> 사이트(사용법·예시): **https://zaffre001.github.io/pixel-dot-art/**
+에이전트가 짧은 파이썬 그림 스크립트를 쓰면, 엔진이 **빛과 그림자와 색을 계산해서** 도트로 찍습니다.
+아래는 같은 그림에서 빛의 시간대와 하늘·바다 색만 바꾼 것입니다.
 
-에이전트가 그림을 도형 장면(JSON)으로 설계하면, 파이썬 스크립트가 화풍 규칙을 기계적으로 강제합니다.
+![같은 그림의 해 지기 전](assets/street_golden.png)
+
+![기사, 물약, 버섯, 사과, 슬라임, 보물상자](assets/things.png)
 
 | 규칙 | 내용 |
 |---|---|
-| 고정 화풍 | 좌상단 광원, 5톤 명암, 셀아웃 외곽선, 반사광 — 몇 장을 그려도 한 게임의 그림처럼 보입니다 |
-| 고정 격자 | `격자 = 기준해상도 ÷ 도트 크기` (예: 512px ÷ 8 = 64×64). 한 그림 안에서 도트 크기가 섞이지 않습니다 |
-| 16색 팔레트 | [DawnBringer 16](https://lospec.com/palette-list/dawnbringer-16) 고정. 비슷한 색끼리 묶은 램프에서 그림자톤·밝은톤을 고릅니다 |
-| 디더링 | 넓은 그림자 경계·그라데이션에만 순서 디더(체커·베이어). 작은 그림엔 넣지 않습니다 |
-| 점묘 | 넓고 평평한 단색 면에 블루 노이즈 점 — 점끼리 대각으로도 닿지 않게 |
-| 정리 | 고립(데드) 픽셀, 코너에 끼인 픽셀, L자 꺾임을 지우고 린트로 0개를 확인합니다 |
+| 빛은 하나 | 밝은 면·그늘·드리운 그림자를 형태에서 계산합니다. 손으로 칠한 명암이 없어 한 장면으로 묶입니다 |
+| 고유색 하나 | 재질마다 중간 톤 하나만 정합니다. 밝은 면은 햇빛을, 그늘은 하늘빛을 받아 색이 만들어집니다 |
+| 층 | 하늘 → 먼 곳 → 중간 → 활동하는 곳 → 바로 앞. 멀수록 옅고 단순해집니다 |
+| 적은 색 | 빛이 실제로 만든 색만 추려 거기에 맞춥니다 (단일 그림 5–25색, 장면 24–96색) |
+| 고정 격자 | 한 그림 안에서 도트 크기가 섞이지 않습니다 |
+| 정리 | 외톨이 점을 지우고 0개인지 확인합니다 |
+
+화풍의 원리는 [Pixelcore](https://github.com/xikhar/pixelcore)(MIT)에서 증류했고, 색은 제임스 거니의 『컬러 앤 라이트』와 Pixelcore를 따랐습니다.
+16색 고정 팔레트·디더링·PICO-8 게임풍도 고를 수 있습니다.
 
 이미지 생성 모델이나 외부 API가 필요 없습니다. **Python 3.8+ 표준 라이브러리만** 씁니다.
 
@@ -59,7 +65,8 @@ $skill-installer install https://github.com/zaffre001/pixel-dot-art/tree/main/sk
 ```text
 기사 캐릭터 도트 그려줘. 파란 갑옷에 빨간 망토, 칼 들고 서 있는 모습으로.
 RPG 인벤토리에 넣을 빨간 사과 아이콘을 32×32 도트로.
-해 뜬 언덕 풍경을 128×72로 — 하늘은 디더 그라데이션으로.
+해 질 녘 숲속 오두막을 320×180 배경으로.
+PICO-8 느낌으로 16×16 고양이 캐릭터.
 이 이미지를 64도트 도트 그림으로 바꿔줘 (첨부: photo.png)
 ```
 
@@ -71,8 +78,8 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 |---|---|
 | `이름.png` | 1배 원본 — 게임 엔진에 넣는 파일 |
 | `이름@8x.png` | 기준해상도로 정수배 확대 (흐림 없음) |
-| `이름_preview.png` | 도트 격자 + 사용한 팔레트 + 1배·2배 썸네일 (검수용) |
-| `이름_report.json` | 린트 결과 (`orphan_dots`, `stuck_dots`, `l_corners`가 모두 0이어야 통과) |
+| `이름_preview.png` | 도트 격자 + 사용한 색 + 1배·2배 썸네일 (검수용) |
+| `이름_report.json` | 쓴 색, 외톨이 점 수(`orphan_dots`, 0이어야 통과) |
 
 ## 스크립트 직접 쓰기
 
@@ -80,32 +87,34 @@ Codex에서는 `$pixel-dot-art 슬라임 몬스터 그려줘`처럼 직접 부�
 
 ```bash
 cd skills/pixel-dot-art
-python3 scripts/dot.py render examples/slime.json --out out/      # 장면 JSON → 도트 그림
+python3 scripts/dot.py paint examples/street.py --out out/                 # 기준 그림 (320×180)
+python3 scripts/dot.py paint examples/street.py draw golden --out out/     # 같은 그림, 해 지기 전
+python3 scripts/dot.py paint examples/things.py --out out/                 # 사과·물약·버섯·상자·슬라임·기사
+python3 scripts/dot.py render examples/classic/slime.json --out out/       # 16색 방식: 장면 JSON → 도트 그림
 python3 scripts/dot.py pixelize photo.png --size 64 --outline --out out/   # 이미지 → 도트
-python3 scripts/dot.py ramps --palette db16                        # 팔레트 명암 램프 보기
-python3 scripts/dot.py lint sprite.png                             # 잡픽셀 검사
-python3 scripts/dot.py dump out/slime.png                          # 좌표가 붙은 텍스트 맵
-python3 scripts/dot.py dither-demo --out dither.png                # 디더 방식 비교
+python3 scripts/dot.py dump out/apple.png                                  # 좌표가 붙은 텍스트 맵
 ```
 
-장면 JSON 예 (`examples/slime.json`):
+그림 스크립트 예:
 
-```json
-{
- "name": "slime",
- "size": [48, 48],
- "shapes": [
-  {"type": "ellipse", "role": "shadow", "cx": 24, "cy": 41, "rx": 15, "ry": 3},
-  {"type": "polygon", "material": "green", "form": "dome", "shiny": 0.9,
-   "points": [[8,40],[9,30],[13,22],[19,17],[24,15],[29,17],[35,22],[39,30],[40,40]]},
-  {"type": "pixels", "x": 17, "y": 27, "rows": ["#.....#", "#.....#"], "legend": {"#": "black"}},
-  {"type": "line", "points": [[21,32],[23,33],[25,33],[27,32]], "color": "forest"}
- ]
-}
+```python
+from dotlib.lit import BASE, DAYS, DEEP, Frame, Mat, blob, ellipse, limb, rect
+
+CLAY, TEA, BLUE = Mat('#b8654c'), Mat('#8c5a34', .3), Mat('#40709f')        # 재질마다 고유색 하나
+
+def draw():
+    f = Frame(32, 32, DAYS['day'])                                         # 가로, 세로, 빛
+    f.put(limb([(21, 12, 3), (28, 14, 3), (27, 21, 3), (21, 23, 3)]), CLAY, near=2, thick=3)      # 손잡이
+    f.put(blob([(6, 9, 0), (22, 9, 0), (21, 25), (18, 28, 0), (10, 28, 0), (7, 25)]).tube(), CLAY, near=4, bulge=4, part='mug')
+    f.put(rect(6, 17, 16, 3), BLUE, near=8, part='mug', face=lambda x, y: ((x - 13.5) / 9, 0, .7))  # 띠: 몸통과 같은 면
+    f.put(ellipse(14, 9, 8, 3), CLAY, near=9, part='mug', face=(0, -.8, .6))
+    f.put(ellipse(14, 9.5, 6.4, 1.9), TEA, near=9, thick=0, fix=DEEP)
+    return f
 ```
 
-형식 전체는 [`references/scene-format.md`](skills/pixel-dot-art/references/scene-format.md),
-디더링 조사는 [`references/dithering.md`](skills/pixel-dot-art/references/dithering.md)에 있습니다.
+- 화풍 안내와 함수: [`references/lit-style.md`](skills/pixel-dot-art/references/lit-style.md)
+- 16색·레트로·PICO-8 방식과 이미지 변환: [`references/classic-style.md`](skills/pixel-dot-art/references/classic-style.md),
+  장면 JSON 형식 [`scene-format.md`](skills/pixel-dot-art/references/scene-format.md), 디더링 조사 [`dithering.md`](skills/pixel-dot-art/references/dithering.md)
 
 ## 저장소 구조
 
@@ -114,11 +123,11 @@ skills/pixel-dot-art/     스킬 본체 (SKILL.md, scripts/, references/, palett
   agents/openai.yaml      Codex UI 메타데이터 (Claude Code는 무시)
 .claude/skills/           → skills/ 심볼릭 링크 (Claude Code가 저장소 안에서 자동 인식)
 .agents/skills/           → skills/ 심볼릭 링크 (Codex가 저장소 안에서 자동 인식)
-docs/                     GitHub Pages 사이트 (tools/build_site.py로 예시 이미지 재생성)
+assets/                   README 그림 (tools/build_gallery.py로 재생성)
 install.sh                ~/.claude/skills, ~/.agents/skills 에 설치
 ```
 
 ## 라이선스
 
-[MIT](LICENSE). 팔레트는 각 작가의 공개 팔레트입니다 —
+[MIT](LICENSE). 화풍의 원리는 Pixelcore(MIT, © 2026 Shikhar)에서 증류했고 코드는 새로 썼습니다. 팔레트는 각 작가의 공개 팔레트입니다 —
 DawnBringer 16 (DawnBringer), PICO-8 (Lexaloffle), Sweetie 16 (GrafxKid), Endesga 16 (Endesga).
