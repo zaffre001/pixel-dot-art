@@ -21,8 +21,12 @@ To *use* the skill, read `skills/pixel-dot-art/SKILL.md` instead.
   because of its drawing (form, pose, construction), not its colouring. Colours stay out of the model files; faces and small details are laid by hand in the `.py`.
 - **`references/coloring.md` is the first rule of the base style**, given by the maintainer. Where another document, a hint or the code disagrees with it, the guide wins.
   `scripts/dotlib/ramps.py` holds its numbers for the five tones; do not tune them by eye.
-- The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`). `examples/forge.py` is its
-  reference picture (redrawn from a model; the maintainer has not confirmed this picture yet): changes to the engine must not change that picture unless that is the point of the change.
+- The base style is the lit style (`scripts/dotlib/lit.py`, `references/lit-style.md`). Its reference picture is the forge by day
+  (`examples/forge.py`, `assets/forge.png`), confirmed by the maintainer on 2026-12-23. The sunset and night versions are examples, not part of that decision.
+  Changes to the engine must not change the reference picture unless that is the point of the change; to check, rebuild it and see that git finds no difference:
+  ```bash
+  python3 tools/build_gallery.py && git diff --exit-code --stat assets/forge.png
+  ```
 - It has no fixed view, proportions or faces; do not write such rules into it.
 - One number of tones over a whole figure, the same five for face and clothes: the maintainer rejected a knight whose face alone was painted finer ("only the face is realistic").
 - The hints for each material and the lone-dot shares in `references/lit-style.md` (sections 6 and 7) come from the maintainer. The shares are for
