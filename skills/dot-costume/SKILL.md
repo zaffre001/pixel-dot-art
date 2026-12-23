@@ -42,7 +42,7 @@ python3 SKILL_DIR/scripts/costume.py grid mage_f --out grid.png
 ### 3. 모델
 
 폴더 하나에 `costume.json`(재질, 색 변형, 부위 설명)과 `costume.js`(3D 옷)를 만든다.
-[`references/model.md`](references/model.md)의 핵심 문장 7개와 DO / DON'T를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
+[`references/model.md`](references/model.md)의 핵심 문장 8개와 DO / DON'T를 읽고 견본에서 시작한다: `examples/spring_walk/`(짧다. 후드 티, 반바지, 모자),
 `examples/midnight_tea_party/`(드레스. 겹치마, 레이스, 날개, 손에 든 양산).
 
 ### 4. 입히기

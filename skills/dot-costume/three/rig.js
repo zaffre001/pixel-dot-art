@@ -4,7 +4,8 @@
 // counts dots towards the viewer from the upright axis of the body. A pose is written the same way, as whole
 // dots away from the drawing the game gives:
 //   { pelvis: [dx, dy], head: [dx, dy], hand_l: [dx, dy, near], foot_r: [dx, dy, near], toe_l: 20, twist: 6, lean: 4,
-//     chest: [dx, dy], drag: { skirt: [dx, dy], hair: [dx, dy], wing: [dx, dy] }, weapon: [dx, dy, near] }
+//     chest: [dx, dy], drag: { skirt: [dx, dy], hair: [dx, dy], wing: [dx, dy] }, weapon: [dx, dy, near],
+//     hold_l: 6, hold_r: 0, hang: -2 }      degrees a held or a hanging thing turns, + clockwise in the picture
 // Whole dots matter: a part that only moves keeps every dot it had, so nothing shimmers between two frames.
 import * as THREE from 'three';
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -105,8 +106,16 @@ export function makeRig(spec, pose = {}) {
       thing.position.copy(go(thing.position)); thing.quaternion.premultiply(q); return thing;
     } }];
   }));
+  // things that stay stiff and turn around one point, modelled where they stand in the rest pose: hold(thing, 'L') turns
+  // around the fist and goes with the hand, hang(thing, point) around the point it hangs from and goes with the chest
+  const around = (thing, c, to, deg) => {
+    const q = new THREE.Quaternion().setFromAxisAngle(CAM, -rad(deg || 0));
+    thing.position.sub(c).applyQuaternion(q).add(to); thing.quaternion.premultiply(q); return thing;
+  };
+  const holdThing = (thing, s) => around(thing, rest['ha' + s], J['ha' + s], pose['hold_' + s.toLowerCase()]);
+  const hangThing = (thing, point) => around(thing, point, still ? point.clone() : snapped(point, bend(point)).addScaledVector(CAM, -3), pose.hang);
   const headTurn = rad(spec.head.turn + (pose.look || 0)), local = d => move(d).applyAxisAngle(UP, -headTurn);
-  return { spec, pose, still, J, rest, CAM, RIGHT, SCREEN_UP, place, dotOf, move, bend, ride, front, feet, notes, hips,
+  return { spec, pose, still, J, rest, CAM, RIGHT, SCREEN_UP, place, dotOf, move, bend, ride, hold: holdThing, hang: hangThing, front, feet, notes, hips,
     head: { at: J.head, turn: headTurn, look: pose.look || 0 }, drag: { hair: local(drag.hair), wing: move(drag.wing) }, trunk: spec.trunk };
 }
 

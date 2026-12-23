@@ -91,7 +91,7 @@ class Motion:
                     slips.append([i + 1, j + 1, s, c[0] - a[0], c[1] - a[1]])
         own = {}
         for r in ('hand_l', 'hand_r'):
-            n, P = [], b.of(r)
+            n, P = [], b.of(r) - self.dresser.grip(r[-1])
             for (pic, skin), k, fr in zip(frames, self.drawings, fs):
                 if r[-1] in fr.get('behind', ()):       # hidden on purpose
                     continue

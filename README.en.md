@@ -153,7 +153,7 @@ Every rule has one core sentence and DO / DON'T. They were measured while copyin
 | When | Guide | Core sentences | Measurements and sources |
 |---|---|---|---|
 | Choosing colors and placing tones | [Colouring](skills/pixel-dot-art/references/coloring.en.md) | 11 | [`coloring-data.en.md`](skills/pixel-dot-art/references/coloring-data.en.md) |
-| Building a costume in 3D | [Costume model](skills/dot-costume/references/model.en.md) | 7 | |
+| Building a costume in 3D | [Costume model](skills/dot-costume/references/model.en.md) | 8 | |
 | Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 3 | |
 | Making a walk, an idle or an attack | [Motion](skills/dot-animation/references/motion.en.md) | 11 | [`motion-data.en.md`](skills/dot-animation/references/motion-data.en.md) |
 

@@ -95,6 +95,9 @@ def check(dresser, worn, parts):
     xs, bx = [x for x, _ in pic], [x for x, _ in b.dots]
     seen = Counter(b.region[p] for p in skin if p in b.region)
     n = Counter(b.region.values())
+    n.subtract({'hand_' + s: len(dresser.grip(s)) for s in 'lr'})       # covered on purpose, by the thing they hold
+    for s in 'lr':
+        seen['hand_' + s] -= len(dresser.grip(s) & skin)
     area = sum(parts.values()) or 1
     return {'dots': len(pic), 'width_of_body': round((max(xs) - min(xs) + 1) / (max(bx) - min(bx) + 1), 2),
             'stray_dots': sum(p not in skin and dresser.lone(pic, p) for p in pic), 'colors': len(set(pic.values())),

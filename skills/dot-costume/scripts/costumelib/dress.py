@@ -69,9 +69,22 @@ class Dresser:
         return p[0] + dx, p[1] + dy + self.rise(side, tilt) - self.rise(side, tilt, p[0])
 
     def rows(self, dots, marks, side, names, keys):
-        """A limb between three joints: each target row shows one drawn row, moved sideways as a whole."""
+        """A limb between three joints: each target row shows one drawn row, moved sideways as a whole. A limb that is
+        stretched out sideways goes column by column instead."""
         src = [self.b.joints[f'{n}_{side}'] for n in names]
         move = [_shift(marks, k + side.upper()) for k in keys]
+        if len(set(move)) == 1:                 # it only moves: every dot stays
+            return {(x + move[0][0], y + move[0][1]): c for (x, y), c in dots.items()}
+        wide = src[2][0] - src[0][0]
+        if abs(wide) > abs(src[2][1] - src[0][1]):
+            s = 1 if wide > 0 else -1           # laid on its side, so that it runs downwards from the trunk
+            lay = lambda p: (p[1], p[0] * s)
+            made = self._rows({lay(p): c for p, c in dots.items()}, [lay(p) for p in src], [lay(p) for p in move])
+            return {(y * s, x): c for (x, y), c in made.items()}
+        return self._rows(dots, src, move)
+
+    @staticmethod
+    def _rows(dots, src, move):
         dst = [(p[0] + m[0], p[1] + m[1]) for p, m in zip(src, move)]
         rows = {}
         for (x, y), c in dots.items():
@@ -240,8 +253,11 @@ class Dresser:
                 pic[p] = c
         for s in 'lr':
             hx, hy = (0, 0) if marks is None else _shift(marks, 'ha' + s.upper())
+            under = self.grip(s)
             for x, y in b.of('hand_' + s):
                 p = x + hx, y + hy
+                if (x, y) in under and held.get(p, 'doll') != 'doll':       # the shaft runs over the palm, the fingers over the shaft
+                    continue
                 if s in behind and (p in L or p in held or cloth.get(p, 'doll') != 'doll'):
                     continue
                 pic[p] = tuple(b.dots[x, y][:3])
@@ -262,6 +278,14 @@ class Dresser:
             if (x, y) in face and (x, y - 1) in pic and (x, y - 1) not in skin and self.level[face[x, y]] >= 1:
                 pic[x, y] = tuple(b.darker[face[x, y]][:3])
         return pic, skin
+
+    def grip(self, s):
+        """Dots of a hand that the held thing covers: the hollow of the fist. costume.json: "grip": {"l": [[47, 97], ...]}."""
+        own = self.b.of('hand_' + s)
+        dots = {tuple(p) for p in (self.costume.get('grip') or {}).get(s, ())}
+        if dots - own:
+            raise ValueError(f"'grip' names dots that are not in hand_{s}: {sorted(dots - own)}; its dots are {sorted(own)}")
+        return dots
 
     def under(self, marks, turn):
         """The body's own dots right under the chin and at the wrists, {place in the picture: color}: they show only in gaps."""

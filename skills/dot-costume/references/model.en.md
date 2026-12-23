@@ -4,7 +4,7 @@
 
 What went wrong while making a dress and an outfit for a walk, and what fixed it. Each rule has one core sentence and DO / DON'T. ○ in a picture is DO, × is DON'T. The code is in `examples/midnight_tea_party/costume.js` and `examples/spring_walk/costume.js`.
 
-## Seven core sentences
+## Eight core sentences
 
 1. [The outline of the body comes before the 3D model.](#1-the-outline-of-the-body-comes-first)
 2. [A garment is not a picture; it is a solid around the body.](#2-build-solids)
@@ -13,6 +13,7 @@ What went wrong while making a dress and an outfit for a walk, and what fixed it
 5. [Write colors only as names of materials.](#5-colors-by-material-name)
 6. [Cut on the standing body and leave movement to the engine.](#6-cut-on-the-standing-body)
 7. [Put it beside the original and measure the heights.](#7-put-it-beside-the-original-and-measure)
+8. [A thing in the hand goes through the fist and comes out on the other side.](#8-a-held-thing-goes-through-the-fist)
 
 ## 1. The outline of the body comes first
 
@@ -106,6 +107,21 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 | Compare the heights of head, chin, waist, knee and foot with the original | Stretch proportions by feeling |
 | Lower `pitch`, or narrow the hat and the skirt, to give height back | Stretch the finished dots |
 
+## 8. A held thing goes through the fist
+
+> **Core: the shaft goes through the fist, shows its far end, and turns as one piece with the hand.**
+
+| DO | DON'T |
+|---|---|
+| Lengthen the shaft beyond the fist and finish its end | Stop the shaft at the hand. It looks laid behind it |
+| Write the dots in the hollow of the fist into `grip`. The shaft comes over the palm, the other fingers over the shaft | Draw every dot of the hand over the thing. The grip cannot be seen |
+| Build the thing where it stands and hand it over with `rig.hold(group, 'L')`. `hold_l` turns it around the fist | Only push the thing up and down. It moves apart from the hand |
+| Draw a thing on the back down to its straps and lid, and hang it with `rig.hang(group, point)` | Cut its outline off because it is behind the body. Nobody can tell what it is |
+
+![A wand that stops at the hand, and one that goes through the fist and comes out below](model/hold.png)
+
+On the left the wand ends at the hand and seems to lie behind it. On the right it goes through the fist and comes out below, with the fingers around it.
+
 ## Pattern pieces
 
 `costume.js` returns `{part name: THREE.Group}` from `export default function costume(rig)`. Units are dots, +y is up, +z is the front of the body.
@@ -130,6 +146,7 @@ With the camera 18 degrees above, heights shrink to 95 % and a flat circle becom
 | `parts` | names and notes of the parts, shown on the plan page |
 | `legs`, `hand` | parts dyed onto the original legs, parts held in the hand |
 | `snug`, `ease` | parts to fit to the outline of the body and what they cover: `{"coat": ["torso", "arm_l", "arm_r"]}`. Put loose things into another part. `ease`: dots they may stand out (1) |
+| `grip` | dots of the hand that the held thing covers: `{"l": [[47, 97], [48, 97]]}`. Write a dot that is not in that hand and the error lists the hand's dots |
 | `show` | arms (`arm_l`, `arm_r`) and the base of the neck (`collar`) whose original dots show where no cloth covers them |
 | `dye.leg` | `main` color; `stripe` and `every` (dots) for stripes; `from` for socks (0.8 dyes the lowest fifth) |
 | `dye.foot` | `main` color; `open` and `opening` (place from the ankle, and radius) for a shoe that shows the instep; `strap`; `sole` |
