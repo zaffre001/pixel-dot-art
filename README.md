@@ -151,6 +151,7 @@ python3 scripts/dot.py render examples/traveler.json --out out/
 
 | 언제 | 문서 | 핵심 문장 | 측정값과 출처 |
 |---|---|---|---|
+| 칠하기 전에 윤곽을 잡을 때 | [실루엣](skills/pixel-dot-art/references/silhouette.md) | 10개 | [`silhouette-data.md`](skills/pixel-dot-art/references/silhouette-data.md) |
 | 색을 고르고 톤을 놓을 때 | [색칠하기](skills/pixel-dot-art/references/coloring.md) | 11개 | [`coloring-data.md`](skills/pixel-dot-art/references/coloring-data.md) |
 | 의상을 3D로 만들 때 | [의상 모델](skills/dot-costume/references/model.md) | 8개 | |
 | 새 바디를 넣거나 돌린 얼굴을 만들 때 | [바디의 3D 자세](skills/dot-costume/references/figure.md) | 3개 | |

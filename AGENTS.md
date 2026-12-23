@@ -42,5 +42,6 @@ To *use* a skill, read its `SKILL.md` under `skills/` instead.
 - Rebuild the site assets with `python3 tools/build_site.py` when examples or rendering change.
 - Docs are bilingual. Keep each pair in sync when you change one: `README.md` / `README.en.md`,
   `docs/index.html` / `docs/en/index.html`, `references/*.md` / `references/*.en.md` of every skill.
-- Know-how guides (`coloring`, `model`, `figure`, `motion`): a linked list of core sentences first, then one section per rule
-  with its core sentence and a DO / DON'T table. Measurements, sources and limits go into `coloring-data` and `motion-data`.
+- Know-how guides (`silhouette`, `coloring`, `model`, `figure`, `motion`): a linked list of core sentences first, then one section per rule
+  with its core sentence and a DO / DON'T table. Measurements, sources and limits go into `silhouette-data`, `coloring-data`
+  and `motion-data`.

@@ -94,7 +94,7 @@ Claude Code와 OpenAI Codex에서 같은 폴더 그대로 동작한다.
 traveler(주름과 색 변형 네 벌), eagle(깃털과 먼 날개).
 
 설계 요령:
-- **실루엣 먼저.** 2–5개의 큰 덩어리로 무엇인지 읽혀야 한다. 디테일은 마지막.
+- **실루엣 먼저.** 2–5개의 큰 덩어리로 무엇인지 읽혀야 한다. 디테일은 마지막. 윤곽을 잡을 때는 [`references/silhouette.md`](references/silhouette.md)의 핵심 문장 10개와 검사 순서를 따른다.
 - 재질 = 중간색(`"material": "red"` 또는 `"#c5303d"`). 그 색이 기본톤(0)이 되고 명암은 램프에서 자동으로 나온다.
 - 망토, 치마, 로브에는 `folds`를, 갑옷과 칼날에는 `surface: metal`을 적는다. 겹친 깃털과 비늘은 조각마다 `piece`, 몸 뒤쪽 날개와 팔다리는 `far`.
 - 둥근 것은 `sphere`/`dome`, 기둥·팔다리는 `capsule`(cylinder), 상자 면은 `flat` + `tilt`.

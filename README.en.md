@@ -152,6 +152,7 @@ Every rule has one core sentence and DO / DON'T. They were measured while copyin
 
 | When | Guide | Core sentences | Measurements and sources |
 |---|---|---|---|
+| Setting the outline before painting | [Silhouette](skills/pixel-dot-art/references/silhouette.en.md) | 10 | [`silhouette-data.en.md`](skills/pixel-dot-art/references/silhouette-data.en.md) |
 | Choosing colors and placing tones | [Colouring](skills/pixel-dot-art/references/coloring.en.md) | 11 | [`coloring-data.en.md`](skills/pixel-dot-art/references/coloring-data.en.md) |
 | Building a costume in 3D | [Costume model](skills/dot-costume/references/model.en.md) | 8 | |
 | Adding a body or making turned faces | [A body's pose in 3D](skills/dot-costume/references/figure.en.md) | 3 | |
